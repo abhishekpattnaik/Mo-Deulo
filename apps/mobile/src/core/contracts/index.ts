@@ -17,8 +17,10 @@ import { createStore } from "@/core/data";
 export interface SankalpPerson { id: string; name: string; gotra?: string }
 export const sankalpPeople = createStore<SankalpPerson[]>([]);
 
-/** Whether the devotee has entered enough to draw a Kundli. */
-export const birthDetails = createStore<{ complete: boolean }>({ complete: false });
+/** What the chart calculation needs. Present only when date, time and place are all valid. */
+export interface BirthRequest { date: string; time: string; lat: number; lng: number; utc_offset_minutes: number }
+/** Whether the devotee has entered enough to draw a Kundli, and if so, the inputs for it. */
+export const birthDetails = createStore<{ complete: boolean; request?: BirthRequest }>({ complete: false });
 
 export interface SevaSummary { id: string; temple_id: string; kind: string; name: LocalizedText; price_paise: number }
 export const sevaSummaries = createStore<SevaSummary[]>([]);

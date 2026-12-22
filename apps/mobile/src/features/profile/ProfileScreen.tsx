@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { tokens } from "@modeula/ui-tokens";
-import { PROFILE } from "@/config";
+import { BIRTH_PLACES, PROFILE } from "@/config";
 import { RASHI_KEYS } from "@/core/catalog";
 import { usePrefs } from "@/core/prefs/PrefsProvider";
 import { AppText, Button, Card, Chip, Field, IconButton, Notice, Screen, ScreenHeader, SectionTitle } from "@/core/ui";
@@ -60,7 +60,14 @@ export function ProfileScreen() {
         <SectionTitle title={t("profile.birth")} />
         <Field label={t("profile.dob")} placeholder={t("profile.dobHint")} value={profile.dob} onChangeText={(dob) => updateBirth({ dob })} />
         <Field label={t("profile.time")} placeholder={t("profile.timeHint")} value={profile.birthTime} onChangeText={(birthTime) => updateBirth({ birthTime })} />
-        <Field label={t("profile.place")} value={profile.birthPlace} onChangeText={(birthPlace) => updateBirth({ birthPlace })} autoCapitalize="words" />
+        <AppText variant="caption" tone="secondary">{t("profile.place")}</AppText>
+        <View style={wrap}>
+          {BIRTH_PLACES.map((place) => (
+            <Chip key={place.id} label={place.name} script="en" selected={profile.birthPlace === place.id}
+              onPress={() => updateBirth({ birthPlace: profile.birthPlace === place.id ? "" : place.id })} />
+          ))}
+        </View>
+        <AppText variant="caption" tone="muted">{t("profile.placeHint")}</AppText>
       </Card>
 
       <Card style={{ gap: S.sm }}>

@@ -580,7 +580,8 @@ The full plan is in [`docs/02-roadmap-and-phases.md`](docs/02-roadmap-and-phases
 
 ## Limits of the sample build
 
-- **Panji values are placeholders.** They cycle through plausible names and are not astronomically accurate. Licensed Panji data arrives in Phase 5.
+- **Panji values are calculated, not taken from a published Panji.** With the backend connected, tithi, paksha, nakshatra, yoga, sunrise and sunset are calculated astronomically for each city (sidereal zodiac, Lahiri ayanamsa, values at local sunrise), along with Ekadashi, Pradosh, Purnima, Amavasya and Sankashti. They have not been checked against a printed Odia Panji, which may follow different conventions. Without the backend, the bundled Panji is placeholder data.
+- **The Kundli is calculated but not reviewed.** Rashi, nakshatra, lagna and whole-sign houses come from the same engine. An astrologer should validate it before launch.
 - **No real payment.** Checkout is simulated, and you choose whether it succeeds or fails.
 - **No real video.** The darshan player is a shell. The YouTube player is connected in Phase 4.
 - **No sign-in or roles.** The portal lets anyone open either workspace.

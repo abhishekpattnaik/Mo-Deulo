@@ -8,6 +8,7 @@ import { redis } from "./core/redis.js";
 import { migrate } from "./db/migrate.js";
 import { seed } from "./db/seed.js";
 import { assistantRoutes } from "./modules/assistant/routes.js";
+import { astrologyRoutes } from "./modules/astrology/routes.js";
 import { bookingRoutes } from "./modules/bookings/routes.js";
 import { catalogRoutes } from "./modules/catalog/routes.js";
 import { darshanRoutes } from "./modules/darshan/routes.js";
@@ -41,7 +42,7 @@ app.get("/health", async (_request, reply) => {
 });
 
 // Each module is a self-contained plugin under the versioned prefix.
-for (const routes of [catalogRoutes, panjiRoutes, darshanRoutes, sevaRoutes, bookingRoutes, assistantRoutes, staffRoutes]) {
+for (const routes of [catalogRoutes, panjiRoutes, darshanRoutes, sevaRoutes, bookingRoutes, assistantRoutes, staffRoutes, astrologyRoutes]) {
   await app.register(routes, { prefix: API.prefix });
 }
 

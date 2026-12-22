@@ -1,15 +1,16 @@
 /**
- * ⚠️ SAMPLE DATA. Idempotent: safe to run on every start. Rolling data (Panji
- * days and bookable slots) is topped up so there is always a window ahead of
- * today. Panji values are placeholders and are not astronomically accurate.
+ * ⚠️ SAMPLE DATA, except the Panji, which is calculated astronomically for each
+ * city (modules/astrology/engine.ts). Idempotent: safe to run on every start.
+ * Rolling data (Panji days and bookable slots) is topped up so there is always
+ * a window ahead of today.
  */
 import { SAMPLE } from "../config/constants.js";
 import { env } from "../config/env.js";
 import { pool } from "../core/db.js";
+import { panjiForDay } from "../modules/astrology/engine.js";
 
 type L = { en: string; or: string; hi: string };
 const L = (en: string, or: string, hi: string): L => ({ en, or, hi });
-const WEEKDAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
 
 /** "Now" shifted to India time, so sample days line up with the devotee's calendar. */
 const istNow = () => new Date(Date.now() + SAMPLE.timeZoneOffsetMinutes * 60_000);
@@ -22,8 +23,8 @@ function istAt(offsetDays: number, hour: number, minute: number): Date {
 }
 
 const cities = [
-  { id: "bhubaneswar", name: L("Bhubaneswar", "ଭୁବନେଶ୍ୱର", "भुवनेश्वर"), state: "Odisha" },
-  { id: "cuttack", name: L("Cuttack", "କଟକ", "कटक"), state: "Odisha" },
+  { id: "bhubaneswar", name: L("Bhubaneswar", "ଭୁବନେଶ୍ୱର", "भुवनेश्वर"), state: "Odisha", lat: 20.2961, lng: 85.8245 },
+  { id: "cuttack", name: L("Cuttack", "କଟକ", "कटक"), state: "Odisha", lat: 20.4625, lng: 85.883 },
 ];
 
 const temples = [
@@ -63,53 +64,6 @@ const sevas = [
   { id: "lingaraj-grah-pravesh", temple_id: "lingaraj", kind: "grah_pravesh", price: 510000, name: L("Grah Pravesh Puja", "ଗୃହ ପ୍ରବେଶ ପୂଜା", "गृह प्रवेश पूजा"), description: GRAH },
   { id: "chandi-grah-pravesh", temple_id: "cuttack-chandi", kind: "grah_pravesh", price: 510000, name: L("Grah Pravesh Puja", "ଗୃହ ପ୍ରବେଶ ପୂଜା", "गृह प्रवेश पूजा"), description: GRAH },
 ];
-
-const TITHIS = [
-  L("Pratipada", "ପ୍ରତିପଦ", "प्रतिपदा"), L("Dwitiya", "ଦ୍ୱିତୀୟା", "द्वितीया"), L("Tritiya", "ତୃତୀୟା", "तृतीया"),
-  L("Chaturthi", "ଚତୁର୍ଥୀ", "चतुर्थी"), L("Panchami", "ପଞ୍ଚମୀ", "पंचमी"), L("Shashthi", "ଷଷ୍ଠୀ", "षष्ठी"),
-  L("Saptami", "ସପ୍ତମୀ", "सप्तमी"), L("Ashtami", "ଅଷ୍ଟମୀ", "अष्टमी"), L("Navami", "ନବମୀ", "नवमी"),
-  L("Dashami", "ଦଶମୀ", "दशमी"), L("Ekadashi", "ଏକାଦଶୀ", "एकादशी"), L("Dwadashi", "ଦ୍ୱାଦଶୀ", "द्वादशी"),
-  L("Trayodashi", "ତ୍ରୟୋଦଶୀ", "त्रयोदशी"), L("Chaturdashi", "ଚତୁର୍ଦ୍ଦଶୀ", "चतुर्दशी"),
-];
-const PURNIMA = L("Purnima", "ପୂର୍ଣ୍ଣିମା", "पूर्णिमा");
-const AMAVASYA = L("Amavasya", "ଅମାବାସ୍ୟା", "अमावस्या");
-const SHUKLA = L("Shukla Paksha", "ଶୁକ୍ଳ ପକ୍ଷ", "शुक्ल पक्ष");
-const KRISHNA = L("Krishna Paksha", "କୃଷ୍ଣ ପକ୍ଷ", "कृष्ण पक्ष");
-const NAKSHATRAS = [
-  L("Ashwini", "ଅଶ୍ୱିନୀ", "अश्विनी"), L("Bharani", "ଭରଣୀ", "भरणी"), L("Krittika", "କୃତ୍ତିକା", "कृत्तिका"),
-  L("Rohini", "ରୋହିଣୀ", "रोहिणी"), L("Mrigashira", "ମୃଗଶିରା", "मृगशिरा"), L("Ardra", "ଆର୍ଦ୍ରା", "आर्द्रा"),
-  L("Punarvasu", "ପୁନର୍ବସୁ", "पुनर्वसु"), L("Pushya", "ପୁଷ୍ୟା", "पुष्य"), L("Ashlesha", "ଅଶ୍ଳେଷା", "आश्लेषा"),
-  L("Magha", "ମଘା", "मघा"),
-];
-const YOGAS = [
-  L("Vishkambha", "ବିଷ୍କମ୍ଭ", "विष्कम्भ"), L("Priti", "ପ୍ରୀତି", "प्रीति"), L("Ayushman", "ଆୟୁଷ୍ମାନ", "आयुष्मान"),
-  L("Saubhagya", "ସୌଭାଗ୍ୟ", "सौभाग्य"), L("Shobhana", "ଶୋଭନ", "शोभन"), L("Siddhi", "ସିଦ୍ଧି", "सिद्धि"),
-];
-const EKADASHI_VRAT = L("Ekadashi Vrat", "ଏକାଦଶୀ ବ୍ରତ", "एकादशी व्रत");
-const PURNIMA_VRAT = L("Purnima Vrat", "ପୂର୍ଣ୍ଣିମା ବ୍ରତ", "पूर्णिमा व्रत");
-
-/** A stable day number, so a given calendar day always gets the same sample values. */
-const dayNumber = (d: Date) => Math.floor(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) / 86_400_000);
-
-function panjiFor(day: Date, cityIndex: number) {
-  const n = dayNumber(day);
-  const lunar = n % 30; // 0-13 shukla, 14 purnima, 15-28 krishna, 29 amavasya
-  const tithi = lunar === 14 ? PURNIMA : lunar === 29 ? AMAVASYA : TITHIS[lunar % 15]!;
-  const festivals: { id: string; name: L }[] = [];
-  if (lunar % 15 === 10) festivals.push({ id: `ekadashi-${isoDay(day)}`, name: EKADASHI_VRAT });
-  if (lunar === 14) festivals.push({ id: `purnima-${isoDay(day)}`, name: PURNIMA_VRAT });
-  return {
-    tithi,
-    paksha: lunar < 15 ? SHUKLA : KRISHNA,
-    nakshatra: NAKSHATRAS[(n + cityIndex) % NAKSHATRAS.length]!,
-    yoga: YOGAS[(n + 2 * cityIndex) % YOGAS.length]!,
-    // Every third day the Panji names a colour that differs from the weekday palette.
-    lucky_colour: n % 3 === 0 ? WEEKDAYS[(day.getUTCDay() + 3 + cityIndex) % 7]! : null,
-    sunrise: cityIndex === 0 ? "06:14" : "06:13",
-    sunset: cityIndex === 0 ? "17:12" : "17:11",
-    festivals,
-  };
-}
 
 const darshans = [
   { id: "d1", temple_id: "lingaraj", state: "live", at: [6, 0], title: L("Mangala Aarti", "ମଙ୍ଗଳ ଆରତି", "मंगला आरती") },
@@ -180,16 +134,22 @@ export async function seed(log: (msg: string) => void = console.log) {
     );
   }
 
-  // Rolling Panji window from today.
+  // Rolling Panji window from today, calculated for each city's coordinates.
+  // Rows from an earlier source (the first sample generator) are replaced.
   const today = istNow();
-  for (const [cityIndex, c] of cities.entries()) {
+  for (const c of cities) {
     for (let i = 0; i < SAMPLE.panjiDaysAhead; i++) {
-      const day = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate() + i));
-      const p = panjiFor(day, cityIndex);
+      const day = isoDay(new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate() + i)));
+      const p = panjiForDay(day, c.lat, c.lng, SAMPLE.timeZoneOffsetMinutes);
       await q(
         `insert into panji_entries (city_id, date, tithi, paksha, nakshatra, yoga, lucky_colour, sunrise, sunset, festivals, source_id, is_mock)
-         values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,'mock-panji-v1',true) on conflict (city_id, date) do nothing`,
-        [c.id, isoDay(day), j(p.tithi), j(p.paksha), j(p.nakshatra), j(p.yoga), p.lucky_colour, p.sunrise, p.sunset, j(p.festivals)],
+         values ($1,$2,$3,$4,$5,$6,null,$7,$8,$9,$10,false)
+         on conflict (city_id, date) do update set
+           tithi = excluded.tithi, paksha = excluded.paksha, nakshatra = excluded.nakshatra, yoga = excluded.yoga,
+           lucky_colour = null, sunrise = excluded.sunrise, sunset = excluded.sunset, festivals = excluded.festivals,
+           source_id = excluded.source_id, is_mock = false
+         where panji_entries.source_id <> excluded.source_id`,
+        [c.id, day, j(p.tithi), j(p.paksha), j(p.nakshatra), j(p.yoga), p.sunrise, p.sunset, j(p.festivals), SAMPLE.calculatedPanjiSource],
       );
     }
   }

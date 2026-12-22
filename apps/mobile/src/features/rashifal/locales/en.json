@@ -32,5 +32,25 @@
   "kundliNeedsBirth": "Add your date, time and place of birth to see your Kundli.",
   "addBirth": "Add birth details",
   "kundliSample": "Sample chart. Your real Kundli will be calculated from your birth details in a later phase.",
-  "house": "House {{n}}"
+  "house": "House {{n}}",
+  "calculating": "Calculating your Kundli…",
+  "chartFailed": "Your Kundli could not be calculated right now. Please try again later.",
+  "rashiLabel": "Rashi (Moon sign)",
+  "nakshatraLabel": "Nakshatra",
+  "lagnaLabel": "Lagna",
+  "useRashi": "Use this as my rashi",
+  "rashiSet": "This is your rashi.",
+  "calculatedNote": "Calculated from your birth details (sidereal, Lahiri ayanamsa, whole-sign houses). For guidance only; consult a learned astrologer for interpretation.",
+  "planets": {
+    "sun": "Su",
+    "moon": "Mo",
+    "mars": "Ma",
+    "mercury": "Me",
+    "jupiter": "Ju",
+    "venus": "Ve",
+    "saturn": "Sa",
+    "rahu": "Ra",
+    "ketu": "Ke"
+  },
+  "legend": "Su Sun · Mo Moon · Ma Mars · Me Mercury · Ju Jupiter · Ve Venus · Sa Saturn · Ra Rahu · Ke Ketu. Small numbers are the signs."
 }

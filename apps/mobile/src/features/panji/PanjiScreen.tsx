@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next";
 import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
 import { resolveLuckyTheme, tokens } from "@modeula/ui-tokens";
-import { DEFAULTS, MOTION, PANJI } from "@/config";
+import { CALCULATED_PANJI_PREFIX, DEFAULTS, MOTION, PANJI } from "@/config";
 import { cityById, useCities, useLocalized } from "@/core/catalog";
 import { parseIsoDate, useDateFormat } from "@/core/format";
 import { usePrefs } from "@/core/prefs/PrefsProvider";
@@ -132,7 +132,7 @@ export function PanjiScreen({ embedded }: { embedded?: boolean }) {
           <AppText variant="title_lg">{t("panji.title")}</AppText>
           {city && <AppText variant="caption" tone="muted">{loc(city.name)}</AppText>}
         </View>
-        <MockBadge />
+        {entry.mock?.is_mock && <MockBadge />}
       </View>
 
       <DayStrip entries={entries} index={index} onSelect={setIndex} />
@@ -180,6 +180,11 @@ export function PanjiScreen({ embedded }: { embedded?: boolean }) {
           <AppText variant="caption" tone="muted" style={{ textAlign: "center", marginTop: S.sm }}>
             {t("panji.swipeHint")}
           </AppText>
+          {entry.source_id.startsWith(CALCULATED_PANJI_PREFIX) && (
+            <AppText variant="caption" tone="muted" style={{ textAlign: "center", marginTop: S.xs }}>
+              {t("panji.calculatedNote")}
+            </AppText>
+          )}
         </Animated.View>
       </GestureDetector>
 

@@ -22,6 +22,8 @@ export const SAMPLE = {
   slotCapacity: 5,
   /** India Standard Time offset, used to build sample timestamps. */
   timeZoneOffsetMinutes: 330,
+  /** Marks Panji rows calculated by the astrology engine (as opposed to licensed or sample rows). */
+  calculatedPanjiSource: "calculated-v1",
 } as const;
 
 export const QUEUES = {

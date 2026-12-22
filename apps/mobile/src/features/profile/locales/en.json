@@ -11,7 +11,7 @@
   "rashiNone": "Not set",
   "nakshatra": "Nakshatra",
   "lagna": "Lagna",
-  "derivedNote": "Nakshatra and Lagna will be calculated from your birth details in a later phase.",
+  "derivedNote": "Your rashi, nakshatra and lagna are calculated on the Kundli tab from these details.",
   "family": "Family sankalp vault",
   "familyHint": "Keep up to {{n}} family members for one-tap booking.",
   "add": "Add a family member",
@@ -26,5 +26,6 @@
   "limit": "You can keep up to {{n}} family members.",
   "errName": "Please enter a name.",
   "settingsLink": "Profile & family",
-  "self": "Me"
+  "self": "Me",
+  "placeHint": "Choose the nearest city. It is used to calculate your Kundli; the details are sent for the calculation and are not stored on the server."
 }

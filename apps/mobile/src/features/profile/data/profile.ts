@@ -1,6 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useEffect } from "react";
-import { PROFILE, STORAGE_KEYS } from "@/config";
+import { BIRTH_PLACES, BIRTH_UTC_OFFSET_MINUTES, PROFILE, STORAGE_KEYS } from "@/config";
 import { birthDetails, sankalpPeople } from "@/core/contracts";
 import { createStore, useStore } from "@/core/data";
 
@@ -16,9 +16,13 @@ export interface FamilyMember {
 export interface Profile {
   dob: string;
   birthTime: string;
+  /** One of BIRTH_PLACES ids, or empty. */
   birthPlace: string;
   family: FamilyMember[];
 }
+
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 const EMPTY: Profile = { dob: "", birthTime: "", birthPlace: "", family: [] };
 const store = createStore<Profile>(EMPTY);
@@ -27,7 +31,12 @@ let loaded = false;
 /** Tell other features what they need, through contracts, without them importing this one. */
 function publish(profile: Profile) {
   sankalpPeople.set(profile.family.map((m) => ({ id: m.id, name: m.name, ...(m.gotra ? { gotra: m.gotra } : {}) })));
-  birthDetails.set({ complete: profile.dob !== "" && profile.birthTime !== "" && profile.birthPlace !== "" });
+  // A Kundli needs a real date, a real time and a place with coordinates.
+  const place = BIRTH_PLACES.find((p) => p.id === profile.birthPlace);
+  const valid = DATE.test(profile.dob) && !Number.isNaN(Date.parse(profile.dob)) && TIME.test(profile.birthTime) && place !== undefined;
+  birthDetails.set(valid
+    ? { complete: true, request: { date: profile.dob, time: profile.birthTime, lat: place.lat, lng: place.lng, utc_offset_minutes: BIRTH_UTC_OFFSET_MINUTES } }
+    : { complete: false });
 }
 
 function commit(next: Profile) {

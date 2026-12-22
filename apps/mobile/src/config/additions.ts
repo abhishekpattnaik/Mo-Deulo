@@ -7,6 +7,29 @@ export const PROFILE = {
   nameMaxLength: 80,
 } as const;
 
+/**
+ * Places offered for "place of birth". A Kundli needs coordinates, and the app
+ * has no address search yet, so the devotee picks the nearest listed city.
+ */
+export const BIRTH_PLACES = [
+  { id: "bhubaneswar", name: "Bhubaneswar", lat: 20.2961, lng: 85.8245 },
+  { id: "cuttack", name: "Cuttack", lat: 20.4625, lng: 85.883 },
+  { id: "puri", name: "Puri", lat: 19.8135, lng: 85.8312 },
+  { id: "rourkela", name: "Rourkela", lat: 22.2604, lng: 84.8536 },
+  { id: "sambalpur", name: "Sambalpur", lat: 21.4669, lng: 83.9812 },
+  { id: "berhampur", name: "Berhampur", lat: 19.315, lng: 84.7941 },
+  { id: "kolkata", name: "Kolkata", lat: 22.5726, lng: 88.3639 },
+  { id: "delhi", name: "Delhi", lat: 28.6139, lng: 77.209 },
+  { id: "mumbai", name: "Mumbai", lat: 19.076, lng: 72.8777 },
+  { id: "chennai", name: "Chennai", lat: 13.0827, lng: 80.2707 },
+  { id: "bengaluru", name: "Bengaluru", lat: 12.9716, lng: 77.5946 },
+  { id: "hyderabad", name: "Hyderabad", lat: 17.385, lng: 78.4867 },
+] as const;
+/** All listed places are in India, which has one time zone. */
+export const BIRTH_UTC_OFFSET_MINUTES = 330;
+/** Panji rows whose source starts with this were calculated, not taken from a published Panji. */
+export const CALCULATED_PANJI_PREFIX = "calculated";
+
 export const RASHIFAL = {
   periods: ["daily", "weekly", "monthly", "yearly"] as const,
   /** Highest score a bar can show. */
