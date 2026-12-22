@@ -11,6 +11,7 @@ import { Card } from "@/components/Card";
 import { Chip } from "@/components/Chip";
 import { DarshanBadge } from "@/components/DarshanBadge";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
+import { Logo } from "@/components/Logo";
 import { MockBadge } from "@/components/MockBadge";
 import { PanjiFacts } from "@/components/PanjiFacts";
 import { PressableScale } from "@/components/PressableScale";
@@ -45,12 +46,7 @@ export default function Today() {
         {/* Header */}
         <View style={{ gap: S.sm }}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: S.sm }}>
-            <View style={{
-              width: 44, height: 44, borderRadius: 12, alignItems: "center", justifyContent: "center",
-              backgroundColor: accent.accent_soft_bg, borderWidth: 1, borderColor: accent.accent_border,
-            }}>
-              <TempleArt imageKey="temple_rekha" color={accent.accent_primary} size={32} />
-            </View>
+            <Logo size={52} />
             <View style={{ flex: 1 }}>
               <AppText variant="title_lg">{t("app.name")}</AppText>
               <AppText variant="caption" tone="muted">{t("today.greeting")} · {dateLabel}</AppText>

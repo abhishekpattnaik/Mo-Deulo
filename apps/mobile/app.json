@@ -28,7 +28,14 @@
       "expo-font",
       "expo-localization",
       "expo-status-bar",
-      "expo-splash-screen"
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 260,
+          "backgroundColor": "#FBF6EE"
+        }
+      ]
     ],
     "scheme": "modeula",
     "experiments": {
