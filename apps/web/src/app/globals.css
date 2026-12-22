@@ -1,0 +1,33 @@
+@import "tailwindcss";
+
+/* Colour values come from packages/ui-tokens (set as --md-* variables in layout.tsx). */
+@theme inline {
+  --color-canvas: var(--md-bg-canvas);
+  --color-surface: var(--md-bg-surface);
+  --color-subtle: var(--md-bg-subtle);
+  --color-line: var(--md-border);
+  --color-ink: var(--md-text-primary);
+  --color-ink-2: var(--md-text-secondary);
+  --color-ink-3: var(--md-text-muted);
+  --color-accent: var(--md-accent);
+  --color-accent-soft: var(--md-accent-soft);
+  --color-accent-line: var(--md-accent-border);
+  --color-success: var(--md-success);
+  --color-warning: var(--md-warning);
+  --color-error: var(--md-error);
+  --font-sans: var(--font-jakarta), var(--font-oriya), var(--font-devanagari), sans-serif;
+}
+
+body {
+  background: var(--md-bg-canvas);
+  color: var(--md-text-primary);
+}
+
+@media print {
+  body {
+    background: #ffffff;
+  }
+  @page {
+    margin: 12mm;
+  }
+}
