@@ -13,7 +13,8 @@
     "dev:stack:studio": "docker compose --env-file .env -f docker/docker-compose.dev.yml --profile studio up -d",
     "dev:stack:logs": "docker compose --env-file .env -f docker/docker-compose.dev.yml logs -f api worker",
     "dev:stack:down": "docker compose --env-file .env -f docker/docker-compose.dev.yml --profile studio down",
-    "dev:stack:reset": "docker compose --env-file .env -f docker/docker-compose.dev.yml --profile studio down -v"
+    "dev:stack:reset": "docker compose --env-file .env -f docker/docker-compose.dev.yml --profile studio down -v",
+    "test": "node scripts/test.mjs"
   },
   "devDependencies": {
     "turbo": "^2.5.0",

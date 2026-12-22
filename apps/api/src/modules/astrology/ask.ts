@@ -10,7 +10,7 @@
  */
 import { ASTROLOGY, DEFAULT_LOCALE, type Locale } from "../../config/constants.js";
 import { env } from "../../config/env.js";
-import { llm } from "../../providers/llm/index.js";
+import { llm, type LlmProvider } from "../../providers/llm/index.js";
 import { dayGuide, type DayGuide } from "./dayGuide.js";
 import { chartFor, panjiForDay, type Chart } from "./engine.js";
 import { RASHI_KEYS } from "./names.js";
@@ -94,9 +94,9 @@ Also translate the question into plain English.
 Reply with JSON only: {"in_scope": true or false, "english": "the question in English"}`;
 
 /** Whether the question is one for the guide, and the question in English (a small model answers best from English). */
-async function triage(question: string): Promise<{ inScope: boolean; english: string }> {
+async function triage(question: string, model: LlmProvider): Promise<{ inScope: boolean; english: string }> {
   try {
-    const raw = await llm.complete({ json: true, messages: [{ role: "system", content: SCOPE }, { role: "user", content: question }] });
+    const raw = await model.complete({ json: true, messages: [{ role: "system", content: SCOPE }, { role: "user", content: question }] });
     const verdict = JSON.parse(raw) as { in_scope?: unknown; english?: unknown };
     return { inScope: verdict.in_scope === true, english: typeof verdict.english === "string" && verdict.english.trim() ? verdict.english.trim() : question };
   } catch (error) {
@@ -132,13 +132,14 @@ const inLanguage = (answer: string, locale: Locale) =>
 /** `locale` is the language the answer is written in, which may differ from the one asked for. */
 export type AskResult = { ok: true; answer: string; locale: Locale } | { ok: false; reason: "out_of_scope" | "ungrounded" };
 
-export async function ask(input: AskInput): Promise<AskResult> {
-  const { inScope, english } = await triage(input.question);
+/** `model` is the language model to use: the configured one, or a stand-in when testing the checks. */
+export async function ask(input: AskInput, model: LlmProvider = llm): Promise<AskResult> {
+  const { inScope, english } = await triage(input.question, model);
   if (!inScope) return { ok: false, reason: "out_of_scope" };
   const facts = factSheet(input);
   // A small model writes some languages badly. It answers only in those it is trusted with.
   const locale = env.LLM_ANSWER_LOCALES.includes(input.locale) ? input.locale : DEFAULT_LOCALE;
-  const answer = (await llm.complete({
+  const answer = (await model.complete({
     messages: [
       { role: "system", content: `${rules(locale)}\n\nFACTS\n${facts}` },
       { role: "user", content: `The person asked, in their own words: "${locale === input.locale ? input.question : english}"\n\nReply to them in ${LANGUAGE[locale]} only.` },

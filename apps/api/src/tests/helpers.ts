@@ -1,0 +1,86 @@
+/**
+ * Shared set-up for the tests. They run inside the API container against the
+ * live development stack: the real API over HTTP, the real database and
+ * Redis, and Supabase Auth for sign-in. Everything a test creates is removed
+ * when its file finishes.
+ */
+import { randomUUID } from "node:crypto";
+import { env } from "../config/env.js";
+import { pool } from "../core/db.js";
+
+const API = `http://127.0.0.1:${env.API_PORT}/v1`;
+const AUTH = env.SUPABASE_AUTH_URL;
+const ANON_KEY = process.env.SUPABASE_ANON_KEY ?? "";
+const adminHeaders = { "content-type": "application/json", apikey: env.SUPABASE_SERVICE_ROLE_KEY, authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}` };
+
+/** Marks everything the tests create, so a failed run can be cleaned up by hand. */
+export const TEST = "TEST-SUITE";
+
+export interface Reply<T = any> { status: number; body: T }
+
+/** Calls the API. `token` signs the request as that person. */
+export async function api<T = any>(method: string, path: string, options: { token?: string; body?: unknown } = {}): Promise<Reply<T>> {
+  const response = await fetch(`${API}${path}`, {
+    method,
+    headers: {
+      ...(options.body !== undefined ? { "content-type": "application/json" } : {}),
+      ...(options.token ? { authorization: `Bearer ${options.token}` } : {}),
+    },
+    body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
+  });
+  return { status: response.status, body: (await response.json().catch(() => null)) as T };
+}
+
+async function signIn(email: string, password: string): Promise<string> {
+  const response = await fetch(`${AUTH}/token?grant_type=password`, {
+    method: "POST", headers: { "content-type": "application/json", apikey: ANON_KEY }, body: JSON.stringify({ email, password }),
+  });
+  const body = (await response.json()) as { access_token?: string };
+  if (!body.access_token) throw new Error(`Could not sign in as ${email} (${response.status}).`);
+  return body.access_token;
+}
+
+const created: string[] = [];
+const slots: string[] = [];
+
+/** A fresh devotee account, removed when the test file finishes. */
+export async function devotee(): Promise<{ id: string; token: string }> {
+  const email = `${TEST.toLowerCase()}-${randomUUID()}@modeula.test`;
+  const password = randomUUID();
+  const response = await fetch(`${AUTH}/admin/users`, { method: "POST", headers: adminHeaders, body: JSON.stringify({ email, password, email_confirm: true }) });
+  const user = (await response.json()) as { id?: string };
+  if (!user.id) throw new Error(`Could not create a test devotee (${response.status}).`);
+  created.push(user.id);
+  return { id: user.id, token: await signIn(email, password) };
+}
+
+/** Signs in as one of the sample staff accounts created with the sample data. */
+export function staff(who: "admin" | "trust.lingaraj" | "trust.chandi"): Promise<string> {
+  if (!env.DEV_STAFF_PASSWORD) throw new Error("DEV_STAFF_PASSWORD is not set, so the sample staff accounts do not exist.");
+  return signIn(`${who}@modeula.example`, env.DEV_STAFF_PASSWORD);
+}
+
+/** Removes what the tests created and closes the database connection. Call from `after()` in every test file. */
+export async function cleanUp() {
+  await pool.query("delete from temple_ritual_schedules where title ->> 'en' like $1", [`${TEST}%`]);
+  await pool.query("delete from feed_posts where title ->> 'en' like $1", [`${TEST}%`]);
+  for (const id of created) {
+    await pool.query("delete from fulfilment_events where booking_id in (select id from bookings where user_id = $1)", [id]);
+    await pool.query("delete from payments where booking_id in (select id from bookings where user_id = $1)", [id]);
+    await pool.query("delete from bookings where user_id = $1", [id]);
+    await pool.query("delete from users where id = $1", [id]);
+    await fetch(`${AUTH}/admin/users/${id}`, { method: "DELETE", headers: adminHeaders });
+  }
+  // Only this file's own slots: test files run side by side and must not remove each other's.
+  await pool.query("delete from seva_slots where id = any($1::uuid[])", [slots]);
+  await pool.end();
+}
+
+/** A bookable slot with room for exactly one booking, far enough ahead not to collide with the sample slots. */
+export async function oneSeatSlot(sevaId: string): Promise<string> {
+  const { rows } = await pool.query<{ id: string }>(
+    "insert into seva_slots (seva_id, starts_at, capacity) values ($1, now() + interval '301 days' + make_interval(secs => (random() * 80000)::int), 1) returning id",
+    [sevaId]);
+  slots.push(rows[0]!.id);
+  return rows[0]!.id;
+}
