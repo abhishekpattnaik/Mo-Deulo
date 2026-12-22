@@ -12,6 +12,11 @@ export function getPanjiEntry(date: Date, cityId: string): PanjiEntry | undefine
   return panjiEntries.find((p) => p.date === key && p.city_id === cityId);
 }
 
+/** Mirrors GET /v1/panji?city_id=…&from=today&days=30 */
+export function getPanjiRange(cityId: string): PanjiEntry[] {
+  return panjiEntries.filter((p) => p.city_id === cityId);
+}
+
 export function getToday(cityId: string): TodayResponse {
   const now = new Date();
   const temple = temples.find((t) => t.city_id === cityId) ?? temples[0];

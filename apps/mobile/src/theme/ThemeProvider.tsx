@@ -39,13 +39,11 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     }
     const now = new Date();
     const panji = getPanjiEntry(now, cityId ?? DEFAULT_CITY_ID);
-    const { theme: accent, source } = resolveLuckyTheme({
+    const { key: luckyKey, theme: accent, source } = resolveLuckyTheme({
       date: now,
       hasCityOrRashi: cityId !== null || rashi !== null,
       panjiLuckyColour: panji?.lucky_colour,
     });
-    const luckyKey = (Object.keys(tokens.lucky_colour_themes) as Weekday[])
-      .find((k) => tokens.lucky_colour_themes[k] === accent) ?? null;
     return { ...base, accent, luckyKey, luckySource: source };
   }, [cityId, rashi, luckyEnabled, previewWeekday]);
 

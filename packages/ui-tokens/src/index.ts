@@ -43,9 +43,10 @@ export function resolveLuckyTheme(opts: {
   date: Date;
   hasCityOrRashi: boolean;
   panjiLuckyColour?: Weekday;
-}): { theme: LuckyTheme; source: "panji" | "weekday" } {
+}): { key: Weekday; theme: LuckyTheme; source: "panji" | "weekday" } {
   if (opts.hasCityOrRashi && opts.panjiLuckyColour) {
-    return { theme: weekdayTheme(opts.panjiLuckyColour), source: "panji" };
+    return { key: opts.panjiLuckyColour, theme: weekdayTheme(opts.panjiLuckyColour), source: "panji" };
   }
-  return { theme: weekdayTheme(weekdayOf(opts.date)), source: "weekday" };
+  const key = weekdayOf(opts.date);
+  return { key, theme: weekdayTheme(key), source: "weekday" };
 }

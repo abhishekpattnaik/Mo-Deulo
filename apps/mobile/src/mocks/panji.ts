@@ -35,6 +35,8 @@ const YOGAS = [
 const FESTIVALS: Record<number, LocalizedText> = {
   0: L("Sample Utsav (mock festival)", "ନମୁନା ଉତ୍ସବ (ନମୁନା ପର୍ବ)", "नमूना उत्सव (नमूना पर्व)"),
   10: L("Ekadashi Vrat", "ଏକାଦଶୀ ବ୍ରତ", "एकादशी व्रत"),
+  14: L("Purnima Vrat", "ପୂର୍ଣ୍ଣିମା ବ୍ରତ", "पूर्णिमा व्रत"),
+  25: L("Ekadashi Vrat", "ଏକାଦଶୀ ବ୍ରତ", "एकादशी व्रत"),
 };
 
 export const isoDate = (d: Date) =>
@@ -75,3 +77,9 @@ function build(): PanjiEntry[] {
 }
 
 export const panjiEntries: PanjiEntry[] = build();
+
+/** "YYYY-MM-DD" -> local Date (avoids the UTC shift of new Date(string)). */
+export function parseIsoDate(iso: string): Date {
+  const [y, m, d] = iso.split("-").map(Number);
+  return new Date(y, m - 1, d);
+}

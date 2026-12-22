@@ -12,6 +12,7 @@ import { Card } from "@/components/Card";
 import { Chip } from "@/components/Chip";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { MockBadge } from "@/components/MockBadge";
+import { PanjiFacts } from "@/components/PanjiFacts";
 import { PressableScale } from "@/components/PressableScale";
 import { TempleArt } from "@/components/TempleArt";
 import { useLocalized } from "@/components/useLocalized";
@@ -21,15 +22,6 @@ import { usePrefs } from "@/state/prefs";
 import { useTheme } from "@/theme/ThemeProvider";
 
 const S = tokens.spacing;
-
-function Fact({ label, value }: { label: string; value: string }) {
-  return (
-    <View style={{ width: "50%", paddingVertical: S.xs, paddingRight: S.sm }}>
-      <AppText variant="caption" tone="muted">{label}</AppText>
-      <AppText variant="title_md">{value}</AppText>
-    </View>
-  );
-}
 
 /** Status colours are fixed tokens: the LIVE badge is never lucky-tinted. */
 function DarshanBadge({ state }: { state: DarshanState }) {
@@ -129,14 +121,7 @@ export default function Today() {
               <AppText variant="title_md">{t("today.panjiTitle")}</AppText>
               {panji.mock?.is_mock && <MockBadge />}
             </View>
-            <View style={{ flexDirection: "row", flexWrap: "wrap" }}>
-              <Fact label={t("panji.tithi")} value={loc(panji.tithi)} />
-              <Fact label={t("panji.paksha")} value={loc(panji.paksha)} />
-              <Fact label={t("panji.nakshatra")} value={loc(panji.nakshatra)} />
-              <Fact label={t("panji.yoga")} value={loc(panji.yoga)} />
-              <Fact label={t("today.sunrise")} value={panji.sunrise} />
-              <Fact label={t("today.sunset")} value={panji.sunset} />
-            </View>
+            <PanjiFacts panji={panji} />
             <View style={{ borderTopWidth: 1, borderTopColor: colors.border_default, paddingTop: S.sm, gap: S.xs }}>
               <AppText variant="caption" tone="muted">{t("today.festivals")}</AppText>
               {panji.festivals.length === 0

@@ -1,7 +1,21 @@
 {
-  "app": { "name": "Mo Deula", "tagline": "My Temple" },
-  "common": { "mockData": "Sample data", "comingSoon": "Coming in the next build step", "viewAll": "View all", "change": "Change" },
-  "tabs": { "today": "Today", "panji": "Panji", "darshan": "Darshan", "bookings": "My Bookings", "settings": "Settings" },
+  "app": {
+    "name": "Mo Deula",
+    "tagline": "My Temple"
+  },
+  "common": {
+    "mockData": "Sample data",
+    "comingSoon": "Coming in the next build step",
+    "viewAll": "View all",
+    "change": "Change"
+  },
+  "tabs": {
+    "today": "Today",
+    "panji": "Panji",
+    "darshan": "Darshan",
+    "bookings": "My Bookings",
+    "settings": "Settings"
+  },
   "today": {
     "greeting": "Namaskar",
     "luckyTitle": "Lucky Colour of the Day",
@@ -17,8 +31,29 @@
     "bookSevaHint": "Offer a seva at your temple",
     "selectCity": "Select your city"
   },
-  "panji": { "tithi": "Tithi", "paksha": "Paksha", "nakshatra": "Nakshatra", "yoga": "Yoga" },
-  "darshan": { "state": { "upcoming": "Upcoming", "awaiting_broadcast": "Awaiting broadcast", "live": "LIVE", "replay": "Replay", "unavailable": "Unavailable" } },
+  "panji": {
+    "tithi": "Tithi",
+    "paksha": "Paksha",
+    "nakshatra": "Nakshatra",
+    "yoga": "Yoga",
+    "title": "Panji",
+    "luckyColour": "Lucky colour",
+    "upcomingFestivals": "Upcoming festivals",
+    "noUpcoming": "No festivals in the next 30 days",
+    "today": "Today",
+    "previousDay": "Previous day",
+    "nextDay": "Next day",
+    "swipeHint": "Swipe to change day"
+  },
+  "darshan": {
+    "state": {
+      "upcoming": "Upcoming",
+      "awaiting_broadcast": "Awaiting broadcast",
+      "live": "LIVE",
+      "replay": "Replay",
+      "unavailable": "Unavailable"
+    }
+  },
   "settings": {
     "language": "Language",
     "city": "City",
@@ -28,9 +63,44 @@
     "today": "Today"
   },
   "lucky": {
-    "monday": "Pearl White / Silver", "tuesday": "Saffron", "wednesday": "Emerald Green", "thursday": "Turmeric Yellow",
-    "friday": "Lotus Pink / Rose", "saturday": "Royal Indigo / Blue", "sunday": "Crimson / Sindoor"
+    "monday": "Pearl White / Silver",
+    "tuesday": "Saffron",
+    "wednesday": "Emerald Green",
+    "thursday": "Turmeric Yellow",
+    "friday": "Lotus Pink / Rose",
+    "saturday": "Royal Indigo / Blue",
+    "sunday": "Crimson / Sindoor"
   },
-  "weekdays": ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
-  "months": ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
+  "weekdays": [
+    "Sunday",
+    "Monday",
+    "Tuesday",
+    "Wednesday",
+    "Thursday",
+    "Friday",
+    "Saturday"
+  ],
+  "months": [
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December"
+  ],
+  "weekdaysShort": [
+    "Sun",
+    "Mon",
+    "Tue",
+    "Wed",
+    "Thu",
+    "Fri",
+    "Sat"
+  ]
 }
