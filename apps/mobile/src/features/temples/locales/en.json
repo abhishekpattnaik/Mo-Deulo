@@ -22,5 +22,6 @@
   "years_one": "{{count}} year",
   "years_other": "{{count}} years",
   "allTemples": "Temples",
-  "directoryHint": "Follow a temple to get its live darshan, alerts and updates."
+  "directoryHint": "Follow a temple to get its live darshan, alerts and updates.",
+  "posts": "Posts"
 }

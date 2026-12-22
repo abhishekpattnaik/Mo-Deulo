@@ -7,5 +7,11 @@
   "explore": "और देखें",
   "luckySourcePreview": "सेटिंग्स से वार प्रीव्यू",
   "aboutTemple": "{{temple}} के बारे में",
-  "allTemples": "सभी मंदिर देखें और फ़ॉलो करें"
+  "allTemples": "सभी मंदिर देखें और फ़ॉलो करें",
+  "activity": "गतिविधि",
+  "shortcuts": "शॉर्टकट",
+  "myTemples": "मेरे मंदिर",
+  "followedTemples_one": "फ़ॉलो करने के लिए मंदिर · {{count}} फ़ॉलो किया",
+  "followedTemples_other": "फ़ॉलो करने के लिए मंदिर · {{count}} फ़ॉलो किए",
+  "upcomingAlerts": "आने वाली सूचनाएं"
 }

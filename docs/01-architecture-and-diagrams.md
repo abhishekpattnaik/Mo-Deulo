@@ -531,9 +531,11 @@ The app keeps the follow list in `core/catalog/follows.ts`, since Darshan, the f
 
 ```text
 PRIVATE, owner-only (row-level security)        PUBLIC to signed-in devotees
-  user_profiles      birth details                 public_profiles   name, bio, city, avatar
-  family_members     family vault, gotra           user_posts        text, optional image
-  kundli_charts                                    post_likes
+  user_profiles      birth details                 public_profiles   name, username, bio, city, avatar
+  family_members     family vault, gotra           user_posts        text, up to five images
+  kundli_charts                                    post_likes, post_comments
+  post_bookmarks     what someone saved
+  social_notifications  their activity
   bookings, payments, fulfilment_events          Counted, never listed
   routine_log, user_library_bookmarks              user_follows      who follows whom
   user_notification_prefs, notifications           temple_follows    which temples
@@ -545,6 +547,15 @@ PRIVATE, owner-only (row-level security)        PUBLIC to signed-in devotees
 - Images for posts and avatars go to public storage buckets; fulfilment proofs stay private.
 - A post is hidden from everyone but its author while it has three open reports, and for everyone once an admin removes it.
 - In the app, `core/social` holds the state the feed and the social screens share, so neither feature imports the other.
+
+### 13.11 Posts, engagement and Explore
+
+- **One shape for a post.** A temple's post (`feed_posts`) and a devotee's (`user_posts`) are read by one function, `modules/social/posts.ts`, which also decides what a viewer may see: a devotee's post unless it is removed or hidden for review, a temple's post only while it is live and only for its followers. Their ids are UUIDs, so likes, comments, saves and images are keyed by post id for both kinds (migration `012_social_rich.sql`).
+- **Tables added:** `post_images` (up to five, ordered), `post_comments`, `post_bookmarks`, `social_notifications`. Comments are public and written or deleted only as oneself; saved posts are private to their owner; activity is written only by the API and read only by the devotee it is for. Deleting a post of either kind removes what hangs off it (a trigger).
+- **Usernames.** `public_profiles.username` is unique, lower case, 3 to 24 characters.
+- **Activity** is recorded for a like, a comment, a new follower, a followed temple going live, and a trust's decision on a pandit's request. A like or a follow is announced once however often it is undone and redone.
+- **Explore** (`modules/social/explore.ts`) scores each recent visible post for the viewer: relevance (a followed temple, the viewer's city, a category or hashtags they liked or saved, a followed author) plus `log2(1 + likes + 2 x comments)` plus freshness that halves every 48 hours. The weights are in `EXPLORE` in `config/constants.ts`. No outside service is involved.
+- **In the app** `core/social` holds one copy of each post's counts, so a like in the Feed shows in Search and on a profile; the sheets (comments, likers, followers, activity, a post's menu) are drawn once above every screen. `core/ui` gained the bottom sheet, the shimmer placeholder, the mandala watermark, pill tabs and icon tabs. The five tabs are `TABS` in `config/routes.ts`; the pages inside Astrology and Profile are contributed by features and ordered by `ASTRO_PAGES` and `PROFILE_PAGES`.
 
 ### 13.8 A devotee's data and sessions
 

@@ -277,6 +277,16 @@ Differences from the plan above, and why:
 - The seeded posts are samples, marked `is_mock`, and are added only while the feed is empty.
 - **Not done:** images on posts, push alerts for new posts, and opening Darshan on the post's own temple.
 
+**[BUILT] Five-tab redesign and richer posts** (migration `012_social_rich.sql`, `modules/social/{posts,explore,notifications}.ts`)
+- **Tabs:** Dashboard, Feed, Search, Astrology, Profile. Darshan, Panji and My Bookings moved off the tab bar: Darshan is the Dashboard's first card and its own pushed screen, Panji is a page of Astrology, My Bookings is a tab of Profile.
+- **Posts:** up to five photos, a category, a tagged temple, hashtags; likes, comments and saves on temple and devotee posts alike (`PUT`/`DELETE /v1/posts/:id/like` and `/bookmark`, `GET`/`POST /v1/posts/:id/comments`, `DELETE /v1/comments/:id`, `GET /v1/posts/:id/likes`, `GET /v1/me/saved`).
+- **Search and Explore:** `GET /v1/explore` (ranked for the viewer), `GET /v1/search?q=`, `GET /v1/tags/:tag/posts`, `GET /v1/feed/bar`, `GET /v1/people/:id/followers` and `/following`.
+- **Activity:** `GET /v1/me/activity`, `POST /v1/me/activity/read`.
+- **Usernames** on public profiles; a taken one answers 409 `USERNAME_TAKEN`.
+- **Portal:** `/trust/feed` posts carry up to five photos.
+- **Sample content:** eight sample accounts and 31 sample posts with illustrated pictures, seeded once and marked `is_mock`.
+- **Tests:** 75 in all; the new ones cover the Explore score and ranking, search, likes, comments and saves as repeatable switches, activity, and what a public profile and everything around it never reveal.
+
 **[BUILT] Ritual times in the portal** (`/trust/rituals`, `apps/api/src/modules/notifications/rituals.ts`)
 - A trust lists, adds, changes and removes its temple's ritual times through `GET`, `POST`, `PUT` and `DELETE /v1/staff/rituals`. Each call checks the caller's role at that temple.
 - Every change re-plans the alerts at once, so a devotee is never alerted for a time that has moved or gone.

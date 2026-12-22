@@ -5,6 +5,7 @@ import { DEFAULT_TEMPLE_ID, ENDPOINTS, FEED } from "@/config";
 import { ApiError, apiDelete, apiGet, apiPost, apiPut } from "@/shared/api";
 import { temples as sampleTemples } from "@/shared/catalog";
 import { formatDateTime, formatDay, fromInputTime, toInputTime } from "@/shared/format";
+import { toJpegBase64 } from "@/shared/image";
 import type { Membership } from "@/shared/StaffGate";
 import { StatusPill, type StatusTone } from "@/shared/StatusPill";
 import { feedPosts as samplePosts, type FeedRow } from "./data";
@@ -19,16 +20,23 @@ interface Draft {
   titleEn: string; titleOr: string; titleHi: string;
   bodyEn: string; bodyOr: string; bodyHi: string;
   verse: string; source: string; eventDate: string; darshanId: string; publishAt: string; expiresAt: string;
+  /** Photos already on the post (when changing one), and photos chosen now. Choosing any replaces the ones already there. */
+  existing: string[]; chosen: ChosenPhoto[]; removePhotos: boolean;
 }
+/** A photo picked in this browser, already shrunk, with a preview to show. */
+interface ChosenPhoto { name: string; data_base64: string; preview: string }
 /** What a save sends: the shape the server expects. */
 interface PostInput {
   kind: Kind; title: Text3; body: Text3;
   verse?: string; source?: string; event_date?: string; darshan_id?: string; publish_at?: string; expires_at?: string;
+  /** Left out to keep a post's photos as they are; a list (even an empty one) replaces them. */
+  images?: { content_type: string; data_base64: string }[];
 }
 
 const EMPTY: Draft = {
   id: null, kind: FEED.kinds[0].value, titleEn: "", titleOr: "", titleHi: "", bodyEn: "", bodyOr: "", bodyHi: "",
   verse: "", source: "", eventDate: "", darshanId: "", publishAt: "", expiresAt: "",
+  existing: [], chosen: [], removePhotos: false,
 };
 const KIND_LABEL = Object.fromEntries(FEED.kinds.map((k) => [k.value, k.label])) as Record<Kind, string>;
 
@@ -46,6 +54,7 @@ const toInput = (d: Draft): PostInput => ({
   ...(d.kind === "darshan" && d.darshanId ? { darshan_id: d.darshanId } : {}),
   ...(d.publishAt ? { publish_at: fromInputTime(d.publishAt) } : {}),
   ...(d.expiresAt ? { expires_at: fromInputTime(d.expiresAt) } : {}),
+  ...(d.chosen.length > 0 ? { images: d.chosen.map((photo) => ({ content_type: "image/jpeg", data_base64: photo.data_base64 })) } : d.removePhotos ? { images: [] } : {}),
 });
 
 const toDraft = (p: FeedRow): Draft => ({
@@ -54,6 +63,7 @@ const toDraft = (p: FeedRow): Draft => ({
   bodyEn: p.body.en, bodyOr: p.body.or ?? "", bodyHi: p.body.hi ?? "",
   verse: p.verse ?? "", source: p.source ?? "", eventDate: p.event_date ?? "", darshanId: p.darshan_id ?? "",
   publishAt: toInputTime(p.publish_at), expiresAt: p.expires_at ? toInputTime(p.expires_at) : "",
+  existing: p.images ?? [], chosen: [], removePhotos: false,
 });
 
 /** A post due within this long counts as live: the server's clock and the browser's are never exactly equal. */
@@ -97,6 +107,17 @@ function FeedPostsView({ scopes, scopeId, posts, darshans, message, onScope, onS
   }, []);
   const set = (patch: Partial<Draft>) => setDraft((d) => ({ ...d, ...patch }));
   const editing = draft.id !== null;
+  const room = FEED.maxImages - draft.chosen.length;
+
+  /** Shrinks the chosen files in the browser and adds them, up to the most a post may carry. */
+  const addPhotos = async (files: File[]) => {
+    const photos: ChosenPhoto[] = [];
+    for (const file of files.slice(0, room)) {
+      const data_base64 = await toJpegBase64(file);
+      photos.push({ name: file.name, data_base64, preview: `data:image/jpeg;base64,${data_base64}` });
+    }
+    setDraft((d) => ({ ...d, removePhotos: false, chosen: [...d.chosen, ...photos].slice(0, FEED.maxImages) }));
+  };
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -144,9 +165,18 @@ function FeedPostsView({ scopes, scopeId, posts, darshans, message, onScope, onS
                 <tr key={p.id} className={`border-b border-line last:border-0 ${draft.id === p.id ? "bg-accent-soft" : ""}`}>
                   <td className={`${td} whitespace-nowrap`}>{KIND_LABEL[p.kind]}</td>
                   <td className={td}>
-                    <div className="font-semibold">{p.title.en}</div>
-                    <div className="line-clamp-2 text-xs text-ink-3">{p.body.en}</div>
-                    {p.event_date && <div className="text-xs text-accent">{formatDay(p.event_date)}</div>}
+                    <div className="flex gap-3">
+                      {p.images?.[0] && (
+                        // eslint-disable-next-line @next/next/no-img-element -- the photo is served by the storage service, not by this site
+                        <img src={p.images[0]} alt="" className="h-12 w-12 flex-none rounded-lg object-cover" />
+                      )}
+                      <div>
+                        <div className="font-semibold">{p.title.en}</div>
+                        <div className="line-clamp-2 text-xs text-ink-3">{p.body.en}</div>
+                        {p.event_date && <div className="text-xs text-accent">{formatDay(p.event_date)}</div>}
+                        {(p.images?.length ?? 0) > 0 && <div className="text-xs text-ink-3">{p.images!.length} {p.images!.length === 1 ? "photo" : "photos"}</div>}
+                      </div>
+                    </div>
                   </td>
                   <td className={`${td} whitespace-nowrap`}>{formatDateTime(p.publish_at)}</td>
                   <td className={`${td} whitespace-nowrap`}>{p.expires_at ? formatDateTime(p.expires_at) : "—"}</td>
@@ -246,6 +276,49 @@ function FeedPostsView({ scopes, scopeId, posts, darshans, message, onScope, onS
           </label>
         </div>
 
+        <fieldset className="flex flex-col gap-2">
+          <legend className="text-xs font-medium text-ink-2">Photos (optional, up to {FEED.maxImages})</legend>
+          <p className="text-xs text-ink-3">
+            Devotees swipe through them in the order shown; the first is the cover. Use only photos the temple has the right to share.
+            {editing && draft.existing.length > 0 && draft.chosen.length === 0 && !draft.removePhotos ? " Choosing new photos replaces the ones below." : ""}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {draft.chosen.map((photo, i) => (
+              <div key={`${photo.name}-${i}`} className="relative">
+                {/* eslint-disable-next-line @next/next/no-img-element -- a preview of a file chosen in this browser */}
+                <img src={photo.preview} alt={`Chosen photo ${i + 1}`} className="h-24 w-24 rounded-lg object-cover" />
+                <button
+                  type="button" aria-label={`Remove chosen photo ${i + 1}`}
+                  className="absolute right-1 top-1 h-6 w-6 rounded-full bg-ink text-xs font-bold text-on-dark"
+                  onClick={() => setDraft((d) => ({ ...d, chosen: d.chosen.filter((_, at) => at !== i) }))}
+                >
+                  ×
+                </button>
+                {i === 0 && <span className="absolute bottom-1 left-1 rounded-full bg-ink px-2 text-[10px] font-semibold text-on-dark">Cover</span>}
+              </div>
+            ))}
+            {draft.chosen.length === 0 && !draft.removePhotos && draft.existing.map((url, i) => (
+              // eslint-disable-next-line @next/next/no-img-element -- the photo is served by the storage service, not by this site
+              <img key={url} src={url} alt={`Photo ${i + 1} on this post`} className="h-24 w-24 rounded-lg object-cover" />
+            ))}
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <label className={`${btn} inline-flex cursor-pointer items-center border-line bg-surface ${room <= 0 ? "opacity-50" : ""}`}>
+              Add photos
+              <input
+                type="file" accept="image/*" multiple className="sr-only" disabled={room <= 0} aria-label="Add photos to the post"
+                onChange={(e) => { const files = Array.from(e.target.files ?? []); e.target.value = ""; if (files.length) void addPhotos(files); }}
+              />
+            </label>
+            {editing && draft.existing.length > 0 && draft.chosen.length === 0 && (
+              <button type="button" className={`${btn} border-line bg-surface ${draft.removePhotos ? "" : "text-error"}`} onClick={() => set({ removePhotos: !draft.removePhotos })}>
+                {draft.removePhotos ? "Keep the photos" : "Remove the photos"}
+              </button>
+            )}
+            <span className="text-xs text-ink-3">{draft.chosen.length} of {FEED.maxImages} chosen</span>
+          </div>
+        </fieldset>
+
         <div className="flex items-center gap-2">
           <button type="submit" disabled={busy} className={`${btn} border-accent bg-accent text-on-dark disabled:opacity-50`}>
             {editing ? "Save changes" : "Publish post"}
@@ -268,7 +341,10 @@ function SampleFeedPosts() {
   const save = async (id: string | null, input: PostInput) => {
     setRows((list) => {
       const old = list.find((r) => r.id === id);
-      const saved: FeedRow = { ...input, id: id ?? `post-${list.length + 1}-${input.title.en}`, temple_id: templeId, publish_at: input.publish_at ?? old?.publish_at ?? list[0]?.publish_at ?? "", is_mock: false };
+      const { images, ...rest } = input;
+      // On sample data a chosen photo is shown straight from the browser; nothing is uploaded.
+      const photos = images ? images.map((photo) => `data:${photo.content_type};base64,${photo.data_base64}`) : old?.images ?? [];
+      const saved: FeedRow = { ...rest, id: id ?? `post-${list.length + 1}-${input.title.en}`, temple_id: templeId, publish_at: input.publish_at ?? old?.publish_at ?? list[0]?.publish_at ?? "", is_mock: false, images: photos };
       return id ? list.map((r) => (r.id === id ? saved : r)) : [saved, ...list];
     });
     return true;

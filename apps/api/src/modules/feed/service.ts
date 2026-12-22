@@ -1,10 +1,12 @@
 /**
- * The feed on the Today screen. Posts come from temple trusts and platform
- * admins through the portal; devotees only read.
+ * A temple's or the platform's posts, written in the portal. How posts of
+ * every kind are read for the app is in modules/social/posts.ts.
  */
-import { FEED } from "../../config/constants.js";
+import { FEED, STORAGE } from "../../config/constants.js";
 import { query } from "../../core/db.js";
 import { badRequest, notFound } from "../../core/errors.js";
+import { storage } from "../../providers/storage/index.js";
+import { attachImages, hashtagsIn, imagePaths, readImage, removeFiles, type ImageInput } from "../social/posts.js";
 
 type Localized = { en: string; or?: string; hi?: string };
 export type FeedKind = "announcement" | "festival" | "shloka" | "darshan";
@@ -20,37 +22,24 @@ export interface FeedInput {
   /** ISO timestamps. A post with no publish time goes live at once. */
   publish_at?: string;
   expires_at?: string;
+  /** Up to five photos. On an update, sending this replaces the photos; leaving it out keeps them. */
+  images?: ImageInput[];
 }
 
 const COLUMNS = `
   p.id, p.temple_id, p.kind, p.title, p.body, p.verse, p.source, to_char(p.event_date, 'YYYY-MM-DD') as event_date,
-  p.darshan_id, d.state as darshan_state, p.publish_at, p.expires_at, p.is_mock`;
+  p.darshan_id, d.state as darshan_state, p.publish_at, p.expires_at, p.is_mock,
+  coalesce((select array_agg(i.path order by i.position) from post_images i where i.post_id = p.id), '{}') as image_paths`;
+interface StaffRow { image_paths: string[]; [key: string]: unknown }
+const withImages = ({ image_paths, ...post }: StaffRow) => ({ ...post, images: image_paths.map((path) => storage.publicUrl(STORAGE.postImageBucket, path)) });
 const FROM = "from feed_posts p left join darshan_schedules d on d.id = p.darshan_id";
 const LIVE = "p.publish_at <= now() and (p.expires_at is null or p.expires_at > now())";
 
-/**
- * What a devotee sees: live posts from the platform, and from the temples
- * they follow, newest first. Someone who is not signed in or follows no
- * temple sees the platform's posts only. Only the latest shloka is included,
- * so the feed carries one "shloka of the day" and not a pile of old ones.
- */
-export const feedFor = async (userId?: string) =>
-  (await query(
-    `select ${COLUMNS} ${FROM}
-     where ${LIVE}
-       and (p.temple_id is null or p.temple_id in (select f.temple_id from temple_follows f where f.user_id = $1::uuid))
-       and (p.kind <> 'shloka' or p.id = (
-         select s.id from feed_posts s where s.kind = 'shloka' and s.publish_at <= now() and (s.expires_at is null or s.expires_at > now())
-         order by s.publish_at desc limit 1))
-     order by p.publish_at desc
-     limit $2`,
-    [userId ?? null, FEED.pageSize])).rows;
-
 /** Everything posted for one temple (or for the platform when `templeId` is null), including scheduled and expired posts. */
 export const staffList = async (templeId: string | null) =>
-  (await query(
+  (await query<StaffRow>(
     `select ${COLUMNS} ${FROM} where p.temple_id is not distinct from $1 order by p.publish_at desc limit $2`,
-    [templeId, FEED.staffPageSize])).rows;
+    [templeId, FEED.staffPageSize])).rows.map(withImages);
 
 /** The temple a post belongs to (null for a platform post), so the caller's access can be checked before changing it. */
 export async function postTemple(id: string): Promise<string | null> {
@@ -69,17 +58,29 @@ async function checkDarshan(templeId: string | null, input: FeedInput) {
 const values = (input: FeedInput) => [
   input.kind, JSON.stringify(input.title), JSON.stringify(input.body), input.verse ?? null, input.source ?? null,
   input.event_date ?? null, input.darshan_id ?? null, input.publish_at ?? null, input.expires_at ?? null,
+  // Hashtags are taken from the title and text in every language, so a post is found by any of them.
+  hashtagsIn([input.title, input.body].flatMap((t) => Object.values(t)).join(" ")),
 ];
 
-const one = async (id: string) => (await query(`select ${COLUMNS} ${FROM} where p.id = $1`, [id])).rows[0];
+const one = async (id: string) => withImages((await query<StaffRow>(`select ${COLUMNS} ${FROM} where p.id = $1`, [id])).rows[0]!);
+
+/** Replaces a temple post's photos. */
+async function setImages(postId: string, folder: string, images: ImageInput[]) {
+  images.forEach(readImage);
+  const old = await imagePaths([postId]);
+  await query("delete from post_images where post_id = $1", [postId]);
+  await removeFiles(old);
+  await attachImages(postId, folder, images);
+}
 
 export async function createPost(templeId: string | null, input: FeedInput, actorId: string) {
   await checkDarshan(templeId, input);
   const { rows } = await query<{ id: string }>(
-    `insert into feed_posts (temple_id, kind, title, body, verse, source, event_date, darshan_id, publish_at, expires_at, created_by)
-     values ($1, $2, $3, $4, $5, $6, $7, $8, coalesce($9::timestamptz, now()), $10, $11) returning id`,
+    `insert into feed_posts (temple_id, kind, title, body, verse, source, event_date, darshan_id, publish_at, expires_at, hashtags, created_by)
+     values ($1, $2, $3, $4, $5, $6, $7, $8, coalesce($9::timestamptz, now()), $10, $11, $12) returning id`,
     [templeId, ...values(input), actorId],
   );
+  if (input.images?.length) await setImages(rows[0]!.id, templeId ?? "platform", input.images);
   return one(rows[0]!.id);
 }
 
@@ -88,15 +89,19 @@ export async function updatePost(id: string, input: FeedInput) {
   await checkDarshan(await postTemple(id), input);
   await query(
     `update feed_posts set kind = $2, title = $3, body = $4, verse = $5, source = $6, event_date = $7, darshan_id = $8,
-       publish_at = coalesce($9::timestamptz, publish_at), expires_at = $10, is_mock = false, updated_at = now()
+       publish_at = coalesce($9::timestamptz, publish_at), expires_at = $10, hashtags = $11, is_mock = false, updated_at = now()
      where id::text = $1`,
     [id, ...values(input)],
   );
+  if (input.images) await setImages(id, (await postTemple(id)) ?? "platform", input.images);
   return one(id);
 }
 
 export async function deletePost(id: string) {
-  const { rowCount } = await query("delete from feed_posts where id::text = $1", [id]);
-  if (!rowCount) throw notFound("That post");
+  const target = (await query<{ id: string }>("select id from feed_posts where id::text = $1", [id])).rows[0];
+  if (!target) throw notFound("That post");
+  const files = await imagePaths([target.id]);
+  await query("delete from feed_posts where id = $1", [target.id]);
+  await removeFiles(files);
   return { ok: true };
 }

@@ -7,6 +7,7 @@ import { LIVE_DARSHAN, STORAGE } from "../../config/constants.js";
 import { query, tx } from "../../core/db.js";
 import { AppError, badRequest, notFound } from "../../core/errors.js";
 import { storage } from "../../providers/storage/index.js";
+import { notifyFollowers } from "../social/notifications.js";
 
 type Localized = { en: string; or?: string; hi?: string };
 export interface TempleDetails { name: Localized; deity: Localized; tagline: Localized; about?: Localized; city_id?: string }
@@ -130,6 +131,7 @@ export const getLive = (templeId: string) => liveRow(templeId);
 /** Posts a live darshan link: the temple's followers see it as LIVE at once. */
 export async function setLive(templeId: string, input: { title: Localized; url: string }) {
   const videoId = youTubeVideoId(input.url);
+  const wasLive = (await liveRow(templeId))?.state === "live";
   await query(
     `insert into darshan_schedules (id, temple_id, title, state, scheduled_at, current_video_id, fallback_url)
      values ($1, $2, $3, 'live', now(), $4, $5)
@@ -137,6 +139,8 @@ export async function setLive(templeId: string, input: { title: Localized; url: 
        current_video_id = excluded.current_video_id, fallback_url = excluded.fallback_url, updated_at = now()`,
     [LIVE_DARSHAN.rowId(templeId), templeId, JSON.stringify(input.title), videoId, input.url],
   );
+  // Followers see it in their activity. Replacing a link that is already live does not announce it again.
+  if (!wasLive) await notifyFollowers(templeId, "temple_live");
   return liveRow(templeId);
 }
 

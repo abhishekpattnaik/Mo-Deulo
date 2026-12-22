@@ -11,7 +11,12 @@
     "back": "Back",
     "skipIntro": "Skip intro",
     "share": "Share",
-    "sample": "Sample"
+    "sample": "Sample",
+    "close": "Close",
+    "live": "LIVE",
+    "retry": "Try again",
+    "loading": "Loading…",
+    "seeAll": "See all"
   },
   "tabs": {
     "today": "Today",
@@ -19,7 +24,11 @@
     "darshan": "Darshan",
     "bookings": "My Bookings",
     "settings": "Settings",
-    "astrology": "Astrology"
+    "astrology": "Astrology",
+    "dashboard": "Dashboard",
+    "feed": "Feed",
+    "search": "Search",
+    "profile": "Profile"
   },
   "lucky": {
     "monday": "Pearl White / Silver",
@@ -90,5 +99,74 @@
     "failed": "That did not go through. Please try again.",
     "follow": "Follow",
     "following": "Following"
+  },
+  "time": {
+    "now": "now",
+    "minutes": "{{count}}m",
+    "hours": "{{count}}h",
+    "days": "{{count}}d"
+  },
+  "post": {
+    "like": "Like",
+    "unlike": "Unlike",
+    "comment": "Comment",
+    "save": "Save",
+    "unsave": "Remove from saved",
+    "options": "More options",
+    "more": "more",
+    "retry": "Try again",
+    "likes_one": "{{formatted}} like",
+    "likes_other": "{{formatted}} likes",
+    "viewComments_one": "View {{count}} comment",
+    "viewComments_other": "View all {{count}} comments",
+    "comments": "Comments",
+    "addComment": "Add a comment…",
+    "send": "Send",
+    "noComments": "No comments yet. Say something kind.",
+    "deleteCommentTitle": "Delete this comment?",
+    "commentNeedsProfile": "A comment is shown under your public name, so you need a public profile first.",
+    "createProfile": "Create my public profile",
+    "likedBy": "Liked by",
+    "loadFailed": "This could not be loaded. Please try again.",
+    "photoBy": "Photo by {{name}}",
+    "watch": "Watch the darshan",
+    "copyLink": "Copy link",
+    "linkCopied": "Link copied",
+    "unfollow": "Unfollow {{name}}",
+    "unfollowed": "Unfollowed",
+    "delete": "Delete post",
+    "deleted": "Post deleted",
+    "platform": "Mo Deula",
+    "kinds": {
+      "announcement": "From the temple",
+      "festival": "Festival",
+      "shloka": "Shloka of the day",
+      "darshan": "Darshan"
+    },
+    "categories": {
+      "darshan": "Darshan",
+      "festivals": "Festivals",
+      "prasad": "Prasad",
+      "shlokas": "Shlokas",
+      "devotion": "Devotion"
+    }
+  },
+  "people": {
+    "followers": "Followers",
+    "following": "Following",
+    "search": "Search",
+    "none": "Nobody here yet."
+  },
+  "activity": {
+    "title": "Activity",
+    "empty": "Nothing yet. Likes, comments, new followers and live darshan from your temples will show here.",
+    "kinds": {
+      "like": "liked your post.",
+      "comment": "commented on your post.",
+      "follow": "started following you.",
+      "temple_live": "is live now. Tap to watch.",
+      "pandit_approved": "approved your request to serve.",
+      "pandit_rejected": "declined your request to serve."
+    }
   }
 }

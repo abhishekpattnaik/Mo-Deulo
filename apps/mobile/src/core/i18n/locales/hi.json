@@ -11,7 +11,12 @@
     "back": "वापस",
     "skipIntro": "परिचय छोड़ें",
     "share": "शेयर",
-    "sample": "नमूना"
+    "sample": "नमूना",
+    "close": "बंद करें",
+    "live": "लाइव",
+    "retry": "फिर कोशिश करें",
+    "loading": "लोड हो रहा है…",
+    "seeAll": "सब देखें"
   },
   "tabs": {
     "today": "आज",
@@ -19,7 +24,11 @@
     "darshan": "दर्शन",
     "bookings": "मेरी बुकिंग",
     "settings": "सेटिंग्स",
-    "astrology": "ज्योतिष"
+    "astrology": "ज्योतिष",
+    "dashboard": "डैशबोर्ड",
+    "feed": "फ़ीड",
+    "search": "खोजें",
+    "profile": "प्रोफ़ाइल"
   },
   "lucky": {
     "monday": "मोती सफेद / चांदी",
@@ -90,5 +99,74 @@
     "failed": "यह नहीं हो सका। कृपया फिर कोशिश करें।",
     "follow": "फ़ॉलो करें",
     "following": "फ़ॉलो कर रहे हैं"
+  },
+  "time": {
+    "now": "अभी",
+    "minutes": "{{count}} मि",
+    "hours": "{{count}} घं",
+    "days": "{{count}} दि"
+  },
+  "post": {
+    "like": "पसंद",
+    "unlike": "पसंद हटाएं",
+    "comment": "टिप्पणी",
+    "save": "सहेजें",
+    "unsave": "सहेजे गए से हटाएं",
+    "options": "और विकल्प",
+    "more": "और",
+    "retry": "फिर कोशिश",
+    "likes_one": "{{formatted}} पसंद",
+    "likes_other": "{{formatted}} पसंद",
+    "viewComments_one": "{{count}} टिप्पणी देखें",
+    "viewComments_other": "सभी {{count}} टिप्पणियां देखें",
+    "comments": "टिप्पणियां",
+    "addComment": "टिप्पणी लिखें…",
+    "send": "भेजें",
+    "noComments": "अभी कोई टिप्पणी नहीं। कुछ अच्छा कहें।",
+    "deleteCommentTitle": "यह टिप्पणी हटाएं?",
+    "commentNeedsProfile": "टिप्पणी आपके सार्वजनिक नाम से दिखती है, इसलिए पहले सार्वजनिक प्रोफ़ाइल चाहिए।",
+    "createProfile": "मेरी सार्वजनिक प्रोफ़ाइल बनाएं",
+    "likedBy": "जिन्होंने पसंद किया",
+    "loadFailed": "यह लोड नहीं हो सका। फिर कोशिश करें।",
+    "photoBy": "{{name}} की फ़ोटो",
+    "watch": "दर्शन देखें",
+    "copyLink": "लिंक कॉपी करें",
+    "linkCopied": "लिंक कॉपी हुआ",
+    "unfollow": "{{name}} को अनफ़ॉलो करें",
+    "unfollowed": "अनफ़ॉलो किया",
+    "delete": "पोस्ट हटाएं",
+    "deleted": "पोस्ट हटा दी गई",
+    "platform": "मो देउल",
+    "kinds": {
+      "announcement": "मंदिर से",
+      "festival": "पर्व",
+      "shloka": "आज का श्लोक",
+      "darshan": "दर्शन"
+    },
+    "categories": {
+      "darshan": "दर्शन",
+      "festivals": "पर्व",
+      "prasad": "प्रसाद",
+      "shlokas": "श्लोक",
+      "devotion": "भक्ति"
+    }
+  },
+  "people": {
+    "followers": "फ़ॉलोअर",
+    "following": "फ़ॉलो कर रहे हैं",
+    "search": "खोजें",
+    "none": "यहां अभी कोई नहीं है।"
+  },
+  "activity": {
+    "title": "गतिविधि",
+    "empty": "अभी कुछ नहीं। पसंद, टिप्पणियां, नए फ़ॉलोअर और आपके मंदिरों के लाइव दर्शन यहां दिखेंगे।",
+    "kinds": {
+      "like": "ने आपकी पोस्ट पसंद की।",
+      "comment": "ने आपकी पोस्ट पर टिप्पणी की।",
+      "follow": "ने आपको फ़ॉलो किया।",
+      "temple_live": "अभी लाइव है। देखने के लिए टैप करें।",
+      "pandit_approved": "ने आपका सेवा अनुरोध स्वीकार किया।",
+      "pandit_rejected": "ने आपका सेवा अनुरोध अस्वीकार किया।"
+    }
   }
 }

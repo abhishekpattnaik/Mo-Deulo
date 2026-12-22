@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
 import { after, before, test } from "node:test";
 import { env } from "../config/env.js";
 import { asUser } from "../core/db.js";
@@ -15,10 +16,12 @@ const image = { content_type: "image/png", data_base64: PIXEL };
 const served = async (url: string) => (await fetch(url.replace(env.SUPABASE_STORAGE_PUBLIC_URL, env.SUPABASE_STORAGE_URL))).status;
 
 type Person = Awaited<ReturnType<typeof devotee>>;
+/** A username nobody else has. */
+const handle = () => `t_${randomUUID().replace(/-/g, "").slice(0, 14)}`;
 /** A devotee with a public profile. */
 async function member(name: string): Promise<Person> {
   const me = await devotee();
-  const made = await api("PUT", "/me/social", { token: me.token, body: { display_name: `${TEST} ${name}` } });
+  const made = await api("PUT", "/me/social", { token: me.token, body: { display_name: `${TEST} ${name}`, username: handle() } });
   assert.equal(made.status, 200);
   return me;
 }
@@ -32,15 +35,27 @@ test("a devotee has no public page until they make one, and then only what they 
   assert.deepEqual((await api("GET", "/me/social", { token: me.token })).body, { profile: null });
   assert.equal((await api("GET", `/people/${me.id}`, { token: (await devotee()).token })).status, 404, "no public page yet");
   assert.equal((await api("POST", "/posts", { token: me.token, body: { body: "hello" } })).status, 409, "posting needs a public profile");
-  assert.equal((await api("PUT", "/me/social", { token: me.token, body: { display_name: "  " } })).status, 400);
-  assert.equal((await api("PUT", "/me/social", { token: me.token, body: { display_name: "x", city_id: "nowhere" } })).status, 400);
+  const username = handle();
+  assert.equal((await api("PUT", "/me/social", { token: me.token, body: { display_name: "  ", username } })).status, 400);
+  assert.equal((await api("PUT", "/me/social", { token: me.token, body: { display_name: "x", username, city_id: "nowhere" } })).status, 400);
+  assert.equal((await api("PUT", "/me/social", { token: me.token, body: { display_name: "x" } })).status, 400, "a username is required");
+  for (const bad of ["ab", "has space", "way_too_long_for_a_username_here", "émoji"]) {
+    assert.equal((await api("PUT", "/me/social", { token: me.token, body: { display_name: "x", username: bad } })).status, 400, bad);
+  }
+  assert.equal((await api("PUT", "/me/social", { token: me.token, body: { display_name: "x", username, bio: "b".repeat(151) } })).status, 400, "a bio is at most 150 characters");
 
-  const made = await api("PUT", "/me/social", { token: me.token, body: { display_name: `${TEST} Asha`, bio: "A devotee since childhood.", city_id: "cuttack" } });
+  const made = await api("PUT", "/me/social", { token: me.token, body: { display_name: `${TEST} Asha`, username: username.toUpperCase(), bio: "A devotee since childhood.", city_id: "cuttack" } });
   assert.equal(made.status, 200);
   assert.deepEqual(Object.keys(made.body.profile).sort(), [
-    "avatar_url", "bio", "city_id", "display_name", "follower_count", "following_count", "id", "is_following", "is_me", "post_count", "temple_count",
+    "avatar_url", "bio", "city_id", "display_name", "follower_count", "following_count", "id", "is_following", "is_me", "is_mock", "post_count", "temple_count", "username", "verified",
   ], "a public profile has exactly these fields");
   assert.equal(made.body.profile.is_me, true);
+  assert.equal(made.body.profile.username, username, "a username is kept in lower case");
+  // A username belongs to one devotee; its owner may save their profile again with it.
+  const other = await devotee();
+  const taken = await api("PUT", "/me/social", { token: other.token, body: { display_name: "Other", username } });
+  assert.deepEqual([taken.status, taken.body.error.code], [409, "USERNAME_TAKEN"]);
+  assert.equal((await api("PUT", "/me/social", { token: me.token, body: { display_name: `${TEST} Asha`, username } })).status, 200);
 
   // An avatar is stored, served, and removed.
   const withAvatar = await api("PUT", "/me/social/avatar", { token: me.token, body: image });
@@ -65,16 +80,38 @@ test("PRIVACY: a public profile never carries birth details, family, gotra, Kund
     seva_id: "lingaraj-archana", slot_id: await oneSeatSlot("lingaraj-archana"), devotee_name: "Secretsankalp", gotra: "Secretgotra",
   } });
   const bookingId = booked.body.booking.id as string;
-  await api("PUT", "/me/social", { token: owner.token, body: { display_name: `${TEST} Open`, bio: "Hello.", city_id: "cuttack" } });
-  await api("POST", "/posts", { token: owner.token, body: { body: `${TEST} a public thought` } });
+  await api("PUT", "/me/social", { token: owner.token, body: { display_name: `${TEST} Open`, username: handle(), bio: "Hello.", city_id: "cuttack" } });
+  const thought = (await api("POST", "/posts", { token: owner.token, body: { body: `${TEST} a public thought #${TEST.toLowerCase().replace(/-/g, "_")}`, category: "devotion" } })).body as { id: string };
 
   const visitor = await member("Visitor");
+  // The visitor does everything a devotee can do around the owner's page and post.
+  await api("PUT", `/people/${owner.id}/follow`, { token: visitor.token });
+  await api("PUT", `/posts/${thought.id}/like`, { token: visitor.token });
+  await api("PUT", `/posts/${thought.id}/bookmark`, { token: visitor.token });
+  await api("POST", `/posts/${thought.id}/comments`, { token: visitor.token, body: { body: "Jai Jagannath" } });
+  await api("PUT", `/posts/${thought.id}/like`, { token: owner.token });
+  const explored = (await api("GET", "/explore?city_id=cuttack", { token: visitor.token })).body as { id: string; author: { id: string } }[];
+  assert.ok(explored.some((p) => p.id === thought.id), "the public post is in Explore");
   const secrets = ["1987-03-21", "04:47", "puri", "Secretmother", "Secretgotra", "meena", "1960-02-02", "2026-11-11", "secretbookmark", "Secretsankalp", bookingId, "dob", "gotra", "birth", "family", "kundli", "booking"];
   const everything = JSON.stringify([
     (await api("GET", `/people/${owner.id}`, { token: visitor.token })).body,
     (await api("GET", `/people?q=${encodeURIComponent(TEST)}`, { token: visitor.token })).body,
     (await api("GET", "/feed", { token: visitor.token })).body,
+    // Explore holds everyone's public posts; what matters here is what it says of the owner.
+    explored.filter((p) => p.author.id === owner.id),
+    (await api("GET", `/search?q=${encodeURIComponent(TEST)}`, { token: visitor.token })).body,
+    (await api("GET", `/tags/${TEST.toLowerCase().replace(/-/g, "_")}/posts`, { token: visitor.token })).body,
+    (await api("GET", `/posts/${thought.id}`, { token: visitor.token })).body,
+    (await api("GET", `/posts/${thought.id}/likes`, { token: visitor.token })).body,
+    (await api("GET", `/posts/${thought.id}/comments`, { token: visitor.token })).body,
+    (await api("GET", `/people/${owner.id}/followers`, { token: visitor.token })).body,
+    (await api("GET", `/people/${owner.id}/following`, { token: visitor.token })).body,
+    (await api("GET", `/people/${visitor.id}/following`, { token: visitor.token })).body,
+    (await api("GET", "/me/saved", { token: visitor.token })).body,
+    (await api("GET", "/me/activity", { token: visitor.token })).body,
+    (await api("GET", "/feed/bar", { token: visitor.token })).body,
   ]).toLowerCase();
+  assert.ok(everything.includes(thought.id), "the checks below look at real output");
   for (const secret of secrets) assert.equal(everything.includes(secret.toLowerCase()), false, `"${secret}" must not appear in anything public`);
 
   // What the visitor does get: the chosen fields and a count of followed temples, not which temples.
@@ -222,6 +259,21 @@ test("the database holds the same lines: nobody posts, deletes, likes or follows
   assert.equal((await as(a, "select 1 from post_reports")).rowCount, 0, "an author cannot see who reported them");
   assert.equal((await as(b, "select 1 from post_reports")).rowCount, 1, "a reporter sees their own report");
   await assert.rejects(as(b, "update post_reports set status = 'dismissed'"), /permission denied/);
+  // Comments: written and deleted only as oneself, never edited.
+  await api("POST", `/posts/${mine.id}/comments`, { token: a.token, body: { body: "alpha's comment" } });
+  await assert.rejects(as(b, "insert into post_comments (post_id, user_id, body) values ($1, $2, 'forged')", [mine.id, a.id]), /row-level security/);
+  assert.equal((await as(b, "delete from post_comments where post_id = $1", [mine.id])).rowCount, 0, "another's comment cannot be deleted");
+  await assert.rejects(as(b, "update post_comments set body = 'edited'"), /permission denied/);
+  // Saved posts are private, and activity is read only by the devotee it is for and written by nobody.
+  await api("PUT", `/posts/${mine.id}/bookmark`, { token: a.token });
+  await api("PUT", `/posts/${mine.id}/like`, { token: b.token });
+  assert.equal((await as(b, "select 1 from post_bookmarks")).rowCount, 0, "what someone saved is theirs alone");
+  await assert.rejects(as(b, "insert into post_bookmarks (post_id, user_id) values ($1, $2)", [mine.id, a.id]), /row-level security/);
+  assert.equal((await as(a, "select 1 from social_notifications")).rowCount, 1, "the author reads their own activity");
+  assert.equal((await as(b, "select 1 from social_notifications")).rowCount, 0, "and nobody else's");
+  await assert.rejects(as(b, "insert into social_notifications (user_id, kind) values ($1, 'follow')", [a.id]), /permission denied/);
+  await assert.rejects(as(a, "update social_notifications set read_at = null"), /permission denied/);
+  await assert.rejects(as(b, "insert into post_images (post_id, position, path) values ($1, 0, 'x')", [mine.id]), /permission denied/);
   // What is meant to be public is readable.
   assert.equal((await as(b, "select 1 from user_posts where id = $1", [mine.id])).rowCount, 1);
   assert.equal((await as(b, "select 1 from public_profiles where user_id = $1", [a.id])).rowCount, 1);

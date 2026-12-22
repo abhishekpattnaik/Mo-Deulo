@@ -1,6 +1,6 @@
 import type { Locale } from "@modeula/shared-types";
 import { tokens } from "@modeula/ui-tokens";
-import { FONT_FAMILY, FONT_WEIGHT_SUFFIX, INDIC_LINE_HEIGHT_FACTOR } from "@/config";
+import { DISPLAY_FONT, FONT_FAMILY, FONT_WEIGHT_SUFFIX, INDIC_LINE_HEIGHT_FACTOR } from "@/config";
 
 type Weight = keyof typeof FONT_WEIGHT_SUFFIX;
 
@@ -14,7 +14,8 @@ const LOCALES = Object.keys(FONT_FAMILY) as Locale[];
 function build(variant: TextVariant, locale: Locale) {
   const s = tokens.typography.scale[variant];
   return {
-    fontFamily: fontFamily(locale, s.weight as Weight),
+    // Screen titles are set in the serif display face.
+    fontFamily: variant === "display" ? DISPLAY_FONT[locale] : fontFamily(locale, s.weight as Weight),
     fontSize: s.size,
     lineHeight: locale === "en" ? s.lineHeight : Math.round(s.lineHeight * INDIC_LINE_HEIGHT_FACTOR),
     ...(variant === "price" ? { fontVariant: ["tabular-nums" as const] } : null),

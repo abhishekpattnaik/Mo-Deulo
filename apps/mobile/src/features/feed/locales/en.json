@@ -16,7 +16,7 @@
   "seeAll": "See the whole feed",
   "openFeed": "Open the feed and share something",
   "screenTitle": "Feed",
-  "composerPlaceholder": "Share a thought, a darshan, a festival greeting…",
+  "composerPlaceholder": "Share a darshan, a festival, a thought…",
   "post": "Post",
   "addPhoto": "Add a photo",
   "removePhoto": "Remove photo",
@@ -25,5 +25,18 @@
   "createProfile": "Create my public profile",
   "findPeople": "Find devotees to follow",
   "empty": "Nothing here yet. Follow temples and devotees to fill your feed.",
-  "needsServer": "Posts from devotees need the server. They appear when the app is connected to it."
+  "needsServer": "Posts from devotees need the server. They appear when the app is connected to it.",
+  "yourStory": "Your story",
+  "newPost": "New post",
+  "activity": "Activity",
+  "suggested": "Suggested for you",
+  "postTitle": "Post",
+  "postGone": "This post is no longer available.",
+  "fromGallery": "From gallery",
+  "fromCamera": "Camera",
+  "cover": "Cover",
+  "photoCount": "{{count}} of {{max}} photos",
+  "hashtagHint": "add #hashtags to be found",
+  "category": "What is it about?",
+  "tagTemple": "Tag a temple"
 }

@@ -1,11 +1,15 @@
 import { Ionicons } from "@expo/vector-icons";
+import { useSegments } from "expo-router";
 import { NativeTabs } from "expo-router/native-tabs";
-import React from "react";
+import React, { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { isFeatureEnabled, TAB_BAR, TABS } from "@/config";
+import { tap } from "@/core/haptics";
 import { usePrefs } from "@/core/prefs/PrefsProvider";
 import { useTheme } from "@/core/theme/ThemeProvider";
 import { fontFamily } from "@/core/theme/typography";
+
+const TAB_GROUP = "(tabs)";
 
 /**
  * The bottom tabs, drawn by the phone's own tab bar: on an iPhone this is the
@@ -17,6 +21,15 @@ export default function TabsLayout() {
   const { t } = useTranslation();
   const { locale } = usePrefs();
   const { colors, accent } = useTheme();
+  // A light tap under the finger when the tab changes. Opening a screen above the tabs is not a change of tab.
+  const segments = useSegments() as string[];
+  const tab = segments[0] === TAB_GROUP ? segments[1] ?? TABS[0].name : null;
+  const last = useRef(tab);
+  useEffect(() => {
+    if (!tab) return;
+    if (last.current && last.current !== tab) tap();
+    last.current = tab;
+  }, [tab]);
   return (
     <NativeTabs
       tintColor={accent.accent_primary} // active_tab_icon: lucky-tinted

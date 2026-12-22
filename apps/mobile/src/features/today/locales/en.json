@@ -7,5 +7,11 @@
   "explore": "Explore",
   "luckySourcePreview": "Weekday preview from Settings",
   "aboutTemple": "About {{temple}}",
-  "allTemples": "See all temples and follow them"
+  "allTemples": "See all temples and follow them",
+  "activity": "Activity",
+  "shortcuts": "Shortcuts",
+  "myTemples": "My temples",
+  "followedTemples_one": "Temples to follow · {{count}} followed",
+  "followedTemples_other": "Temples to follow · {{count}} followed",
+  "upcomingAlerts": "Upcoming alerts"
 }

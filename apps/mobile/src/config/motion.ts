@@ -8,4 +8,11 @@ export const MOTION = {
   enterMs: 250,
   /** Delay between cards animating in on a screen. */
   enterStaggerMs: 60,
+  /** A bottom sheet rising and settling. */
+  sheetSpring: { damping: 26, stiffness: 240 },
+  sheetCloseMs: 200,
+  /** The heart that bursts on a double tap, and a like button's bounce. */
+  burstSpring: { damping: 9, stiffness: 220 },
+  /** One sweep of the shine across a loading placeholder. */
+  shimmerMs: 1200,
 } as const;

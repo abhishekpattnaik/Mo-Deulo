@@ -7,5 +7,11 @@
   "explore": "ଅଧିକ ଦେଖନ୍ତୁ",
   "luckySourcePreview": "ସେଟିଂସରୁ ବାର ପ୍ରିଭ୍ୟୁ",
   "aboutTemple": "{{temple}} ବିଷୟରେ",
-  "allTemples": "ସମସ୍ତ ମନ୍ଦିର ଦେଖନ୍ତୁ ଓ ଫଲୋ କରନ୍ତୁ"
+  "allTemples": "ସମସ୍ତ ମନ୍ଦିର ଦେଖନ୍ତୁ ଓ ଫଲୋ କରନ୍ତୁ",
+  "activity": "କାର୍ଯ୍ୟକଳାପ",
+  "shortcuts": "ସର୍ଟକଟ୍",
+  "myTemples": "ମୋ ମନ୍ଦିର",
+  "followedTemples_one": "ଅନୁସରଣ ପାଇଁ ମନ୍ଦିର · {{count}}ଟି ଅନୁସରଣ କରୁଛନ୍ତି",
+  "followedTemples_other": "ଅନୁସରଣ ପାଇଁ ମନ୍ଦିର · {{count}}ଟି ଅନୁସରଣ କରୁଛନ୍ତି",
+  "upcomingAlerts": "ଆସନ୍ତା ସୂଚନା"
 }

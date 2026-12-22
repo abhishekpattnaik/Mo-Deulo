@@ -4,7 +4,7 @@ import React, { useMemo } from "react";
 import { View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { tokens } from "@modeula/ui-tokens";
-import { ROUTES } from "@/config";
+import { ASTRO_PAGES, ROUTES, SEGMENT_PARAM } from "@/config";
 import { isRashiKey } from "@/core/catalog";
 import { usePrefs } from "@/core/prefs/PrefsProvider";
 import { AppText, Card, IconTile, PressableScale } from "@/core/ui";
@@ -24,7 +24,7 @@ export const RashifalTodayWidget = React.memo(function RashifalTodayWidget() {
 
   return (
     <PressableScale
-      onPress={() => router.navigate({ pathname: ROUTES.astrology, params: { segment: "rashifal" } })}
+      onPress={() => router.navigate({ pathname: ROUTES.astrology, params: { [SEGMENT_PARAM]: ASTRO_PAGES[3] } })}
       accessibilityRole="button"
     >
       <Card style={{ gap: S.sm }}>

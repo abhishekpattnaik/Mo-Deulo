@@ -5,7 +5,7 @@
  * and list its module here.
  */
 import type { ComponentType, ReactNode } from "react";
-import { isFeatureEnabled } from "@/config";
+import { DASHBOARD, isFeatureEnabled } from "@/config";
 import type { FeatureModule, QuickAction, SegmentHost } from "@/core/feature";
 import { registerFeatureLocales } from "@/core/i18n";
 import type { LuckyColourSource } from "@/core/theme/ThemeProvider";
@@ -13,6 +13,7 @@ import { alertsFeature } from "@/features/alerts";
 import { assistantFeature } from "@/features/assistant";
 import { bookingFeature } from "@/features/booking";
 import { darshanFeature } from "@/features/darshan";
+import { exploreFeature } from "@/features/explore";
 import { feedFeature } from "@/features/feed";
 import { guidanceFeature } from "@/features/guidance";
 import { libraryFeature } from "@/features/library";
@@ -29,7 +30,7 @@ import { todayFeature } from "@/features/today";
 
 const ALL: FeatureModule[] = [
   todayFeature, panjiFeature, darshanFeature, bookingFeature, templeFeature, settingsFeature,
-  assistantFeature, profileFeature, rashifalFeature, guidanceFeature, libraryFeature, routineFeature, alertsFeature, feedFeature, templesFeature, panditFeature, socialFeature,
+  assistantFeature, profileFeature, rashifalFeature, guidanceFeature, libraryFeature, routineFeature, alertsFeature, feedFeature, templesFeature, panditFeature, socialFeature, exploreFeature,
 ];
 
 /** Features switched on in config. Today is the home screen and is always on. */
@@ -40,10 +41,11 @@ features.forEach((f) => registerFeatureLocales(f.key, f.locales));
 
 export const quickActions: QuickAction[] = features.flatMap((f) => (f.quickAction ? [f.quickAction] : []));
 
-export const todayWidgets: ComponentType[] = features
-  .filter((f) => f.TodayWidget)
-  .sort((a, b) => (a.todayOrder ?? 0) - (b.todayOrder ?? 0))
-  .map((f) => f.TodayWidget as ComponentType);
+const withCards = features.filter((f) => f.TodayWidget).sort((a, b) => (a.todayOrder ?? 0) - (b.todayOrder ?? 0));
+const cards = (first: boolean) => withCards.filter((f) => ((f.todayOrder ?? 0) < DASHBOARD.firstBelow) === first).map((f) => f.TodayWidget as ComponentType);
+/** The Dashboard's cards: the main ones (darshan, Panji, sevas, needs), then the rest below the shortcuts. */
+export const dashboardFirst: ComponentType[] = cards(true);
+export const dashboardMore: ComponentType[] = cards(false);
 
 /** Providers of every enabled feature, to be nested once at the app root. */
 export const featureProviders = features.flatMap((f) => (f.Provider ? [f.Provider] : [])) as ComponentType<{ children: ReactNode }>[];
@@ -62,9 +64,9 @@ export const syncFeatures = (context: { cityId: string }) =>
 /** Rows that features add to the Settings screen. */
 export const settingsLinks = features.flatMap((f) => (f.settingsLink ? [f.settingsLink] : []));
 
-/** Extra tabs that features add inside a host screen, e.g. Rashifal and Kundli inside Panji. */
+/** Pages that features add inside a host screen: the pages of the Astrology tab, and My Bookings on Profile. */
 export const segmentsFor = (host: SegmentHost) => features.flatMap((f) => f.segments ?? []).filter((s) => s.host === host);
 
-/** Layers drawn above every screen, e.g. the assistant's floating button. */
-export const overlays = features.flatMap((f) => (f.Overlay ? [f.Overlay] : []));
+/** Layers drawn above every screen, e.g. the assistant's floating button. A layer several features ask for is drawn once. */
+export const overlays = [...new Set(features.flatMap((f) => (f.Overlay ? [f.Overlay] : [])))];
 

@@ -2,7 +2,7 @@ import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { assertAdmin, assertTempleRole, requireStaff } from "../../core/auth.js";
 import { createPost, deletePost, postTemple, staffList, updatePost } from "../feed/service.js";
-import { ALERTS, FEED, LIVE_DARSHAN, STORAGE, TEMPLE } from "../../config/constants.js";
+import { ALERTS, FEED, LIVE_DARSHAN, SOCIAL, STORAGE, TEMPLE } from "../../config/constants.js";
 import { badRequest } from "../../core/errors.js";
 import { decideRequest, requestsFor, requestTempleOf, templePandits } from "../pandits/service.js";
 import { decideReports, reportQueue } from "../social/service.js";
@@ -34,6 +34,7 @@ const PostBody = z.object({
   darshan_id: z.string().min(1).optional(),
   publish_at: z.string().datetime({ offset: true }).optional(),
   expires_at: z.string().datetime({ offset: true }).optional(),
+  images: z.array(z.object({ content_type: z.string().min(1), data_base64: z.string().min(1) })).max(SOCIAL.maxImages).optional(),
 });
 const POST_HELP = "A post needs a kind, and a title and text in English.";
 /** In the feed endpoints this stands for "from the platform", which only an admin may post. */
@@ -196,7 +197,7 @@ export async function staffRoutes(app: FastifyInstance) {
     return staffList(templeId);
   });
 
-  app.post("/staff/feed", async (request, reply) => {
+  app.post("/staff/feed", { bodyLimit: SOCIAL.postBodyLimit }, async (request, reply) => {
     const body = PostBody.extend({ temple_id: z.string().min(1) }).safeParse(request.body);
     if (!body.success) throw badRequest(POST_HELP);
     const { temple_id, ...post } = body.data;
@@ -205,7 +206,7 @@ export async function staffRoutes(app: FastifyInstance) {
     return reply.code(201).send(await createPost(templeId, post, request.userId!));
   });
 
-  app.put<{ Params: { id: string } }>("/staff/feed/:id", async (request) => {
+  app.put<{ Params: { id: string } }>("/staff/feed/:id", { bodyLimit: SOCIAL.postBodyLimit }, async (request) => {
     const body = PostBody.safeParse(request.body);
     if (!body.success) throw badRequest(POST_HELP);
     assertMayPost(request, await postTemple(request.params.id));

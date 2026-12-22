@@ -19,6 +19,7 @@ export const FEATURE_FLAGS = {
   temples: true,
   pandit: true,
   social: true,
+  explore: true,
   startupAnimation: true,
 } as const;
 

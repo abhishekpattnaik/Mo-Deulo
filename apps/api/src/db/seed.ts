@@ -8,6 +8,7 @@ import { SAMPLE, YOUTUBE } from "../config/constants.js";
 import { env } from "../config/env.js";
 import { pool } from "../core/db.js";
 import { panjiForDay } from "../modules/astrology/engine.js";
+import { seedSocial } from "./seedSocial.js";
 
 type L = { en: string; or: string; hi: string };
 const L = (en: string, or: string, hi: string): L => ({ en, or, hi });
@@ -220,6 +221,7 @@ export async function seed(log: (msg: string) => void = console.log) {
 
   await seedFeed();
   await seedStaff(log);
+  await seedSocial(log);
   log("sample data is in place");
 }
 

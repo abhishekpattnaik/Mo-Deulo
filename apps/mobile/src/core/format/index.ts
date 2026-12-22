@@ -42,3 +42,29 @@ export function useDateFormat() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [t, i18n.language]);
 }
+
+/** 1248 -> "1,248". */
+export const formatCount = (n: number) => n.toLocaleString(FORMAT.numberLocale);
+
+const MINUTE = 60_000, HOUR = 60 * MINUTE, DAY = 24 * HOUR, WEEK = 7 * DAY;
+
+/**
+ * How long ago something happened, the short way a feed shows it: "now",
+ * "5m", "3h", "2d", then the date. The units come from the translations.
+ */
+export function useRelativeTime() {
+  const { t, i18n } = useTranslation();
+  return useMemo(() => {
+    const months = t("months", { returnObjects: true }) as string[];
+    return (iso: string): string => {
+      const then = new Date(iso);
+      const ago = Date.now() - then.getTime();
+      if (ago < MINUTE) return t("time.now");
+      if (ago < HOUR) return t("time.minutes", { count: Math.floor(ago / MINUTE) });
+      if (ago < DAY) return t("time.hours", { count: Math.floor(ago / HOUR) });
+      if (ago < WEEK) return t("time.days", { count: Math.floor(ago / DAY) });
+      return `${then.getDate()} ${months[then.getMonth()]}`;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [t, i18n.language]);
+}

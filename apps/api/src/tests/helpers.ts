@@ -20,6 +20,7 @@ const adminHeaders = { "content-type": "application/json", apikey: env.SUPABASE_
  * data. The shared "TEST-SUITE" prefix lets a failed run be cleaned up by hand.
  */
 export const TEST = `TEST-SUITE-${randomUUID().slice(0, 8)}`;
+const startedAt = new Date();
 
 export interface Reply<T = any> { status: number; body: T }
 
@@ -72,7 +73,12 @@ export function staff(who: "admin" | "trust.lingaraj" | "trust.chandi"): Promise
 /** Removes what the tests created and closes the database connection. Call from `after()` in every test file. */
 export async function cleanUp() {
   await pool.query("delete from temple_ritual_schedules where title ->> 'en' like $1", [`${TEST}%`]);
+  const templeImages = await pool.query<{ path: string }>(
+    "select i.path from post_images i join feed_posts f on f.id = i.post_id where f.title ->> 'en' like $1", [`${TEST}%`]);
+  for (const { path } of templeImages.rows) await fetch(`${env.SUPABASE_STORAGE_URL}/object/${STORAGE.postImageBucket}/${path}`, { method: "DELETE", headers: { authorization: adminHeaders.authorization } });
   await pool.query("delete from feed_posts where title ->> 'en' like $1", [`${TEST}%`]);
+  // A test that puts a temple live tells its real followers too; that is taken back.
+  await pool.query("delete from social_notifications where kind = 'temple_live' and created_at >= $1", [startedAt]);
   // Bookings first, for every test devotee, then the accounts: an account may be a pandit named on another's booking.
   for (const id of created) {
     // Proof photos the tests uploaded are removed from storage too.
@@ -88,7 +94,7 @@ export async function cleanUp() {
   for (const id of created) {
     // Avatars and post images the tests uploaded are removed from storage too.
     const avatars = await pool.query<{ path: string }>("select avatar_path as path from public_profiles where user_id = $1 and avatar_path is not null", [id]);
-    const images = await pool.query<{ path: string }>("select image_path as path from user_posts where user_id = $1 and image_path is not null", [id]);
+    const images = await pool.query<{ path: string }>("select i.path from post_images i join user_posts p on p.id = i.post_id where p.user_id = $1", [id]);
     for (const [bucket, rows] of [[STORAGE.avatarBucket, avatars.rows], [STORAGE.postImageBucket, images.rows]] as const) {
       for (const { path } of rows) await fetch(`${env.SUPABASE_STORAGE_URL}/object/${bucket}/${path}`, { method: "DELETE", headers: { authorization: adminHeaders.authorization } });
     }

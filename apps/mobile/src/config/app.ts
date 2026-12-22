@@ -20,6 +20,7 @@ export const STORAGE_KEYS = {
   routine: "modeula.routine.v1",
   alerts: "modeula.alerts.v1",
   follows: "modeula.follows.v1",
+  searches: "modeula.searches.v1",
   /** Prefix for server data saved for offline use; the dataset name is appended. */
   cachePrefix: "modeula.cache.v1.",
 } as const;
@@ -51,6 +52,15 @@ export const FONT_FAMILY: Record<Locale, string> = {
   en: "PlusJakartaSans",
   or: "NotoSansOriya",
   hi: "NotoSansDevanagari",
+};
+/**
+ * The serif used for screen titles. It has Latin letters only, so Odia and
+ * Hindi titles use the bold weight of their own family.
+ */
+export const DISPLAY_FONT: Record<Locale, string> = {
+  en: "PlayfairDisplay_700Bold",
+  or: "NotoSansOriya_700Bold",
+  hi: "NotoSansDevanagari_700Bold",
 };
 export const FONT_WEIGHT_SUFFIX = {
   "400": "400Regular",

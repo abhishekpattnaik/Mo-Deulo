@@ -6,6 +6,7 @@
 import { randomUUID } from "node:crypto";
 import { query } from "../../core/db.js";
 import { AppError, notFound } from "../../core/errors.js";
+import { notify } from "../social/notifications.js";
 
 type Localized = { en: string; or?: string; hi?: string };
 export interface PanditInput { name: Localized; speciality: Localized; years_experience: number; languages: string[]; bio?: Localized }
@@ -98,5 +99,9 @@ export async function requestTempleOf(requestId: string): Promise<string> {
 export async function decideRequest(requestId: string, status: "approved" | "rejected", actorId: string) {
   const templeId = await requestTempleOf(requestId);
   await query("update pandit_temple_requests set status = $2, decided_by = $3, decided_at = now() where id::text = $1", [requestId, status, actorId]);
+  // The pandit hears of the decision in their activity.
+  const pandit = (await query<{ user_id: string | null }>(
+    "select p.user_id from pandit_temple_requests r join pandits p on p.id = r.pandit_id where r.id::text = $1", [requestId])).rows[0];
+  await notify({ userId: pandit?.user_id ?? null, kind: status === "approved" ? "pandit_approved" : "pandit_rejected", actorId, templeId });
   return requestsFor(templeId);
 }

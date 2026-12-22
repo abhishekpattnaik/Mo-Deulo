@@ -17,6 +17,7 @@ You are building **Mo Deula** (`ମୋ ଦେଉଳ` in Odia / `मो देउ
 ## Non-Negotiable Engineering Rules
 - **Architecture:** Modular monolith backend (`Node.js + TypeScript + Fastify/NestJS`) with isolated modules (`auth`, `panji`, `darshan`, `bookings`, `payments`, `grah-pravesh`, `notifications`, `admin`, `profile`, `astrology`, `guidance`, `library`, `assistant`, `feed`, `temples`, `pandits`, `social`). Do NOT split into microservices.
 - **Mobile Stack:** `React Native (Expo) + TypeScript` (Android & iOS).
+- **Tabs:** exactly five, defined by `TABS` in `apps/mobile/src/config/routes.ts`: Dashboard, Feed, Search, Astrology, Profile. Pages inside Astrology and Profile are contributed by features through `segments` and ordered by `ASTRO_PAGES` and `PROFILE_PAGES`. What Feed, Search and Profile share (posts, sheets, follow state) lives in `apps/mobile/src/core/social`.
 - **Web Stack (Tiers 1 & 2):** `Next.js (App Router) + TypeScript + Tailwind CSS`.
 - **Database & Infra (Phase 2+):** **Supabase** (PostgreSQL + Auth + Storage + RLS) + **Redis 7** (caching, slot locks, BullMQ queues).
 - **Animations & Gestures:** Use **React Native Gesture Handler + Reanimated** worklets on the UI thread for all swipes and sheets, and for the orbit and pinch gestures of the 3D *My Mandir*. Animate `transform` and `opacity` only. The 3D mandir is drawn with three.js on demand (a new frame only when something changes), and items are placed by tapping a fixed place on a shelf, not by dragging.

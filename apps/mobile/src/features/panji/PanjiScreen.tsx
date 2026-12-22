@@ -12,7 +12,7 @@ import { parseIsoDate, useDateFormat } from "@/core/format";
 import { usePrefs } from "@/core/prefs/PrefsProvider";
 import { useTheme } from "@/core/theme/ThemeProvider";
 import { shareCard } from "@/core/share";
-import { AppText, Card, IconButton, IconTile, MockBadge, PressableScale, Screen, SectionTitle } from "@/core/ui";
+import { AppText, Card, IconButton, IconTile, MockBadge, PressableScale, Screen, ScreenHeader, SectionTitle } from "@/core/ui";
 import { DayStrip } from "./components/DayStrip";
 import { PanjiFacts, PanjiFestivals } from "./components/PanjiFacts";
 import { getPanjiRange, usePanjiData } from "./data/api";
@@ -23,6 +23,7 @@ const SWATCH = 28;
 const DATE_TILE = 44;
 const FADE_SPAN = 0.6;
 const MIN_OPACITY = 0.4;
+const PLACE_TILE = 28;
 
 export function PanjiScreen({ embedded }: { embedded?: boolean }) {
   const { t } = useTranslation();
@@ -125,14 +126,12 @@ export function PanjiScreen({ embedded }: { embedded?: boolean }) {
   );
 
   return (
-    <Screen bleed edges={embedded ? [] : undefined}>
-      <View style={{ paddingHorizontal: S.md, paddingTop: S.md, flexDirection: "row", alignItems: "center", gap: S.md }}>
-        <IconTile icon="calendar" gradient="feature_panji" />
-        <View style={{ flex: 1 }}>
-          <AppText variant="title_lg">{t("panji.title")}</AppText>
-          {city && <AppText variant="caption" tone="muted">{loc(city.name)}</AppText>}
-        </View>
-        {entry.mock?.is_mock && <MockBadge />}
+    <Screen bleed edges={embedded ? [] : undefined} header={embedded ? undefined : <ScreenHeader title={t("panji.title")} right={entry.mock?.is_mock ? <MockBadge /> : undefined} />}>
+      {/* Inside the Astrology tab the pills already name the page, so only the city is shown. */}
+      <View style={{ paddingHorizontal: S.md, paddingTop: embedded ? S.xs : 0, flexDirection: "row", alignItems: "center", gap: S.sm }}>
+        <IconTile icon="calendar" gradient="feature_panji" size={PLACE_TILE} />
+        <AppText variant="label" tone="secondary" style={{ flex: 1 }}>{city ? loc(city.name) : t("panji.title")}</AppText>
+        {embedded && entry.mock?.is_mock ? <MockBadge /> : null}
       </View>
 
       <DayStrip entries={entries} index={index} onSelect={setIndex} />

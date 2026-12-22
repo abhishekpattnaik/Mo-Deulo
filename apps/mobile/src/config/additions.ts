@@ -46,8 +46,8 @@ export const GUIDANCE = {
 
 export const ASSISTANT = {
   maxQuestionLength: 500,
-  /** Screens where the floating button is hidden so it never covers payment, the 3D view, or the Astrology tab, which has its own guide. */
-  hiddenOnRoutes: ["/book/checkout", "/book/confirmation", "/temple", "/astrology"] as const,
+  /** Screens where the floating button is hidden so it never covers payment, the 3D view, the Astrology tab (which has its own guide), or posts and their action bars. */
+  hiddenOnRoutes: ["/book/checkout", "/book/confirmation", "/temple", "/astrology", "/feed", "/search", "/me", "/compose", "/posts", "/post/", "/people", "/social"] as const,
   buttonSize: 56,
   /** How far above the bottom edge the button sits, clear of the tab bar. */
   buttonBottomOffset: 96,
@@ -96,6 +96,12 @@ export const FEED = {
   collapsedLines: 4,
 } as const;
 
+/** The Dashboard, the first tab. */
+export const DASHBOARD = {
+  /** Cards whose order is below this are shown first, above the shortcuts; the rest follow below. */
+  firstBelow: 50,
+} as const;
+
 /** A real temple's own page. */
 export const TEMPLE_PAGE = {
   /** Width to height of a photo in the gallery and of the cover on Today. */
@@ -114,12 +120,60 @@ export const PANDIT = {
 /** The devotee social layer. The limits match the server's. */
 export const SOCIAL = {
   displayNameMaxLength: 60,
-  bioMaxLength: 300,
+  usernameMaxLength: 24,
+  /** What a username may be: 3 to 24 lower-case letters, digits, dots or underscores. */
+  usernamePattern: /^[a-z0-9_.]{3,24}$/,
+  bioMaxLength: 150,
   postMaxLength: 1000,
+  commentMaxLength: 500,
+  /** Most photos on one post. */
+  maxImages: 5,
+  /** The kinds a devotee can file a post under. */
+  categories: ["darshan", "festivals", "prasad", "shlokas", "devotion"] as const,
   /** JPEG quality of a photo picked for a post or an avatar: small enough to send quickly. */
   imageQuality: 0.5,
   avatarSize: 40,
-  avatarLargeSize: 84,
-  /** Width to height of the image on a post. */
-  postImageAspectRatio: 4 / 3,
+  avatarSmallSize: 32,
+  avatarLargeSize: 88,
+  /** The circles in the bar at the top of the feed. */
+  storySize: 68,
+  storyRing: 3,
+  /** Width to height of the picture on a post. */
+  postImageAspectRatio: 1,
+  /** Lines of a caption shown before "more". */
+  captionLines: 2,
+  /** Two taps this close together on a picture are a like. */
+  doubleTapMs: 280,
+  /** How long the heart stays on a picture after a double tap. */
+  heartBurstMs: 700,
+  heartBurstSize: 96,
+  /** When the following feed has fewer posts than this, suggested posts are added below it. */
+  suggestBelow: 12,
+  /** How often the unread dot on the bell is checked while the app is open. */
+  activityPollMs: 60_000,
+} as const;
+
+/** Search and Explore. */
+export const EXPLORE = {
+  /** The grid: three across, with a hairline gap, edge to edge. */
+  columns: 3,
+  gap: 2,
+  /** The pills above the grid. "for_you", "pandits" and "temples" are views; the rest are post categories. */
+  pills: ["for_you", "darshan", "festivals", "prasad", "shlokas", "pandits", "temples"] as const,
+  /** The tabs of a search's results. */
+  resultTabs: ["top", "accounts", "temples", "tags"] as const,
+  /** Wait this long after typing stops before searching. */
+  searchDelayMs: 350,
+  maxQueryLength: 60,
+  /** How many past searches are remembered on the phone. */
+  recentSearches: 8,
+  /** How many of each kind the "Top" tab shows. */
+  topCount: 3,
+  /** Placeholder tiles shown while the grid loads. */
+  skeletonTiles: 18,
+} as const;
+
+/** Light touches of feedback. */
+export const FEEDBACK = {
+  haptics: true,
 } as const;

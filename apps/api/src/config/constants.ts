@@ -53,10 +53,13 @@ export const MY_DATA = {
   maxRoutineDays: 3700,
 } as const;
 
+/** The name posts from the platform are shown under. */
+export const APP_NAME = { en: "Mo Deula", or: "ମୋ ଦେଉଳ", hi: "मो देउल" } as const;
+
 /** The devotee social layer. */
 export const SOCIAL = {
   displayNameMaxLength: 60,
-  bioMaxLength: 300,
+  bioMaxLength: 150,
   postMaxLength: 1000,
   reasonMaxLength: 300,
   /** Most posts one devotee may make in a day. */
@@ -65,6 +68,42 @@ export const SOCIAL = {
   autoHideReports: 3,
   /** Most posts returned for a profile or added to a feed, and most people returned by a search. */
   pageSize: 30,
+  usernamePattern: /^[a-z0-9_.]{3,24}$/,
+  commentMaxLength: 500,
+  /** Most photos on one post, and the request size that allows for them as base64. */
+  maxImages: 5,
+  postBodyLimit: 24 * 1024 * 1024,
+  categories: ["darshan", "festivals", "prasad", "shlokas", "devotion"] as const,
+  /** Most hashtags kept from one post. */
+  maxHashtags: 12,
+  /** Most comments, likers, followers or notifications returned in one list. */
+  listSize: 100,
+  /** A devotee who posted within this many days appears in the bar at the top of the feed. */
+  recentPosterDays: 14,
+} as const;
+
+/** How Search ranks posts for a devotee. Each weight is added when its condition holds. */
+export const EXPLORE = {
+  /** How many recent posts are considered before ranking, and how many are returned. */
+  candidates: 400,
+  pageSize: 60,
+  weights: {
+    /** The post is from, or tagged with, a temple the devotee follows. */
+    followedTemple: 6,
+    /** The post's author, or its temple, is in the devotee's city. */
+    sameCity: 4,
+    /** The devotee has liked or saved a post in this category. */
+    likedCategory: 5,
+    /** Per hashtag the post shares with posts the devotee liked or saved (capped at three). */
+    sharedHashtag: 2,
+    /** The author is someone the devotee follows. */
+    followedAuthor: 3,
+  },
+  /** Engagement counts as log2(1 + likes + 2 x comments), times this. */
+  engagementWeight: 1.5,
+  /** Freshness: this many points at the moment of posting, halving every `halfLifeHours`. */
+  recencyWeight: 8,
+  halfLifeHours: 48,
 } as const;
 
 /** Following temples. */

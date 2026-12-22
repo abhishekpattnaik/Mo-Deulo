@@ -11,6 +11,6 @@ export const darshanFeature: FeatureModule = {
   locales,
   quickAction: { labelKey: "darshan.title", icon: "videocam", gradient: "feature_darshan", route: ROUTES.darshan },
   TodayWidget: DarshanTodayWidget,
-  todayOrder: 20,
+  todayOrder: 10,
   sync: () => syncDarshan(),
 };

@@ -65,6 +65,8 @@ export interface FeedRow {
   darshan_id?: string | null;
   publish_at: string;
   expires_at?: string | null;
+  /** The post's photos, in order: up to five. */
+  images?: string[];
   is_mock: boolean;
 }
 

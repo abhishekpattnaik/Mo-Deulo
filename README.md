@@ -56,10 +56,29 @@ Nothing is deployed to the cloud yet. See the [Roadmap](#roadmap) for the state 
 
 ### Mobile app
 
+The five tabs, and what a post opens:
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/images/dashboard.png" width="200" alt="Dashboard with the darshan card, today's Panji and Book a seva" /><br /><sub>Dashboard</sub></td>
+    <td align="center"><img src="docs/images/feed.png" width="200" alt="Feed with the bar of circles and a photo post" /><br /><sub>Feed</sub></td>
+    <td align="center"><img src="docs/images/search.png" width="200" alt="Explore: a three-column grid of posts" /><br /><sub>Search and Explore</sub></td>
+    <td align="center"><img src="docs/images/astrology.png" width="200" alt="Astrology tab on the Today page" /><br /><sub>Astrology</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/images/profile.png" width="200" alt="A devotee's public page with counts and a grid of posts" /><br /><sub>A devotee's page</sub></td>
+    <td align="center"><img src="docs/images/search-results.png" width="200" alt="Search results for a hashtag: a temple, a tag and posts" /><br /><sub>Search results</sub></td>
+    <td align="center"><img src="docs/images/comments.png" width="200" alt="Comments sheet over a post" /><br /><sub>Comments sheet</sub></td>
+    <td align="center"><img src="docs/images/compose.png" width="200" alt="New post: photos, caption, kind and temple" /><br /><sub>New post</sub></td>
+  </tr>
+</table>
+
+The pictures in sample posts are illustrations drawn by `scripts/make-sample-media.mjs`, not photographs, and sample posts and accounts are labelled "Sample". The screens below are reached from the tabs:
+
 <table>
   <tr>
     <td align="center"><img src="docs/images/startup.png" width="200" alt="Startup animation showing the logo" /><br /><sub>Startup animation</sub></td>
-    <td align="center"><img src="docs/images/today.png" width="200" alt="Today screen" /><br /><sub>Today</sub></td>
+    <td align="center"><img src="docs/images/today.png" width="200" alt="The earlier Today screen" /><br /><sub>Today (before the five-tab design)</sub></td>
     <td align="center"><img src="docs/images/panji.png" width="200" alt="Panji screen with a 30-day strip" /><br /><sub>Panji</sub></td>
     <td align="center"><img src="docs/images/darshan.png" width="200" alt="Darshan screen with a live aarti" /><br /><sub>Darshan</sub></td>
   </tr>
@@ -98,19 +117,20 @@ Nothing is deployed to the cloud yet. See the [Roadmap](#roadmap) for the state 
 
 | Screen | What it does |
 | :--- | :--- |
-| Today | The day at a glance: temple, lucky colour, coloured shortcuts to every feature, the Panji summary, today's darshan and a Book a seva button. |
+| Dashboard | The first tab. A serif header with the activity bell (a saffron dot when something is unread) and the settings gear. Then: the darshan card (a temple the devotee follows that is live now, else their city's temple; a 16:9 still with a play button and a LIVE mark, and a Follow prompt for someone who does not follow it yet), today's Panji in two columns with the day's observance, Book a seva, "What do you need?", shortcuts to every feature, the temples card with the ways to the temple directory and upcoming alerts, and the lucky colour. |
 | Panji | 30 days of tithi, paksha, nakshatra, yoga, sunrise and sunset. Swipe between days. Lists upcoming festivals. |
 | Darshan | The official YouTube player and a schedule for each temple, covering all five broadcast states (upcoming, awaiting broadcast, live, replay, unavailable). When YouTube will not show a video embedded, the frame links to YouTube instead. Opens on a named temple from a feed post or an alert. |
 | Book Seva / Grah Pravesh | Pick a seva, a date and a time slot (or a muhurat and address for Grah Pravesh), then pay through a mock UPI checkout. |
 | My Bookings | Upcoming and past bookings, each with separate payment and ritual statuses, a ritual progress timeline and a receipt. A completed ritual shows its proof: the verified time, the priest and the photo the temple attached. |
 | My Mandir | A 3D home mandir you can rotate and zoom. Add or remove shelves, tap a place and keep an idol, diya, bell, kalash, flowers or one of your own photos in a frame there. |
 | Assistant | A floating chat button on every screen. Answers questions about Panji, darshan, seva prices and your bookings, built only from database rows, in three languages. |
-| Astrology tab | Its own tab with four pages. **Today:** the day's guidance calculated for the city: what is favourable right now, the best times by kind of decision, a day and night Choghadiya timeline, Rahu Kaal and the other special times, Chandra bala and Tara bala for the devotee, and the day's grah shanti observance. **Ask:** a chat with the guide, answered by the language model from those calculated facts and, when birth details exist, the Kundli. **Rashifal:** sample readings for 12 signs across daily to yearly periods. **Kundli:** the calculated birth chart. Today and Ask need the backend. |
+| Astrology tab | Its own tab with five pages behind pill tabs: Today, Ask, Panji, Rashifal, Kundli. **Today:** the day's guidance calculated for the city: what is favourable right now, the best times by kind of decision, a day and night Choghadiya timeline, Rahu Kaal and the other special times, Chandra bala and Tara bala for the devotee, and the day's grah shanti observance. **Ask:** a chat with the guide, answered by the language model from those calculated facts and, when birth details exist, the Kundli. **Rashifal:** sample readings for 12 signs across daily to yearly periods. **Kundli:** the calculated birth chart. Today and Ask need the backend. |
 | Temples and following | A directory of temples to browse and follow, and each temple's own page: its photos and description, a Follow button, its follower count, whether it is live now, and its available pandits. Following a temple is what unlocks its live darshan link, its feed posts, its ritual alerts and its list of pandits; until then each of those shows "Follow this temple to unlock live darshan, alerts and updates". |
 | For pandits | Opened from Settings: a pandit makes a profile (marked verified for now) and asks temples to list them. The temple's trust approves or rejects in the portal. |
-| Feed | One feed, as the last section of Today and on its own screen: posts from the temples a devotee follows (announcements, festival reminders, the shloka of the day, darshan highlights) and posts from the devotees they follow, newest first. The feed screen has a box to write a post with text and an optional photo. A devotee's post can be liked, reported, or deleted by its author. |
-| Devotee profiles and following | Every devotee can make a public profile: a display name, a photo, a short bio and a city, with counts of posts, followers, following and followed temples. Devotees find each other by name and follow each other. A public profile never shows birth details, Kundli, gotra, the family vault or bookings: those live in separate tables that only their owner can read. Opened from Settings → My public profile. |
-| Tab bar | The phone's own tab bar: on an iPhone the floating glass bar with its sliding selection. Five tabs: Today, Panji, Astrology, Darshan, My Bookings. Settings opens from the gear on the Today header. |
+| Feed | The second tab. A bar of circles (the devotee's own, the temples they follow with a red ring and LIVE mark on one that is live, and devotees who posted lately), then posts from followed temples and devotees. A post shows its author with a verified tick for temples and checked pandits, up to five photos to swipe through or a framed card for a shloka or a text post, and an action bar: like (also by double tap, with a heart), comment, share, save. Likes and saves show at once and go back if the server refuses. Tapping the like count lists who liked it, with Follow pills; comments open in a sheet above the keyboard; the post's menu has Copy link, Share, Unfollow, Report or Delete. When the following feed is short, suggested posts follow under their own heading. The + opens New post: up to five photos from the gallery or camera, a caption with #hashtags, a kind and a temple to tag. |
+| Search | The third tab. With nothing typed it is Explore: pills (For You, Darshan, Festivals, Prasad, Shlokas, Pandits, Temples) over a three-column grid of posts, edge to edge, with marks for several photos, a video, a verse or a live darshan. The server ranks the grid for each devotee from what they follow, their city, what they liked or saved, and how recent and how liked a post is; no outside service is involved. Typing searches temples, pandits, devotees and #hashtags a moment after the typing stops, with tabs Top, Accounts, Temples and Tags, and recent searches kept on the phone. Tapping a tile opens the posts as a full-screen list starting there. |
+| Profile | The fifth tab: the devotee's own public page with @username, photo, counts (tap Followers or Following for a searchable list), place, bio, Edit profile and Share profile, and icon tabs for their posts as a grid, as a list, what they saved, and My Bookings. Saved posts and bookings are shown only to the devotee. Other devotees' pages have Follow, and Book for a verified pandit. A public profile never shows birth details, Kundli, gotra, the family vault or bookings: those live in separate tables that only their owner can read. |
+| Tab bar | The phone's own tab bar: on an iPhone the floating glass bar with its sliding selection. Exactly five tabs: Dashboard, Feed, Search, Astrology, Profile. Panji, Darshan and My Bookings open as screens with a back button; every scrolling screen leaves room so its last card clears the bar. |
 | Profile and family vault | Optional birth details and up to 6 family members, for one-tap name and gotra on bookings. Kept on the phone; a switch, off by default, also saves them on the server, and turning it off erases the server's copy. |
 | Life needs and rituals | On Today: sevas suggested for five life needs and for coming observances. |
 | Sacred Library | A reader with text size and bookmarks, holding a few short sample passages. |
@@ -126,7 +146,7 @@ Nothing is deployed to the cloud yet. See the [Roadmap](#roadmap) for the state 
 | `/trust` | Daily worklist per temple: accept a paid booking, assign a pandit, mark it completed or missed, and print the pandit day list. |
 | `/trust/profile` | The temple's own page: its name, presiding deity, short line and description in English, Odia and Hindi, its city, up to 12 photos with one as the cover, and a Live darshan card where the trust posts a YouTube link that its followers see as live at once. |
 | `/trust/pandits` | Requests from pandits to be listed at the temple, to approve or reject, and the pandits already approved, who can be removed. |
-| `/trust/feed` | Write, schedule, change and remove posts for the app's feed, with text in English, Odia and Hindi. A trust posts for its own temple; an admin can also post for all temples. |
+| `/trust/feed` | Write, schedule, change and remove posts for the app's feed, with text in English, Odia and Hindi and up to five photos. A trust posts for its own temple; an admin can also post for all temples. |
 | `/trust/rituals` | The temple's daily aarti and live chant times, with names in English, Odia and Hindi and the days they run. Devotees' alerts are planned from these, and re-planned as soon as one changes. |
 
 ## Tech stack
@@ -198,7 +218,7 @@ What works locally, and what stands in for each outside service:
 
 ### Automated tests
 
-`pnpm test` runs the suite inside the API container against the running stack, in a few seconds. It covers booking (the last place is sold once, paying twice changes nothing, the mock payment always succeeds), access (devotees isolated from each other, a trust limited to its own temple, the admin across both), alerts following ritual changes, feed scheduling and the one-shloka rule, fulfilment proof, the devotee's own data and consent, the astrology engine, and the guide's answer checks. Each test file removes what it created. `pnpm test bookings` runs one file.
+`pnpm test` runs the suite inside the API container against the running stack, in a few seconds. It covers booking (the last place is sold once, paying twice changes nothing, the mock payment always succeeds), access (devotees isolated from each other, a trust limited to its own temple, the admin across both), alerts following ritual changes, feed scheduling and the one-shloka rule, photos, likes, comments and saves (each a switch that can be sent twice safely), activity, the Explore ranking and search, the privacy of public profiles, fulfilment proof, the devotee's own data and consent, the astrology engine, and the guide's answer checks. Each test file removes what it created. `pnpm test bookings` runs one file.
 
 ### Backend (Docker, development)
 
@@ -638,6 +658,9 @@ The full plan is in [`docs/02-roadmap-and-phases.md`](docs/02-roadmap-and-phases
 - **Without the backend, the app and the portal do not share data** and portal changes reset when the page reloads. With it connected, a booking made in the app appears on the trust worklist and portal changes reach the app.
 - **Devotee posts are moderated after the fact.** There is no review before a post appears. Any devotee can report a post; three open reports hide it from everyone but its author until an admin reviews it in the portal. A devotee may make at most 30 posts a day. There is no blocking of one devotee by another, no comments, and no automatic screening of text or images.
 - **Posts are visible to any signed-in devotee** who opens the author's page; the feed shows only those of followed devotees. Post images and profile photos are in public storage buckets, reachable by anyone who has the address.
+- **Sample social content is illustration, not photography.** The sample accounts, posts, likes and comments are seeded so the Feed and Search are not bare; each is marked as a sample, and the pictures are drawn by a script. The sample accounts cannot sign in. Real temple and devotee photos replace them as they are posted.
+- **Explore ranks by simple weights**, set in `EXPLORE` in the API's constants. It is not a trained recommender, and it only sees posts from the last few hundred.
+- **Voice search opens the keyboard's own dictation**; no speech service is connected.
 - **Sign-in is still anonymous**, so a public profile belongs to a device's session, not to a verified person. Phone-number sign-in is needed before this is opened to the public.
 - **Following is the gate, not a login wall.** Anyone can open a temple's page, see its schedule and book a seva. The video link, the temple's posts, its alerts and its pandit list need a follow. The booking screens still show a temple's pandit for a home ritual without a follow, through the older pandit list.
 - **A live darshan link posted by a trust is shown without admin approval.** The admin's channel approval queue still exists, but a link a trust posts for its own temple goes straight to its followers. Only YouTube links are accepted.

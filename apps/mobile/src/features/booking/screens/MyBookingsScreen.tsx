@@ -8,7 +8,7 @@ import { tokens } from "@modeula/ui-tokens";
 import { ROUTES } from "@/config";
 import { templeById, useLocalized } from "@/core/catalog";
 import { formatMoney, useDateFormat } from "@/core/format";
-import { AppText, Button, Card, Chip, IconTile, MockBadge, PressableScale, Screen, StatusPill, useBottomSpace } from "@/core/ui";
+import { AppText, Button, Card, Chip, MockBadge, PressableScale, Screen, ScreenHeader, StatusPill, useBottomSpace } from "@/core/ui";
 import { isMockBooking } from "../data/history";
 import { sevaById, useBookingCatalog } from "../data/sevas";
 import { useBookings } from "../state/BookingProvider";
@@ -19,7 +19,7 @@ const CHEVRON = 18;
 const time = (iso: string) => new Date(iso).getTime();
 
 // Memoised: a status change re-renders one row, not the whole list.
-const BookingRow = React.memo(function BookingRow({ booking, onOpen }: { booking: Booking; onOpen: (id: string) => void }) {
+export const BookingRow = React.memo(function BookingRow({ booking, onOpen }: { booking: Booking; onOpen: (id: string) => void }) {
   const { t } = useTranslation();
   const loc = useLocalized();
   const fmt = useDateFormat();
@@ -76,7 +76,7 @@ export function MyBookingsScreen() {
   const renderItem = useCallback(({ item }: { item: Booking }) => <BookingRow booking={item} onOpen={open} />, [open]);
 
   return (
-    <Screen scroll={false} bleed>
+    <Screen scroll={false} bleed header={<ScreenHeader title={t("booking.list.title")} />}>
       <FlatList
         data={list}
         keyExtractor={(b) => b.id}
@@ -87,10 +87,6 @@ export function MyBookingsScreen() {
         contentContainerStyle={{ padding: S.md, paddingBottom: bottomSpace }}
         ListHeaderComponent={
           <View style={{ gap: S.md, paddingBottom: S.md }}>
-            <View style={{ flexDirection: "row", alignItems: "center", gap: S.md }}>
-              <IconTile icon="receipt" gradient="feature_booking" />
-              <AppText variant="title_lg" style={{ flex: 1 }}>{t("booking.list.title")}</AppText>
-            </View>
             <View style={{ flexDirection: "row", gap: S.sm }}>
               <Chip label={t("booking.list.upcoming")} selected={tab === "upcoming"} onPress={() => setTab("upcoming")} />
               <Chip label={t("booking.list.past")} selected={tab === "past"} onPress={() => setTab("past")} />

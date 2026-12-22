@@ -18,6 +18,8 @@ export const API = {
   anonKey,
   /** Give up on a request after this long and keep showing saved data. */
   timeoutMs: 8000,
+  /** Sending photos takes longer than a plain request. */
+  uploadTimeoutMs: 45_000,
   /** The assistant waits on a language model, so it gets longer. */
   assistantTimeoutMs: 60_000,
   /** Renew the sign-in token this long before it expires. */
@@ -60,6 +62,20 @@ export const ENDPOINTS = {
   post: (postId: string) => `/posts/${encodeURIComponent(postId)}`,
   postLike: (postId: string) => `/posts/${encodeURIComponent(postId)}/like`,
   postReport: (postId: string) => `/posts/${encodeURIComponent(postId)}/report`,
+  postBookmark: (postId: string) => `/posts/${encodeURIComponent(postId)}/bookmark`,
+  postLikes: (postId: string) => `/posts/${encodeURIComponent(postId)}/likes`,
+  postComments: (postId: string) => `/posts/${encodeURIComponent(postId)}/comments`,
+  comment: (commentId: string) => `/comments/${encodeURIComponent(commentId)}`,
+  mySaved: "/me/saved",
+  templePosts: (templeId: string) => `/temples/${encodeURIComponent(templeId)}/posts`,
+  feedBar: "/feed/bar",
+  explore: (category: string | null, cityId: string) => `/explore?city_id=${encodeURIComponent(cityId)}${category ? `&category=${encodeURIComponent(category)}` : ""}`,
+  search: (text: string) => `/search?q=${encodeURIComponent(text)}`,
+  tagPosts: (tag: string) => `/tags/${encodeURIComponent(tag)}/posts`,
+  myActivity: "/me/activity",
+  myActivityRead: "/me/activity/read",
+  personFollowers: (userId: string) => `/people/${encodeURIComponent(userId)}/followers`,
+  personFollowing: (userId: string) => `/people/${encodeURIComponent(userId)}/following`,
   myPandit: "/me/pandit",
   myPanditRequests: "/me/pandit/requests",
   myPanditRequest: (requestId: string) => `/me/pandit/requests/${encodeURIComponent(requestId)}`,

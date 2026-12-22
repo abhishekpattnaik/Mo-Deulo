@@ -33,6 +33,8 @@ export const TEMPLE = {
 
 /** Posts for the feed on the app's Today screen. */
 export const FEED = {
+  /** Most photos on one post. The same limit the server keeps. */
+  maxImages: 5,
   kinds: [
     { value: "announcement", label: "Announcement" },
     { value: "festival", label: "Festival reminder" },

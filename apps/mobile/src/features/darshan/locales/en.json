@@ -22,5 +22,10 @@
   "cannotEmbed": "YouTube does not allow this video to play inside the app.",
   "openYouTube": "Open on YouTube",
   "followToUnlock": "Follow this temple to unlock live darshan, alerts and updates.",
-  "follow": "Follow this temple"
+  "follow": "Follow this temple",
+  "watchNow": "Watch the darshan",
+  "watchLive": "Watch live broadcast from the sanctum sanctorum",
+  "watchLater": "Tap to see today's darshan and the schedule",
+  "followPrompt": "Follow {{temple}} to watch its live darshan",
+  "followShort": "Follow"
 }

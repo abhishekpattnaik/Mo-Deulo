@@ -4,8 +4,10 @@ import React, { useEffect, useState } from "react";
 import { Image, ScrollView, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { tokens } from "@modeula/ui-tokens";
-import { DARSHAN, isFeatureEnabled, ROUTES, TEMPLE_PAGE } from "@/config";
+import type { Post } from "@modeula/shared-types";
+import { API, DARSHAN, isFeatureEnabled, ROUTES, TEMPLE_PAGE } from "@/config";
 import { TempleArt, templeById, useIsFollowing, useLocalized, useTemples } from "@/core/catalog";
+import { fetchTemplePosts, PostGrid } from "@/core/social";
 import { useTheme } from "@/core/theme/ThemeProvider";
 import { AppText, Button, Card, Notice, Screen, ScreenHeader, SectionTitle, StatusPill } from "@/core/ui";
 import { FollowButton } from "./components/FollowButton";
@@ -38,6 +40,14 @@ export function TemplePageScreen({ templeId }: { templeId?: string }) {
     return () => { cancelled = true; };
   }, [templeId, following]);
   const { live, pandits } = following && unlocked && unlocked.templeId === templeId ? unlocked.data : NOTHING;
+  const [fetched, setFetched] = useState<{ templeId: string; posts: Post[] } | null>(null);
+  useEffect(() => {
+    if (!API.enabled || !templeId || !following) return;
+    let cancelled = false;
+    fetchTemplePosts(templeId).then((list) => { if (!cancelled) setFetched({ templeId, posts: list }); }).catch(() => {});
+    return () => { cancelled = true; };
+  }, [templeId, following]);
+  const posts = following && fetched && fetched.templeId === templeId ? fetched.posts : [];
 
   if (!temple) {
     return <Screen header={<ScreenHeader title={t("temples.about")} />}><Notice tone="error" text={t("temples.notFound")} /></Screen>;
@@ -134,6 +144,14 @@ export function TemplePageScreen({ templeId }: { templeId?: string }) {
         ))}
       </Card>
       {isFeatureEnabled("booking") ? <Button label={t("temples.book")} variant="secondary" onPress={() => router.navigate(ROUTES.book)} /> : null}
+
+      {/* The temple's posts, for its followers: the grid runs edge to edge, past the screen's padding. */}
+      {following && posts.length > 0 ? (
+        <View style={{ gap: S.sm }}>
+          <SectionTitle title={t("temples.posts")} />
+          <View style={{ marginHorizontal: -S.md }}><PostGrid posts={posts} title={loc(temple.name)} /></View>
+        </View>
+      ) : null}
     </Screen>
   );
 }

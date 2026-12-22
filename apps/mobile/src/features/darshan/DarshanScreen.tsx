@@ -8,7 +8,7 @@ import { setFollowing, templeById, TempleSwitcher, useIsFollowing, useLocalized,
 import { formatTime } from "@/core/format";
 import { shadow } from "@/core/theme/shadow";
 import { useTheme } from "@/core/theme/ThemeProvider";
-import { AppText, Button, Card, Gradient, IconTile, MockBadge, PressableScale, Screen, SectionTitle } from "@/core/ui";
+import { AppText, Button, Card, Gradient, MockBadge, PressableScale, Screen, ScreenHeader, SectionTitle } from "@/core/ui";
 import { DarshanBadge } from "./components/DarshanBadge";
 import { DarshanPlayer } from "./components/DarshanPlayer";
 import { getDarshans, useDarshanData } from "./data/api";
@@ -62,12 +62,7 @@ export function DarshanScreen({ openTemple, openedAt }: { openTemple?: string; o
   useEffect(() => { if (openTemple && templeById(openTemple)) changeTemple(openTemple); }, [openTemple, openedAt, changeTemple]);
 
   return (
-    <Screen>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: S.md }}>
-        <IconTile icon="videocam" gradient="feature_darshan" />
-        <AppText variant="title_lg" style={{ flex: 1 }}>{t("darshan.title")}</AppText>
-        <MockBadge />
-      </View>
+    <Screen header={<ScreenHeader title={t("darshan.title")} right={<MockBadge />} />}>
 
       <TempleSwitcher templeId={templeId} onChange={changeTemple} />
 

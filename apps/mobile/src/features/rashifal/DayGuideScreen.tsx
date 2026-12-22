@@ -12,7 +12,8 @@ import { useStore } from "@/core/data";
 import { formatTime, useDateFormat } from "@/core/format";
 import { usePrefs } from "@/core/prefs/PrefsProvider";
 import { useTheme } from "@/core/theme/ThemeProvider";
-import { AppText, Button, Card, FadeIn, Gradient, Notice, SectionTitle, StatusPill, useBottomSpace, type StatusTone } from "@/core/ui";
+import { shadow } from "@/core/theme/shadow";
+import { AccentCard, AppText, Button, Card, FadeIn, Gradient, Mandala, Notice, SectionTitle, Skeleton, StatusPill, useBottomSpace, type StatusTone } from "@/core/ui";
 import { fetchDayGuide } from "./data/guide";
 
 const S = tokens.spacing;
@@ -22,6 +23,7 @@ const DOT = 10;
 const ICON = 18;
 const PULSE_MS = 900;
 const MINUTE_MS = 60_000;
+const WATERMARK = 200;
 
 const TONE: Record<GuideQuality, StatusTone> = { good: "success", mixed: "warning", avoid: "error" };
 const FILL: Record<GuideQuality, string> = { good: C.status_success, mixed: C.status_warning, avoid: C.status_error };
@@ -106,7 +108,16 @@ export function DayGuideScreen() {
   }, []);
 
   if (!API.enabled) return <View style={{ padding: S.md }}><Notice tone="info" text={t("rashifal.guide.needsServer")} /></View>;
-  if (state.status === "loading") return <View style={{ padding: S.md }}><AppText tone="secondary">{t("rashifal.guide.loading")}</AppText></View>;
+  if (state.status === "loading") {
+    return (
+      <View style={{ padding: S.md, gap: S.md }} accessibilityLabel={t("rashifal.guide.loading")}>
+        <Skeleton height={120} radius={tokens.radius.card} />
+        <Skeleton height={96} radius={tokens.radius.card} />
+        <Skeleton height={110} radius={tokens.radius.card} />
+        <Skeleton height={200} radius={tokens.radius.card} />
+      </View>
+    );
+  }
   if (state.status === "failed") {
     return (
       <View style={{ padding: S.md, gap: S.md }}>
@@ -126,14 +137,16 @@ export function DayGuideScreen() {
   return (
     <ScrollView contentContainerStyle={{ padding: S.md, gap: S.md, paddingBottom: bottomSpace }}>
       <FadeIn index={0}>
-        <View style={{ borderRadius: tokens.radius.card, overflow: "hidden", padding: S.md, gap: S.xs }}>
-          <Gradient fill name="brand_hero" />
-          <Gradient fill name="sheen" />
+        <View style={[{ borderRadius: tokens.radius.card }, shadow("raised")]}>
+        <View style={{ borderRadius: tokens.radius.card, overflow: "hidden", padding: S.md, paddingVertical: S.lg, gap: S.xs }}>
+          <Gradient fill name="astro_header" />
+          <Mandala size={WATERMARK} style={{ position: "absolute", right: -WATERMARK / 4, top: -WATERMARK / 4 }} />
           <AppText variant="caption" tone="onDarkMuted">{full(new Date())} · {loc(cityById(city)?.name ?? { en: city })}</AppText>
           <AppText variant="title_lg" tone="onDark">{t("rashifal.guide.heading")}</AppText>
           <AppText tone="onDarkMuted">
             {t("rashifal.guide.sky", { rashi: t(`rashi.${guide.moon.rashi}`), nakshatra: loc(guide.moon.nakshatra), graha: loc(guide.remedy.graha) })}
           </AppText>
+        </View>
         </View>
       </FadeIn>
 
@@ -154,8 +167,11 @@ export function DayGuideScreen() {
       ) : null}
 
       <FadeIn index={2}>
-        <Card style={{ gap: S.sm }}>
-          <SectionTitle title={t("rashifal.guide.forYou")} />
+        <AccentCard style={{ gap: S.sm }}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: S.sm }}>
+            <Ionicons name="person-circle-outline" size={ICON + S.xs} color={tokens.brand.default_accent} />
+            <AppText variant="title_md" style={{ flex: 1 }}>{t("rashifal.guide.forYou")}</AppText>
+          </View>
           {moon ? (
             <Row title={t("rashifal.guide.chandraBala")} detail={t("rashifal.guide.moonHouse", { n: moon.house })} time={quality(moon.quality)} quality={moon.quality} />
           ) : (
@@ -163,7 +179,7 @@ export function DayGuideScreen() {
           )}
           {tara ? <Row title={t("rashifal.guide.taraBala")} detail={t(`rashifal.guide.tara.${tara.tara}`)} time={quality(tara.quality)} quality={tara.quality} /> : null}
           {moon && !tara ? <AppText variant="caption" tone="muted">{t("rashifal.guide.addBirthForTara")}</AppText> : null}
-        </Card>
+        </AccentCard>
       </FadeIn>
 
       <FadeIn index={3}>
