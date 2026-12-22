@@ -11,7 +11,7 @@ export const APP = {
 export const STORAGE_KEYS = {
   prefs: "modeula.prefs.v1",
   bookings: "modeula.bookings.v1",
-  temple: "modeula.temple.v1",
+  mandir: "modeula.mandir.v1",
 } as const;
 
 /** Languages in the order they appear in the switcher, each named in its own script. */

@@ -1,21 +1,26 @@
 {
-  "title": "Create Your Temple",
-  "entryHint": "Decorate your own temple",
-  "hint": "Tap an item to place it. Drag to move it, pinch to resize it.",
+  "title": "My Mandir",
+  "shortTitle": "My Mandir",
+  "hint": "Tap a place on the shelf, then choose what to keep there. Drag to look around, pinch to zoom.",
   "items": {
     "idol": "Idol",
     "diya": "Diya",
-    "garland": "Garland",
     "bell": "Bell",
     "kalash": "Kalash",
-    "flag": "Flag"
+    "flowers": "Flowers",
+    "photo": "Photo"
   },
-  "smaller": "Smaller",
-  "bigger": "Bigger",
   "remove": "Remove",
-  "clear": "Clear all",
+  "resetView": "Reset view",
+  "shelves": "Shelves: {{n}}",
+  "addShelf": "Add a shelf",
+  "removeShelf": "Remove a shelf",
+  "selectFirst": "Tap a place on the shelf first.",
+  "photoFailed": "That photo could not be added.",
+  "generate3d": "Make a 3D idol from a photo",
+  "generate3dMock": "Sample build: turning a photo into a 3D idol arrives in a later phase.",
   "save": "Save / Share card",
-  "saveMock": "Sample build: saving and sharing your temple card arrive in a later phase.",
-  "limit": "You can place up to {{n}} items.",
-  "shortTitle": "Create Temple"
+  "saveMock": "Sample build: saving and sharing your mandir arrive in a later phase.",
+  "place": "Place {{n}} on shelf {{shelf}}",
+  "sampleModels": "The 3D items are simple placeholder shapes."
 }

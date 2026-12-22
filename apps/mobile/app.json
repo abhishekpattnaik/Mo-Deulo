@@ -36,7 +36,8 @@
           "backgroundColor": "#EDEEEC"
         }
       ],
-      "expo-video"
+      "expo-video",
+      "expo-asset"
     ],
     "scheme": "modeula",
     "experiments": {

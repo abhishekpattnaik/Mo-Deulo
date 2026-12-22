@@ -32,7 +32,7 @@
 
 Mo Deula is a multilingual devotional platform, launching first in Odisha, India. It has two parts:
 
-- A **mobile app** (Android and iOS) for devotees. They can read the day's Panji (almanac), watch temple darshan, book a seva or a Grah Pravesh puja, track their bookings, and decorate a temple of their own.
+- A **mobile app** (Android and iOS) for devotees. They can read the day's Panji (almanac), watch temple darshan, book a seva or a Grah Pravesh puja, track their bookings, and set up a 3D home mandir of their own.
 - A **web portal** for the people who run the service. Platform admins approve darshan streams and clear payment alerts. Temple trusts accept bookings, assign pandits and print the pandit day list.
 
 The app works in **Odia, Hindi and English**.
@@ -71,7 +71,7 @@ Phase 1 still needs a hands-on pass on a physical phone before it is signed off.
   </tr>
   <tr>
     <td align="center"><img src="docs/images/booking-details.png" width="200" alt="Booking details with ritual progress" /><br /><sub>Booking details</sub></td>
-    <td align="center"><img src="docs/images/create-your-temple.png" width="200" alt="Create Your Temple canvas with decorations" /><br /><sub>Create Your Temple</sub></td>
+    <td align="center"><img src="docs/images/create-your-temple.png" width="200" alt="A 3D home mandir with three shelves holding an idol, bell, kalash, diyas, flowers and a photo frame" /><br /><sub>My Mandir (3D)</sub></td>
     <td align="center"><img src="docs/images/settings.png" width="200" alt="Settings screen" /><br /><sub>Settings</sub></td>
     <td></td>
   </tr>
@@ -103,7 +103,7 @@ Phase 1 still needs a hands-on pass on a physical phone before it is signed off.
 | Darshan | A player area and schedule for each temple, covering all five broadcast states (upcoming, awaiting broadcast, live, replay, unavailable). |
 | Book Seva / Grah Pravesh | Pick a seva, a date and a time slot (or a muhurat and address for Grah Pravesh), then pay through a mock UPI checkout. |
 | My Bookings | Upcoming and past bookings, each with separate payment and ritual statuses, a ritual progress timeline and a receipt. |
-| Create Your Temple | A 2D canvas. Place, drag and pinch six decorations (idol, diya, garland, bell, kalash, flag) on a temple backdrop. |
+| My Mandir | A 3D home mandir you can rotate and zoom. Add or remove shelves, tap a place and keep an idol, diya, bell, kalash, flowers or one of your own photos in a frame there. |
 | Settings | Language, city, the Lucky Colour theme switch, and a preview of all seven palettes. |
 
 **Web portal**
@@ -118,7 +118,8 @@ Phase 1 still needs a hands-on pass on a physical phone before it is signed off.
 | Layer | Technology | In this repo today? |
 | :--- | :--- | :--- |
 | Mobile app | React Native (Expo SDK 58), TypeScript, Expo Router | Yes |
-| Animations and gestures | Reanimated, Gesture Handler, Skia | Yes |
+| Animations and gestures | Reanimated, Gesture Handler | Yes |
+| 3D | three.js with React Three Fiber, on Expo GL | Yes |
 | Web portal | Next.js 16 (App Router), TypeScript, Tailwind CSS 4 | Yes |
 | Shared contracts | Zod schemas in `packages/shared-types` | Yes |
 | Design tokens | `packages/ui-tokens/tokens.json` | Yes |
@@ -171,7 +172,7 @@ The mobile app runs in **Expo Go**; no development build is needed yet. Expo Go 
 │   │       │   ├── panji/
 │   │       │   ├── darshan/
 │   │       │   ├── booking/      Book Seva, checkout, receipt, My Bookings
-│   │       │   ├── temple/       Create Your Temple
+│   │       │   ├── temple/       My Mandir (3D home mandir)
 │   │       │   ├── settings/
 │   │       │   └── startup/      Startup animation
 │   │       ├── registry.ts       The one file that lists the features
@@ -195,7 +196,7 @@ There are three places, and nothing else should hold a literal value.
 
 | You want to change | Edit | Examples |
 | :--- | :--- | :--- |
-| How the app behaves | [`apps/mobile/src/config/`](apps/mobile/src/config) | Storage keys, routes, tab order, the 10-minute slot hold, slot times and capacity, swipe thresholds, canvas item limit, startup timings, feature switches |
+| How the app behaves | [`apps/mobile/src/config/`](apps/mobile/src/config) | Storage keys, routes, tab order, the 10-minute slot hold, slot times and capacity, swipe thresholds, mandir shelf limits and camera settings, startup timings, feature switches |
 | How the app looks | [`packages/ui-tokens/tokens.json`](packages/ui-tokens/tokens.json) | Colours, gradients, shadows, type sizes, spacing, corner radii, the seven Lucky Colour palettes, illustration colours |
 | What the app says | `locales/` inside each feature, and [`core/i18n/locales`](apps/mobile/src/core/i18n/locales) for shared strings | Every label, in three languages |
 
@@ -460,7 +461,7 @@ These are the patterns the code follows. Each one names the file to read first.
 | **Reserve, then pay** | A slot is held for 10 minutes before payment starts. A failed or expired payment releases the hold. | [`booking/data/sevas.ts`](apps/mobile/src/features/booking/data/sevas.ts) |
 | **Content and interface text kept apart** | Interface strings live in locale files. Content from data carries its own translations, with English as the fallback. | [`common.ts`](packages/shared-types/src/common.ts) |
 | **Animation on the UI thread** | Gestures and animations run as Reanimated worklets and change only `transform` and `opacity`. | [`PanjiScreen.tsx`](apps/mobile/src/features/panji/PanjiScreen.tsx) |
-| **Drawing and touch as two layers** | On the temple canvas, Skia draws each decoration and an invisible view on top handles its touches. | [`TempleScreen.tsx`](apps/mobile/src/features/temple/TempleScreen.tsx) |
+| **3D drawn on demand** | The mandir redraws only when something changes (a drag, a new item), not sixty times a second, which saves battery. Items sit in fixed places on each shelf, so placement is a tap, not a 3D drag. | [`MandirScene.tsx`](apps/mobile/src/features/temple/scene/MandirScene.tsx) |
 | **Modular monolith** (planned) | One backend service, split into isolated modules with `Controller → Service → Repository` layers. | [`docs/01`](docs/01-architecture-and-diagrams.md) |
 
 ### Performance choices
@@ -523,7 +524,9 @@ The full plan is in [`docs/02-roadmap-and-phases.md`](docs/02-roadmap-and-phases
 - **The app and the portal do not share data.** A booking made in the app does not appear on the trust worklist until Phase 2.
 - **Portal changes are not saved.** They reset when the page reloads. Bookings made in the app are saved on the device.
 - **Prices, slot times, muhurats, pandit profiles and artwork are placeholders.**
-- **Save / Share card** in Create Your Temple is a mock button.
+- **3D items in My Mandir are placeholder shapes.** Proper idol and decoration models need a 3D artist or licensed assets.
+- **Save / Share card** and **Make a 3D idol from a photo** in My Mandir are mock buttons. Photo-to-3D needs the backend and a cloud service.
+- **Photos added to My Mandir stay on the device.**
 
 ## Further reading
 
