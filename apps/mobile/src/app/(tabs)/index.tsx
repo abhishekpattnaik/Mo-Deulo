@@ -130,6 +130,20 @@ export default function Today() {
           </Animated.View>
         )}
 
+        {/* Create Your Temple */}
+        <Animated.View entering={FadeInDown.delay(210).duration(250)}>
+          <PressableScale onPress={() => router.navigate("/temple")} accessibilityRole="button">
+            <Card tinted style={{ flexDirection: "row", alignItems: "center", gap: S.md }}>
+              <Ionicons name="color-palette-outline" size={28} color={accent.accent_primary} />
+              <View style={{ flex: 1 }}>
+                <AppText variant="title_md">{t("temple.title")}</AppText>
+                <AppText variant="caption" tone="secondary">{t("temple.entryHint")}</AppText>
+              </View>
+              <Ionicons name="chevron-forward" size={20} color={colors.text_muted} />
+            </Card>
+          </PressableScale>
+        </Animated.View>
+
         {/* Book seva CTA */}
         <Animated.View entering={FadeInDown.delay(240).duration(250)}>
           <PressableScale
