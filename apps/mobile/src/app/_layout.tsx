@@ -12,14 +12,16 @@ import { useFonts } from "expo-font";
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { AppState } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
-import { isFeatureEnabled } from "@/config";
+import { API, DEFAULTS, isFeatureEnabled } from "@/config";
+import { syncCatalog } from "@/core/catalog";
 import { PrefsProvider, usePrefs } from "@/core/prefs/PrefsProvider";
 import { ThemeProvider } from "@/core/theme/ThemeProvider";
 import { StartupAnimation } from "@/features/startup";
-import { featureProviders, luckyColourSource } from "@/registry";
+import { featureProviders, luckyColourSource, syncFeatures, useLuckyColourVersion } from "@/registry";
 
 void SplashScreen.preventAutoHideAsync();
 
@@ -31,16 +33,40 @@ function FeatureProviders({ children }: { children: React.ReactNode }) {
   return featureProviders.reduceRight<React.ReactNode>((acc, Provider) => <Provider>{acc}</Provider>, children);
 }
 
+/**
+ * Keeps server data fresh: on start, when the city changes, and when the app
+ * returns to the foreground after a while. Screens already show bundled or
+ * saved data, so nothing waits on this.
+ */
+function useDataSync(ready: boolean, cityId: string) {
+  const lastSync = useRef(0);
+  useEffect(() => {
+    if (!ready || !API.enabled) return;
+    const run = async () => {
+      lastSync.current = Date.now();
+      await syncCatalog(); // temples first: other datasets are fetched per temple
+      await syncFeatures({ cityId });
+    };
+    void run();
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state === "active" && Date.now() - lastSync.current > API.staleAfterMs) void run();
+    });
+    return () => subscription.remove();
+  }, [ready, cityId]);
+}
+
 function Gate({ fontsReady }: { fontsReady: boolean }) {
-  const { hydrated } = usePrefs();
+  const { hydrated, cityId } = usePrefs();
+  const luckyColourVersion = useLuckyColourVersion();
   const ready = fontsReady && hydrated;
+  useDataSync(ready, cityId ?? DEFAULTS.cityId);
   useEffect(() => { if (ready) void SplashScreen.hideAsync(); }, [ready]);
   // Played once per cold start; the app renders underneath so it is ready when the intro fades out.
   const [introDone, setIntroDone] = useState(!isFeatureEnabled("startupAnimation"));
   const endIntro = useCallback(() => setIntroDone(true), []);
   if (!ready) return null;
   return (
-    <ThemeProvider luckyColourSource={luckyColourSource}>
+    <ThemeProvider luckyColourSource={luckyColourSource} luckyColourVersion={luckyColourVersion}>
       <FeatureProviders>
         <StatusBar style="dark" />
         <Stack screenOptions={STACK_OPTIONS} />

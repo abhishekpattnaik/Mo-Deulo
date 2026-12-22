@@ -1,10 +1,20 @@
-/** ⚠️ MOCK seva catalogue, slots, pandits and muhurats. Prices and timings are placeholders. */
-import type { LocalizedText, Muhurat, Pandit, SevaOffering, SevaSlot } from "@modeula/shared-types";
-import { BOOKING } from "@/config";
+/**
+ * Seva catalogue, slots, pandits and muhurats. The bundled lists are sample
+ * data (prices and timings are placeholders): they are the starting point and
+ * the offline fallback, replaced by the server's when one is configured.
+ */
+import { useEffect, useState } from "react";
+import { z } from "zod";
+import {
+  MuhuratSchema, PanditSchema, SevaOfferingSchema, SevaSlotSchema,
+  type LocalizedText, type Muhurat, type Pandit, type SevaOffering, type SevaSlot,
+} from "@modeula/shared-types";
+import { API, BOOKING, ENDPOINTS } from "@/config";
+import { apiGet, createStore, derive, dropNulls, syncDataset, useStore } from "@/core/data";
 
 const L = (en: string, or: string, hi: string): LocalizedText => ({ en, or, hi });
 
-export const sevas: SevaOffering[] = [
+const sampleSevas: SevaOffering[] = [
   { id: "lingaraj-rudrabhishek", temple_id: "lingaraj", kind: "seva", price_paise: 50100,
     name: L("Rudrabhishek", "ରୁଦ୍ରାଭିଷେକ", "रुद्राभिषेक"),
     description: L("Abhishek of the Lord with sankalp in your name.", "ଆପଣଙ୍କ ନାମରେ ସଂକଳ୍ପ ସହ ପ୍ରଭୁଙ୍କ ଅଭିଷେକ।", "आपके नाम के संकल्प के साथ प्रभु का अभिषेक।") },
@@ -32,7 +42,8 @@ export const sevas: SevaOffering[] = [
 ];
 
 /** Sample profiles: replace with real pandits later. Keyed by temple. */
-export const pandits: (Pandit & { temple_id: string })[] = [
+type TemplePandit = Pandit & { temple_id: string };
+const samplePandits: TemplePandit[] = [
   { id: "pandit-1", temple_id: "lingaraj", years_experience: 18, languages: ["or", "hi"],
     name: L("Pandit R. Mishra (sample)", "ପଣ୍ଡିତ ଆର୍. ମିଶ୍ର (ନମୁନା)", "पंडित आर. मिश्र (नमूना)"),
     speciality: L("Grah Pravesh, Vastu Shanti", "ଗୃହ ପ୍ରବେଶ, ବାସ୍ତୁ ଶାନ୍ତି", "गृह प्रवेश, वास्तु शांति") },
@@ -53,7 +64,7 @@ const taken = new Map<string, number>();
 const SEP = "|";
 
 /** Slots for the next BOOKING.slotDaysAhead days, starting tomorrow. One slot per day is already full. */
-export function getSlots(sevaId: string): SevaSlot[] {
+function sampleSlots(sevaId: string): SevaSlot[] {
   const out: SevaSlot[] = [];
   for (let day = 1; day <= BOOKING.slotDaysAhead; day++) {
     BOOKING.slotTimes.forEach(([h, m], i) => {
@@ -68,24 +79,24 @@ export function getSlots(sevaId: string): SevaSlot[] {
   return out;
 }
 
-export const getSlot = (slotId: string) => getSlots(slotId.split(SEP)[0]).find((s) => s.id === slotId);
+const sampleSlot = (slotId: string) => sampleSlots(slotId.split(SEP)[0]).find((s) => s.id === slotId);
 
 /** Mirrors POST /v1/bookings/reserve: false = 409 Slot Full (nothing is debited). */
-export function reserveSlot(slotId: string): boolean {
-  const slot = getSlot(slotId);
+export function reserveSampleSlot(slotId: string): boolean {
+  const slot = sampleSlot(slotId);
   if (!slot || slot.remaining <= 0) return false;
   taken.set(slotId, (taken.get(slotId) ?? 0) + 1);
   return true;
 }
 
 /** FAILED or expired payments release the slot lock. */
-export function releaseSlot(slotId: string) {
+export function releaseSampleSlot(slotId: string) {
   const n = taken.get(slotId) ?? 0;
   if (n > 0) taken.set(slotId, n - 1);
 }
 
 /** Placeholder muhurats, not calculated from a real Panji. */
-export const muhurats: Muhurat[] = [
+const sampleMuhurats: Muhurat[] = [
   [3, 7, 15, 9, 40], [7, 10, 5, 12, 20], [12, 6, 50, 8, 30], [18, 11, 10, 13, 0],
 ].map(([day, h1, m1, h2, m2], i) => ({
   id: `muhurat-${i + 1}`,
@@ -94,14 +105,58 @@ export const muhurats: Muhurat[] = [
   is_mock: true,
 }));
 
-// Lookup maps for O(1) access from lists and receipts.
-const sevaMap = new Map(sevas.map((x) => [x.id, x]));
-const panditMap = new Map(pandits.map((x) => [x.id, x]));
-const panditByTemple = new Map(pandits.map((x) => [x.temple_id, x]));
-const muhuratMap = new Map(muhurats.map((x) => [x.id, x]));
+const sevasStore = createStore(sampleSevas);
+const panditsStore = createStore(samplePandits);
+const muhuratsStore = createStore(sampleMuhurats);
 
-export const sevaById = (id?: string) => (id ? sevaMap.get(id) : undefined);
-export const panditById = (id?: string) => (id ? panditMap.get(id) : undefined);
-export const panditForTemple = (templeId?: string) => (templeId ? panditByTemple.get(templeId) : undefined);
-export const muhuratById = (id?: string | null) => (id ? muhuratMap.get(id) : undefined);
-export const sevasForTemple = (templeId: string) => sevas.filter((x) => x.temple_id === templeId);
+/** Subscribe a component to the catalogue; it re-renders when server data arrives. */
+export function useBookingCatalog() {
+  useStore(sevasStore);
+  useStore(panditsStore);
+  return { muhurats: useStore(muhuratsStore) };
+}
+
+// Lookup maps, rebuilt only when the lists change.
+const sevaMap = derive(sevasStore, (list) => new Map(list.map((x) => [x.id, x])));
+const panditMaps = derive(panditsStore, (list) => ({
+  byId: new Map(list.map((x) => [x.id, x])),
+  byTemple: new Map(list.map((x) => [x.temple_id, x])),
+}));
+
+export const sevaById = (id?: string) => (id ? sevaMap().get(id) : undefined);
+export const panditById = (id?: string) => (id ? panditMaps().byId.get(id) : undefined);
+export const panditForTemple = (templeId?: string) => (templeId ? panditMaps().byTemple.get(templeId) : undefined);
+export const sevasForTemple = (templeId: string) => sevasStore.get().filter((x) => x.temple_id === templeId);
+
+const TemplePanditSchema = PanditSchema.extend({ temple_id: z.string() });
+
+/** Refreshes sevas, pandits and muhurats from the server. */
+export const syncBookingCatalog = () =>
+  Promise.all([
+    syncDataset({ name: "sevas", store: sevasStore, paths: [ENDPOINTS.sevas], schema: z.array(SevaOfferingSchema).min(1) }),
+    syncDataset({ name: "pandits", store: panditsStore, paths: [ENDPOINTS.pandits], schema: z.array(TemplePanditSchema) }),
+    syncDataset({ name: "muhurats", store: muhuratsStore, paths: [ENDPOINTS.muhurats], schema: z.array(MuhuratSchema) }),
+  ]);
+
+/**
+ * Bookable slots for a seva. Capacity changes as people book, so slots are
+ * always read fresh and never saved for offline use. `refreshKey` re-reads
+ * them (pass something that changes after a booking attempt).
+ */
+export function useSlots(sevaId: string | undefined, refreshKey: unknown): { slots: SevaSlot[]; loading: boolean; failed: boolean } {
+  const [state, setState] = useState<{ slots: SevaSlot[]; loading: boolean; failed: boolean }>({ slots: [], loading: API.enabled, failed: false });
+  useEffect(() => {
+    if (!sevaId) return;
+    if (!API.enabled) { setState({ slots: sampleSlots(sevaId), loading: false, failed: false }); return; }
+    let cancelled = false;
+    setState((s) => ({ ...s, loading: true, failed: false }));
+    apiGet<unknown>(ENDPOINTS.slots(sevaId))
+      .then((raw) => {
+        const parsed = z.array(SevaSlotSchema).safeParse(dropNulls(raw));
+        if (!cancelled) setState({ slots: parsed.success ? parsed.data : [], loading: false, failed: !parsed.success });
+      })
+      .catch(() => { if (!cancelled) setState({ slots: [], loading: false, failed: true }); });
+    return () => { cancelled = true; };
+  }, [sevaId, refreshKey]);
+  return state;
+}

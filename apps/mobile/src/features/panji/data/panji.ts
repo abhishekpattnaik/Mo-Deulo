@@ -7,7 +7,7 @@
 import type { LocalizedText, PanjiEntry } from "@modeula/shared-types";
 import { WEEKDAYS } from "@modeula/ui-tokens";
 import { PANJI } from "@/config";
-import { cities } from "@/core/catalog";
+import { sampleCities as cities } from "@/core/catalog";
 import { isoDate } from "@/core/format";
 
 const L = (en: string, or: string, hi: string): LocalizedText => ({ en, or, hi });
@@ -75,5 +75,6 @@ function build(): PanjiEntry[] {
   return out;
 }
 
-export const panjiEntries: PanjiEntry[] = build();
+/** Bundled sample entries: the starting point and the offline fallback. */
+export const samplePanjiEntries: PanjiEntry[] = build();
 

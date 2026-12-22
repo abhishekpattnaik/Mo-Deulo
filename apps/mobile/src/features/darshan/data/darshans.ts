@@ -7,7 +7,7 @@ const at = (h: number, m = 0) => {
 };
 
 /** Covers all 5 Darshan states. Video IDs are placeholders until Phase 4. */
-export const darshans: Darshan[] = [
+export const sampleDarshans: Darshan[] = [
   { id: "d1", temple_id: "lingaraj", state: "live", scheduled_at: at(6),
     title: { en: "Mangala Aarti", or: "ମଙ୍ଗଳ ଆରତି", hi: "मंगला आरती" } },
   { id: "d2", temple_id: "lingaraj", state: "upcoming", scheduled_at: at(19),

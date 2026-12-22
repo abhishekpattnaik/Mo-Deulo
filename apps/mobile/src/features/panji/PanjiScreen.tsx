@@ -7,14 +7,14 @@ import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } fr
 import { scheduleOnRN } from "react-native-worklets";
 import { resolveLuckyTheme, tokens } from "@modeula/ui-tokens";
 import { DEFAULTS, MOTION, PANJI } from "@/config";
-import { cityById, useLocalized } from "@/core/catalog";
+import { cityById, useCities, useLocalized } from "@/core/catalog";
 import { parseIsoDate, useDateFormat } from "@/core/format";
 import { usePrefs } from "@/core/prefs/PrefsProvider";
 import { useTheme } from "@/core/theme/ThemeProvider";
 import { AppText, Card, IconTile, MockBadge, PressableScale, Screen, SectionTitle } from "@/core/ui";
 import { DayStrip } from "./components/DayStrip";
 import { PanjiFacts, PanjiFestivals } from "./components/PanjiFacts";
-import { getPanjiRange } from "./data/api";
+import { getPanjiRange, usePanjiData } from "./data/api";
 
 const S = tokens.spacing;
 const NAV_SIZE = 36;
@@ -32,7 +32,10 @@ export function PanjiScreen() {
   const { cityId, rashi } = usePrefs();
 
   const effectiveCityId = cityId ?? DEFAULTS.cityId;
-  const entries = useMemo(() => getPanjiRange(effectiveCityId), [effectiveCityId]);
+  const data = usePanjiData();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const entries = useMemo(() => getPanjiRange(effectiveCityId), [effectiveCityId, data]);
+  useCities();
   const city = cityById(effectiveCityId);
 
   // Selection is kept by index, so changing city or language keeps the same day selected.

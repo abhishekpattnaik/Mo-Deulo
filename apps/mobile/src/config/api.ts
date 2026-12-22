@@ -1,0 +1,50 @@
+/**
+ * Where the app gets its data.
+ *
+ * The three EXPO_PUBLIC_* values are written to apps/mobile/.env.local by
+ * `pnpm dev:env`. When they are absent the app runs entirely on its bundled
+ * sample data, exactly as it did before the backend existed.
+ */
+const apiUrl = process.env.EXPO_PUBLIC_API_URL ?? "";
+const authUrl = process.env.EXPO_PUBLIC_SUPABASE_AUTH_URL ?? "";
+const anonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ?? "";
+
+export const API = {
+  /** True when a server is configured. False = bundled sample data only. */
+  enabled: apiUrl !== "" && authUrl !== "" && anonKey !== "",
+  baseUrl: `${apiUrl}/v1`,
+  healthUrl: `${apiUrl}/health`,
+  authUrl,
+  anonKey,
+  /** Give up on a request after this long and keep showing saved data. */
+  timeoutMs: 8000,
+  /** The assistant waits on a language model, so it gets longer. */
+  assistantTimeoutMs: 60_000,
+  /** Renew the sign-in token this long before it expires. */
+  tokenRefreshSkewMs: 60_000,
+  /** Refresh server data when the app returns to the foreground after this long. */
+  staleAfterMs: 5 * 60_000,
+} as const;
+
+/** Server paths, relative to API.baseUrl. */
+export const ENDPOINTS = {
+  cities: "/cities",
+  temples: "/temples",
+  panji: (cityId: string) => `/panji?city_id=${encodeURIComponent(cityId)}`,
+  darshans: (templeId: string) => `/temples/${encodeURIComponent(templeId)}/darshans`,
+  sevas: "/sevas",
+  slots: (sevaId: string) => `/sevas/${encodeURIComponent(sevaId)}/slots`,
+  muhurats: "/muhurats",
+  pandits: "/pandits",
+  bookings: "/bookings",
+  booking: (id: string) => `/bookings/${encodeURIComponent(id)}`,
+  reserve: "/bookings/reserve",
+  pay: (id: string) => `/bookings/${encodeURIComponent(id)}/pay`,
+  assistantChat: "/assistant/chat",
+} as const;
+
+/** Supabase Auth paths, relative to API.authUrl. */
+export const AUTH_ENDPOINTS = {
+  signUp: "/signup",
+  refresh: "/token?grant_type=refresh_token",
+} as const;

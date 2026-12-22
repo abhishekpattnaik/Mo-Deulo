@@ -11,7 +11,7 @@ import { useTheme } from "@/core/theme/ThemeProvider";
 import { AppText, Card, Gradient, IconTile, MockBadge, PressableScale, Screen, SectionTitle } from "@/core/ui";
 import { DarshanBadge } from "./components/DarshanBadge";
 import { DarshanPlayer } from "./components/DarshanPlayer";
-import { getDarshans } from "./data/api";
+import { getDarshans, useDarshanData } from "./data/api";
 
 const S = tokens.spacing;
 const REMIND_HEIGHT = 48;
@@ -44,7 +44,9 @@ export function DarshanScreen() {
   const { accent } = useTheme();
   const [templeId, setTempleId] = useTempleSelection();
 
-  const list = useMemo(() => getDarshans(templeId), [templeId]);
+  const data = useDarshanData();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const list = useMemo(() => getDarshans(templeId), [templeId, data]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const selected = list.find((d) => d.id === selectedId) ?? list.find((d) => d.state === "live") ?? list[0];
 

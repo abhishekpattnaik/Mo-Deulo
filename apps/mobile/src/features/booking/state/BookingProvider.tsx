@@ -1,39 +1,47 @@
-import AsyncStorage from "@react-native-async-storage/async-storage";
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { BookingSchema, type Booking } from "@modeula/shared-types";
-import { BOOKING, STORAGE_KEYS } from "@/config";
-import { bookingHistory, isMockBooking } from "../data/history";
-import { getSlot, muhuratById, panditForTemple, releaseSlot, reserveSlot, sevaById } from "../data/sevas";
-
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import type { Booking } from "@modeula/shared-types";
+import { gateway, type ReserveRequest } from "../data/gateway";
+import { sevaById } from "../data/sevas";
 
 /** What the devotee has entered so far. Lives above navigation and is independent of language. */
 export interface BookingDraft {
   sevaId: string;
   slotId: string | null;
   muhuratId: string | null;
+  /** When the ritual happens, copied from the chosen slot or muhurat. */
+  slotAt: string | null;
   devoteeName: string;
   gotra: string;
   address: string;
   /** Set when the slot is reserved and checkout starts. */
   reservedAt: number | null;
+  /** The server's booking id for the reservation, when there is a server. */
+  bookingId: string | null;
 }
 
 interface DraftCtxValue {
   draft: BookingDraft | null;
+  /** True when the devotee chooses the payment result (sample build only). */
+  choosesOutcome: boolean;
   /** Starts a draft for this seva, or keeps the existing one if it is for the same seva. */
   ensureDraft: (sevaId: string) => void;
   updateDraft: (patch: Partial<BookingDraft>) => void;
-  /** POST /v1/bookings/reserve. Returns false for 409 Slot Full. */
-  reserve: () => boolean;
+  /** Holds the slot. Rejects with ApiError: SLOT_FULL when it has just filled, NETWORK when offline. */
+  reserve: () => Promise<void>;
   /** Payment failed or the hold expired: release the slot, keep what the devotee typed. */
   releaseHold: () => void;
-  /** Verified payment webhook: creates the PAID booking and clears the draft. */
-  confirmPaid: () => Booking | null;
+  /** Completes payment, adds the PAID booking to the list and clears the draft. */
+  confirmPaid: () => Promise<Booking>;
 }
 
 interface ListCtxValue {
   bookings: Booking[];
-  /** Sample status change (e.g. refund requested). Real transitions come from the API in Phase 3. */
+  /** True while the list is being read. */
+  loading: boolean;
+  /** True when status changes can be simulated on the device (sample build only). */
+  canSimulate: boolean;
+  refresh: () => Promise<void>;
+  /** Sample status change (e.g. refund requested). Real transitions come from the server. */
   updateBooking: (id: string, patch: Pick<Partial<Booking>, "payment_status" | "fulfilment_status" | "slot_at">) => void;
 }
 
@@ -41,38 +49,35 @@ const DraftCtx = createContext<DraftCtxValue | null>(null);
 const ListCtx = createContext<ListCtxValue | null>(null);
 
 const emptyDraft = (sevaId: string): BookingDraft => ({
-  sevaId, slotId: null, muhuratId: null, devoteeName: "", gotra: "", address: "", reservedAt: null,
+  sevaId, slotId: null, muhuratId: null, slotAt: null, devoteeName: "", gotra: "", address: "", reservedAt: null, bookingId: null,
 });
 
-/** When the ritual happens, for either kind of booking. */
-export function draftSlotAt(draft: BookingDraft): string | null {
-  if (draft.slotId) return getSlot(draft.slotId)?.starts_at ?? null;
-  if (draft.muhuratId) return muhuratById(draft.muhuratId)?.starts_at ?? null;
-  return null;
+function toRequest(draft: BookingDraft): ReserveRequest {
+  const seva = sevaById(draft.sevaId);
+  if (!seva || !draft.slotAt) throw new Error("The booking is incomplete.");
+  return {
+    seva, slotId: draft.slotId, muhuratId: draft.muhuratId, slotAt: draft.slotAt,
+    devoteeName: draft.devoteeName, gotra: draft.gotra, address: draft.address,
+  };
 }
 
 export function BookingProvider({ children }: { children: React.ReactNode }) {
   const [draft, setDraft] = useState<BookingDraft | null>(null);
-  // Sample history is always present; bookings made on this device are stored and shown first.
-  const [bookings, setBookings] = useState<Booking[]>(bookingHistory);
+  const [bookings, setBookings] = useState<Booking[]>([]);
+  const [loading, setLoading] = useState(true);
+  const draftRef = useRef(draft);
+  draftRef.current = draft;
 
-  useEffect(() => {
-    (async () => {
-      try {
-        const raw = await AsyncStorage.getItem(STORAGE_KEYS.bookings);
-        const saved = raw ? BookingSchema.array().safeParse(JSON.parse(raw)) : null;
-        if (saved?.success && saved.data.length > 0) {
-          setBookings((b) => [...saved.data.filter((x) => !b.some((y) => y.id === x.id)), ...b]);
-        }
-      } catch {
-        // unreadable storage: keep the sample history only
-      }
-    })();
+  const refresh = useCallback(async () => {
+    try {
+      setBookings(await gateway.list());
+    } catch {
+      // offline: keep showing what we have
+    } finally {
+      setLoading(false);
+    }
   }, []);
-
-  const persist = useCallback((list: Booking[]) => {
-    AsyncStorage.setItem(STORAGE_KEYS.bookings, JSON.stringify(list.filter((b) => !isMockBooking(b.id)))).catch(() => {});
-  }, []);
+  useEffect(() => { void refresh(); }, [refresh]);
 
   const ensureDraft = useCallback((sevaId: string) => {
     setDraft((d) => (d && d.sevaId === sevaId ? d : emptyDraft(sevaId)));
@@ -82,53 +87,49 @@ export function BookingProvider({ children }: { children: React.ReactNode }) {
     setDraft((d) => (d ? { ...d, ...patch } : d));
   }, []);
 
-  const reserve = useCallback(() => {
-    if (!draft) return false;
-    if (draft.slotId && !reserveSlot(draft.slotId)) return false;
-    setDraft({ ...draft, reservedAt: Date.now() });
-    return true;
-  }, [draft]);
+  const reserve = useCallback(async () => {
+    const current = draftRef.current;
+    if (!current) throw new Error("There is no booking in progress.");
+    const bookingId = await gateway.reserve(toRequest(current));
+    setDraft((d) => (d ? { ...d, reservedAt: Date.now(), bookingId } : d));
+  }, []);
 
   const releaseHold = useCallback(() => {
-    if (!draft?.reservedAt) return;
-    if (draft.slotId) releaseSlot(draft.slotId);
-    setDraft({ ...draft, reservedAt: null });
-  }, [draft]);
+    const current = draftRef.current;
+    if (!current?.reservedAt) return;
+    gateway.release(current);
+    setDraft({ ...current, reservedAt: null, bookingId: null });
+  }, []);
 
-  const confirmPaid = useCallback(() => {
-    if (!draft?.reservedAt) return null;
-    const seva = sevaById(draft.sevaId);
-    const slotAt = draftSlotAt(draft);
-    if (!seva || !slotAt) return null;
-    const booking: Booking = {
-      id: `${BOOKING.idPrefix}${Date.now().toString(36).toUpperCase()}`,
-      seva_id: seva.id,
-      temple_id: seva.temple_id,
-      kind: seva.kind,
-      slot_at: slotAt,
-      amount_paise: seva.price_paise,
-      devotee_name: draft.devoteeName.trim(),
-      gotra: draft.gotra.trim() || undefined,
-      address: seva.kind === "grah_pravesh" ? draft.address.trim() : undefined,
-      pandit_id: seva.kind === "grah_pravesh" ? panditForTemple(seva.temple_id)?.id : undefined,
-      created_at: new Date().toISOString(),
-      payment_status: "paid",
-      fulfilment_status: "awaiting_trust", // ritual track starts only after PAID
-    };
-    setBookings((b) => { const next = [booking, ...b]; persist(next); return next; });
+  const confirmPaid = useCallback(async () => {
+    const current = draftRef.current;
+    if (!current?.reservedAt) throw new Error("There is no reservation to pay for.");
+    const booking = await gateway.pay(toRequest(current), current.bookingId);
+    setBookings((list) => {
+      const next = [booking, ...list.filter((b) => b.id !== booking.id)];
+      gateway.persist(next);
+      return next;
+    });
     setDraft(null);
     return booking;
-  }, [draft, persist]);
+  }, []);
 
   const updateBooking = useCallback<ListCtxValue["updateBooking"]>((id, patch) => {
-    setBookings((b) => { const next = b.map((x) => (x.id === id ? { ...x, ...patch } : x)); persist(next); return next; });
-  }, [persist]);
+    setBookings((list) => {
+      const next = list.map((b) => (b.id === id ? { ...b, ...patch } : b));
+      gateway.persist(next);
+      return next;
+    });
+  }, []);
 
   const draftValue = useMemo(
-    () => ({ draft, ensureDraft, updateDraft, reserve, releaseHold, confirmPaid }),
+    () => ({ draft, choosesOutcome: gateway.choosesOutcome, ensureDraft, updateDraft, reserve, releaseHold, confirmPaid }),
     [draft, ensureDraft, updateDraft, reserve, releaseHold, confirmPaid],
   );
-  const listValue = useMemo(() => ({ bookings, updateBooking }), [bookings, updateBooking]);
+  const listValue = useMemo(
+    () => ({ bookings, loading, canSimulate: gateway.canSimulate, refresh, updateBooking }),
+    [bookings, loading, refresh, updateBooking],
+  );
 
   // Two contexts: typing in the booking form updates the draft only, so the
   // bookings list and details screens do not re-render on every keystroke.
@@ -146,7 +147,7 @@ export function useBookingDraft(): DraftCtxValue {
   return v;
 }
 
-/** Bookings already made, plus sample history. */
+/** Bookings already made. */
 export function useBookings(): ListCtxValue {
   const v = useContext(ListCtx);
   if (!v) throw new Error("useBookings must be used inside BookingProvider");

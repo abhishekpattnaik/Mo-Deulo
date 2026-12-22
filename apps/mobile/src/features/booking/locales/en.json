@@ -23,7 +23,10 @@
     "errAddress": "Please enter your home address.",
     "errSlotFull": "This time just filled up. No money was debited. Please choose another time.",
     "notFound": "This seva is not available.",
-    "hint": "Offer a seva at your temple"
+    "hint": "Offer a seva at your temple",
+    "errNetwork": "Could not reach the server. Please check your connection and try again.",
+    "loadingSlots": "Loading times…",
+    "noSlots": "No times are available for this seva right now."
   },
   "checkout": {
     "title": "Payment",

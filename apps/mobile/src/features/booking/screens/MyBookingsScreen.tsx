@@ -10,7 +10,7 @@ import { templeById, useLocalized } from "@/core/catalog";
 import { formatMoney, useDateFormat } from "@/core/format";
 import { AppText, Button, Card, Chip, IconTile, MockBadge, PressableScale, Screen, StatusPill } from "@/core/ui";
 import { isMockBooking } from "../data/history";
-import { sevaById } from "../data/sevas";
+import { sevaById, useBookingCatalog } from "../data/sevas";
 import { useBookings } from "../state/BookingProvider";
 import { fulfilmentTone, isUpcoming, paymentTone } from "../status";
 
@@ -55,7 +55,10 @@ const Separator = () => <View style={{ height: S.sm }} />;
 export function MyBookingsScreen() {
   const { t } = useTranslation();
   const router = useRouter();
-  const { bookings } = useBookings();
+  const { bookings, loading, refresh } = useBookings();
+  useBookingCatalog(); // re-render when the server's seva names arrive
+  const [refreshing, setRefreshing] = useState(false);
+  const onRefresh = useCallback(async () => { setRefreshing(true); await refresh(); setRefreshing(false); }, [refresh]);
   const [tab, setTab] = useState<"upcoming" | "past">("upcoming");
 
   const list = useMemo(() => {
@@ -78,6 +81,8 @@ export function MyBookingsScreen() {
         keyExtractor={(b) => b.id}
         renderItem={renderItem}
         ItemSeparatorComponent={Separator}
+        refreshing={refreshing}
+        onRefresh={onRefresh}
         contentContainerStyle={{ padding: S.md, paddingBottom: S.xl }}
         ListHeaderComponent={
           <View style={{ gap: S.md, paddingBottom: S.md }}>
@@ -91,14 +96,14 @@ export function MyBookingsScreen() {
             </View>
           </View>
         }
-        ListEmptyComponent={
+        ListEmptyComponent={loading ? undefined : (
           <View style={{ gap: S.md, paddingTop: S.lg }}>
             <AppText tone="secondary" style={{ textAlign: "center" }}>
               {t(tab === "upcoming" ? "booking.list.emptyUpcoming" : "booking.list.emptyPast")}
             </AppText>
             {tab === "upcoming" && <Button label={t("booking.book.title")} onPress={() => router.navigate(ROUTES.book)} />}
           </View>
-        }
+        )}
       />
     </Screen>
   );

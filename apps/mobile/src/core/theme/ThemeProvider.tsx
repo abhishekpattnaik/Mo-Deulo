@@ -22,7 +22,14 @@ const ThemeCtx = createContext<Theme>({
   colors: tokens.colors, accent: brandTheme, luckyKey: null, luckySource: "off", frozen: false,
 });
 
-export function ThemeProvider({ children, luckyColourSource }: { children: React.ReactNode; luckyColourSource?: LuckyColourSource }) {
+interface ProviderProps {
+  children: React.ReactNode;
+  luckyColourSource?: LuckyColourSource;
+  /** Changes whenever the data behind luckyColourSource changes, so the theme is resolved again. */
+  luckyColourVersion?: unknown;
+}
+
+export function ThemeProvider({ children, luckyColourSource, luckyColourVersion }: ProviderProps) {
   const { cityId, rashi, luckyEnabled, previewWeekday } = usePrefs();
 
   const theme = useMemo<Theme>(() => {
@@ -38,7 +45,7 @@ export function ThemeProvider({ children, luckyColourSource }: { children: React
       panjiLuckyColour: luckyColourSource?.(now, cityId ?? DEFAULTS.cityId),
     });
     return { ...base, accent, luckyKey: key, luckySource: source };
-  }, [cityId, rashi, luckyEnabled, previewWeekday, luckyColourSource]);
+  }, [cityId, rashi, luckyEnabled, previewWeekday, luckyColourSource, luckyColourVersion]);
 
   return <ThemeCtx.Provider value={theme}>{children}</ThemeCtx.Provider>;
 }

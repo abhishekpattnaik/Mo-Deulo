@@ -5,12 +5,12 @@ import { View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { tokens } from "@modeula/ui-tokens";
 import { ROUTES } from "@/config";
-import { templeForCity, useLocalized } from "@/core/catalog";
+import { templeForCity, useLocalized, useTemples } from "@/core/catalog";
 import { formatTime } from "@/core/format";
 import { usePrefs } from "@/core/prefs/PrefsProvider";
 import { shadow } from "@/core/theme/shadow";
 import { AppText, Gradient, PressableScale } from "@/core/ui";
-import { getFeaturedDarshan } from "../data/api";
+import { getFeaturedDarshan, useDarshanData } from "../data/api";
 import { DarshanBadge } from "./DarshanBadge";
 
 const S = tokens.spacing;
@@ -24,6 +24,8 @@ export const DarshanTodayWidget = React.memo(function DarshanTodayWidget() {
   const loc = useLocalized();
   const router = useRouter();
   const { cityId } = usePrefs();
+  useDarshanData(); // re-render when server data arrives
+  useTemples();
   const darshan = getFeaturedDarshan(templeForCity(cityId).id);
   if (!darshan) return null;
   return (

@@ -1,6 +1,7 @@
 import { ROUTES } from "@/config";
 import type { FeatureModule } from "@/core/feature";
 import { BookingTodayWidget } from "./components/BookingTodayWidget";
+import { syncBookingCatalog } from "./data/sevas";
 import { locales } from "./locales";
 import { BookingProvider } from "./state/BookingProvider";
 
@@ -18,4 +19,5 @@ export const bookingFeature: FeatureModule = {
   quickAction: { labelKey: "booking.book.title", icon: "flower", gradient: "feature_booking", route: ROUTES.book },
   TodayWidget: BookingTodayWidget,
   todayOrder: 30,
+  sync: () => syncBookingCatalog(),
 };

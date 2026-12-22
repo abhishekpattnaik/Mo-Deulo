@@ -6,7 +6,7 @@ import { tokens } from "@modeula/ui-tokens";
 import { templeById, useLocalized } from "@/core/catalog";
 import { formatMoney, useDateFormat } from "@/core/format";
 import { BrandFooter, Card, SummaryRow } from "@/core/ui";
-import { panditById, sevaById } from "../data/sevas";
+import { panditById, sevaById, useBookingCatalog } from "../data/sevas";
 
 const S = tokens.spacing;
 
@@ -15,6 +15,7 @@ export const BookingReceiptCard = React.memo(function BookingReceiptCard({ booki
   const { t } = useTranslation();
   const loc = useLocalized();
   const fmt = useDateFormat();
+  useBookingCatalog();
   const seva = sevaById(booking.seva_id);
   const temple = templeById(booking.temple_id);
   const pandit = panditById(booking.pandit_id);

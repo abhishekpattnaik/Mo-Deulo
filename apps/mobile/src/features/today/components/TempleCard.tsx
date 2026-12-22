@@ -2,7 +2,7 @@ import React from "react";
 import { View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { tokens } from "@modeula/ui-tokens";
-import { cities, TempleArt, templeForCity, useLocalized } from "@/core/catalog";
+import { TempleArt, templeForCity, useCities, useLocalized, useTemples } from "@/core/catalog";
 import { usePrefs } from "@/core/prefs/PrefsProvider";
 import { shadow } from "@/core/theme/shadow";
 import { useTheme } from "@/core/theme/ThemeProvider";
@@ -16,6 +16,8 @@ export const TempleCard = React.memo(function TempleCard() {
   const loc = useLocalized();
   const { accent } = useTheme();
   const { cityId, setCity } = usePrefs();
+  const cities = useCities();
+  useTemples();
   const temple = templeForCity(cityId);
   return (
     <Card style={[{ flexDirection: "row", gap: S.md, alignItems: "center" }, shadow("raised")]}>

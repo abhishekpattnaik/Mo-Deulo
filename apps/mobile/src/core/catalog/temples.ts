@@ -1,13 +1,19 @@
-/** Shared reference data: cities and temples. Sample data until Phase 2. */
-import type { City, Temple } from "@modeula/shared-types";
-import { DEFAULTS } from "@/config";
+/**
+ * Shared reference data: cities and temples. The bundled lists below are the
+ * starting point and the offline fallback; `syncCatalog` replaces them with
+ * the server's when one is configured.
+ */
+import { z } from "zod";
+import { CitySchema, TempleSchema, type City, type Temple } from "@modeula/shared-types";
+import { DEFAULTS, ENDPOINTS } from "@/config";
+import { createStore, derive, syncDataset, useStore } from "@/core/data";
 
-export const cities: City[] = [
+export const sampleCities: City[] = [
   { id: "bhubaneswar", name: { en: "Bhubaneswar", or: "ଭୁବନେଶ୍ୱର", hi: "भुवनेश्वर" }, state: "Odisha" },
   { id: "cuttack", name: { en: "Cuttack", or: "କଟକ", hi: "कटक" }, state: "Odisha" },
 ];
 
-export const temples: Temple[] = [
+const sampleTemples: Temple[] = [
   {
     id: "lingaraj",
     city_id: "bhubaneswar",
@@ -26,13 +32,30 @@ export const temples: Temple[] = [
   },
 ];
 
-// Lookup maps: O(1) access for lists that resolve a temple per row.
-const templeMap = new Map(temples.map((t) => [t.id, t]));
-const templeByCity = new Map(temples.map((t) => [t.city_id, t]));
-const cityMap = new Map(cities.map((c) => [c.id, c]));
+const citiesStore = createStore(sampleCities);
+const templesStore = createStore(sampleTemples);
 
-export const templeById = (id?: string) => (id ? templeMap.get(id) : undefined);
-export const cityById = (id?: string) => (id ? cityMap.get(id) : undefined);
+/** Subscribe a component to the lists; it re-renders when server data arrives. */
+export const useCities = () => useStore(citiesStore);
+export const useTemples = () => useStore(templesStore);
+
+// Lookup maps, rebuilt only when the lists change.
+const index = derive(templesStore, (list) => ({
+  byId: new Map(list.map((t) => [t.id, t])),
+  byCity: new Map(list.map((t) => [t.city_id, t])),
+}));
+const cityIndex = derive(citiesStore, (list) => new Map(list.map((c) => [c.id, c])));
+
+export const getTemples = () => templesStore.get();
+export const templeById = (id?: string) => (id ? index().byId.get(id) : undefined);
+export const cityById = (id?: string) => (id ? cityIndex().get(id) : undefined);
 /** The temple shown for a city; falls back to the default city, then the first temple. */
-export const templeForCity = (cityId: string | null) =>
-  templeByCity.get(cityId ?? DEFAULTS.cityId) ?? templeByCity.get(DEFAULTS.cityId) ?? temples[0];
+export const templeForCity = (cityId: string | null): Temple =>
+  index().byCity.get(cityId ?? DEFAULTS.cityId) ?? index().byCity.get(DEFAULTS.cityId) ?? templesStore.get()[0];
+
+/** Refreshes cities and temples from the server (no-op on bundled sample data). */
+export const syncCatalog = () =>
+  Promise.all([
+    syncDataset({ name: "cities", store: citiesStore, paths: [ENDPOINTS.cities], schema: z.array(CitySchema).min(1) }),
+    syncDataset({ name: "temples", store: templesStore, paths: [ENDPOINTS.temples], schema: z.array(TempleSchema).min(1) }),
+  ]);

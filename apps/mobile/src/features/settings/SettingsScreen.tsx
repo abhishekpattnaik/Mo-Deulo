@@ -2,19 +2,29 @@ import React from "react";
 import { Switch, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { tokens, WEEKDAYS } from "@modeula/ui-tokens";
-import { cities, useLocalized } from "@/core/catalog";
+import { useCities, useLocalized } from "@/core/catalog";
+import { connection, useStore, type ConnectionState } from "@/core/data";
 import { useDateFormat } from "@/core/format";
 import { usePrefs } from "@/core/prefs/PrefsProvider";
 import { useTheme } from "@/core/theme/ThemeProvider";
-import { AppText, Card, Chip, LanguageSwitcher, MockBadge, Screen, SectionTitle } from "@/core/ui";
+import { AppText, Card, Chip, LanguageSwitcher, MockBadge, Screen, SectionTitle, StatusPill, type StatusTone } from "@/core/ui";
 
 const S = tokens.spacing;
 const row = { flexDirection: "row", flexWrap: "wrap", gap: S.sm } as const;
+
+const CONNECTION: Record<ConnectionState, { key: string; tone: StatusTone }> = {
+  sample: { key: "settings.serverSample", tone: "warning" },
+  connecting: { key: "settings.serverConnecting", tone: "neutral" },
+  online: { key: "settings.serverOnline", tone: "success" },
+  offline: { key: "settings.serverOffline", tone: "error" },
+};
 
 export function SettingsScreen() {
   const { t } = useTranslation();
   const loc = useLocalized();
   const { weekdays } = useDateFormat();
+  const cities = useCities();
+  const status = CONNECTION[useStore(connection)];
   const { colors, accent } = useTheme();
   const { cityId, setCity, luckyEnabled, setLuckyEnabled, previewWeekday, setPreviewWeekday } = usePrefs();
 
@@ -49,6 +59,11 @@ export function SettingsScreen() {
           }
         />
         <AppText tone="secondary">{t("settings.luckyColourHint")}</AppText>
+      </Card>
+
+      <Card style={{ gap: S.sm }}>
+        <SectionTitle title={t("settings.server")} />
+        <StatusPill label={t(status.key)} tone={status.tone} />
       </Card>
 
       {luckyEnabled && (

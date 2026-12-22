@@ -9,7 +9,7 @@ import { TempleSwitcher, useLocalized, useTempleSelection } from "@/core/catalog
 import type { IconName } from "@/core/feature";
 import { formatMoney } from "@/core/format";
 import { AppText, Card, IconTile, MockBadge, PressableScale, Screen, ScreenHeader, SectionTitle } from "@/core/ui";
-import { sevasForTemple } from "../data/sevas";
+import { sevasForTemple, useBookingCatalog } from "../data/sevas";
 
 const S = tokens.spacing;
 
@@ -33,6 +33,7 @@ export function BookIndexScreen() {
   const { t } = useTranslation();
   const router = useRouter();
   const [templeId, setTempleId] = useTempleSelection();
+  const catalog = useBookingCatalog();
 
   const { templeSevas, grahPravesh } = useMemo(() => {
     const all = sevasForTemple(templeId);
@@ -40,7 +41,8 @@ export function BookIndexScreen() {
       templeSevas: all.filter((s) => s.kind === "seva"),
       grahPravesh: all.filter((s) => s.kind === "grah_pravesh"),
     };
-  }, [templeId]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [templeId, catalog]);
 
   const open = React.useCallback(
     (sevaId: string) => router.push({ pathname: ROUTES.sevaDetails, params: { sevaId } }),

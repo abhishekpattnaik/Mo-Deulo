@@ -11,7 +11,7 @@ import { registerFeatureLocales } from "@/core/i18n";
 import type { LuckyColourSource } from "@/core/theme/ThemeProvider";
 import { bookingFeature } from "@/features/booking";
 import { darshanFeature } from "@/features/darshan";
-import { getPanjiLuckyColour, panjiFeature } from "@/features/panji";
+import { getPanjiLuckyColour, panjiFeature, usePanjiData } from "@/features/panji";
 import { settingsFeature } from "@/features/settings";
 import { templeFeature } from "@/features/temple";
 import { todayFeature } from "@/features/today";
@@ -37,3 +37,11 @@ export const featureProviders = features.flatMap((f) => (f.Provider ? [f.Provide
 /** The Panji feeds the Lucky Colour theme only while the Panji feature is on. */
 export const luckyColourSource: LuckyColourSource | undefined =
   isFeatureEnabled("panji") ? getPanjiLuckyColour : undefined;
+
+/** A value that changes when the Panji data changes, so the theme re-resolves the lucky colour. */
+export const useLuckyColourVersion: () => unknown = isFeatureEnabled("panji") ? usePanjiData : () => null;
+
+/** Refreshes every enabled feature's data from the server. One feature failing does not stop the others. */
+export const syncFeatures = (context: { cityId: string }) =>
+  Promise.allSettled(features.flatMap((f) => (f.sync ? [f.sync(context)] : [])));
+

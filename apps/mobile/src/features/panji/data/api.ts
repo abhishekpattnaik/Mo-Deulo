@@ -1,26 +1,47 @@
 /**
- * Panji data access. Function names mirror the Phase 2 REST endpoints, so
- * moving to fetch() changes only this file.
+ * Panji data access. Screens read through these functions; the data behind
+ * them starts as bundled sample entries and is replaced by the server's
+ * (GET /v1/panji) when one is configured.
  */
-import type { PanjiEntry } from "@modeula/shared-types";
+import { z } from "zod";
+import { PanjiEntrySchema, type PanjiEntry } from "@modeula/shared-types";
 import type { Weekday } from "@modeula/ui-tokens";
+import { ENDPOINTS } from "@/config";
+import { createStore, derive, syncDataset, useStore } from "@/core/data";
 import { isoDate } from "@/core/format";
-import { panjiEntries } from "./panji";
+import { samplePanjiEntries } from "./panji";
 
-// Indexed once: "cityId|date" -> entry, and cityId -> entries in date order.
-const byKey = new Map(panjiEntries.map((p) => [`${p.city_id}|${p.date}`, p]));
-const byCity = new Map<string, PanjiEntry[]>();
-for (const p of panjiEntries) {
-  const list = byCity.get(p.city_id);
-  if (list) list.push(p); else byCity.set(p.city_id, [p]);
-}
+const store = createStore<PanjiEntry[]>(samplePanjiEntries);
+
+/** Subscribe a component to Panji data; the returned list changes identity when new data arrives. */
+export const usePanjiData = () => useStore(store);
+
+// Indexed once per dataset: "cityId|date" -> entry, and cityId -> entries in date order.
+const index = derive(store, (entries) => {
+  const byKey = new Map(entries.map((p) => [`${p.city_id}|${p.date}`, p]));
+  const byCity = new Map<string, PanjiEntry[]>();
+  for (const p of entries) {
+    const list = byCity.get(p.city_id);
+    if (list) list.push(p); else byCity.set(p.city_id, [p]);
+  }
+  return { byKey, byCity };
+});
 const EMPTY: PanjiEntry[] = [];
 
-export const getPanjiEntry = (date: Date, cityId: string) => byKey.get(`${cityId}|${isoDate(date)}`);
+export const getPanjiEntry = (date: Date, cityId: string) => index().byKey.get(`${cityId}|${isoDate(date)}`);
 
-/** Mirrors GET /v1/panji?city_id=…&from=today */
-export const getPanjiRange = (cityId: string) => byCity.get(cityId) ?? EMPTY;
+export const getPanjiRange = (cityId: string) => index().byCity.get(cityId) ?? EMPTY;
 
 /** The Panji's colour for a day, if it names one. Handed to the theme by the app shell. */
 export const getPanjiLuckyColour = (date: Date, cityId: string): Weekday | undefined =>
   getPanjiEntry(date, cityId)?.lucky_colour;
+
+/** Refreshes one city's entries from the server, keeping other cities' entries as they are. */
+export const syncPanji = (cityId: string) =>
+  syncDataset({
+    name: "panji",
+    store,
+    paths: [ENDPOINTS.panji(cityId)],
+    schema: z.array(PanjiEntrySchema).min(1),
+    combine: ([fresh], current) => [...current.filter((p) => p.city_id !== cityId), ...(fresh as PanjiEntry[])],
+  });

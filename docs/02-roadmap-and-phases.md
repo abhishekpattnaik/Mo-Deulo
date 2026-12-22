@@ -124,8 +124,15 @@ These restate `CLAUDE.md`. Every item below is planned to fit them.
 - **Strict grounding, by construction:** the model only decides what is being asked. Facts come from typed PostgreSQL queries and the server writes the answer from fixed templates, so the model never writes a date or a price. Unknown questions get a fixed "I don't have that information" reply; an unreachable model gets a fixed "not available" reply.
 - Not yet done: the mobile assistant sheet (Phase 1B) and connecting it to this endpoint.
 
+**[REV 3] Mobile app connected to the API — built**
+- A shared data layer in `apps/mobile/src/core/data`: a server client with anonymous sign-in and token renewal, observable stores, and an offline-first sync that shows bundled data, then a saved copy, then fresh server data.
+- Temples, cities, Panji, darshan schedules, sevas, pandits and muhurats refresh from the server on start, on city change and on return to the app. Slots are always read live.
+- Bookings go through a gateway with two interchangeable implementations: the server, and the on-device sample. Reserve, pay and list use the server when one is configured.
+- Without `apps/mobile/.env.local` the app runs on bundled sample data exactly as before. Settings shows which source is in use.
+- Each feature registers its own `sync` with the registry; features still do not import each other.
+
 **Still to do in Phase 2**
-- Switch the mobile app and the portal from bundled sample data to the API.
+- Switch the portal from its own sample data to the API.
 - Endpoints for profile, family vault, Rashifal, Library, notification preferences and the portal's worklist and approval queue.
 - Storage buckets for receipts and proof media.
 - 30-day offline caching in the app.

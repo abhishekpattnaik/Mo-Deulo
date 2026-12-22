@@ -160,7 +160,19 @@ pnpm dev:stack:down     # stop (data is kept)
 - The API is at `http://localhost:4000` (`/health` shows the state of each dependency).
 - Payments are mocked: every payment succeeds and no money moves.
 - The assistant uses a Llama server on your machine (Ollama, `ollama serve`). If it isn't running, only the assistant is unavailable.
-- The mobile app and the portal still use bundled sample data; connecting them to the API is the next step.
+- The portal still uses its own sample data.
+
+### Connecting the mobile app to the backend
+
+```bash
+pnpm dev:env --lan      # point the public URLs at this machine's network address
+pnpm dev:stack          # apply it to the running stack
+pnpm dev:mobile         # restart the Expo dev server so it reads the new values
+```
+
+`pnpm dev:env` writes `apps/mobile/.env.local` with the three public values the app needs. With that file present the app uses the server for temples, Panji, darshan, sevas, slots and bookings; without it the app runs on its bundled sample data exactly as before. Settings shows which one is in use.
+
+The app is offline-first: it shows bundled or previously saved data at once, then refreshes from the server. If the server cannot be reached it keeps showing what it has. Bookings always need the server.
 
 The mobile app runs in **Expo Go**; no development build is needed yet. Expo Go always shows its own icon and splash screen, so the Mo Deula app icon and native splash only appear in a real build.
 

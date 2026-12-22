@@ -9,6 +9,7 @@
  * Nothing outside this folder should contain a literal storage key, route,
  * timeout, limit or feature switch.
  */
+export * from "./api";
 export * from "./app";
 export * from "./features";
 export * from "./routes";

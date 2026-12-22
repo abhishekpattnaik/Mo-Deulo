@@ -4,12 +4,13 @@ import { KeyboardAvoidingView, Platform, ScrollView, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { tokens } from "@modeula/ui-tokens";
 import { ROUTES } from "@/config";
-import { templeById, useLocalized } from "@/core/catalog";
+import { templeById, useLocalized, useTemples } from "@/core/catalog";
 import { formatMoney, formatTime, useDateFormat } from "@/core/format";
 import { shadow } from "@/core/theme/shadow";
 import { useTheme } from "@/core/theme/ThemeProvider";
 import { AppText, Button, Card, Chip, Field, Gradient, MockBadge, PressableScale, Screen, ScreenHeader, SectionTitle } from "@/core/ui";
-import { getSlots, muhurats, panditForTemple, sevaById } from "../data/sevas";
+import { ApiError } from "@/core/data";
+import { panditForTemple, sevaById, useBookingCatalog, useSlots } from "../data/sevas";
 import { useBookingDraft } from "../state/BookingProvider";
 
 const S = tokens.spacing;
@@ -38,9 +39,11 @@ export function SevaDetailsScreen() {
   const temple = templeById(seva?.temple_id);
   const pandit = panditForTemple(seva?.temple_id);
 
-  // Re-read slots when a hold is taken or released so capacity reflects this session.
+  useTemples();
+  const { muhurats } = useBookingCatalog();
+  // Re-read slots when a hold is taken or released, so capacity is current.
   const reservedAt = draft?.reservedAt;
-  const slots = useMemo(() => (seva && !isGrah ? getSlots(seva.id) : []), [seva, isGrah, reservedAt]);
+  const { slots, loading: slotsLoading, failed: slotsFailed } = useSlots(seva && !isGrah ? seva.id : undefined, reservedAt);
   const days = useMemo(() => [...new Set(slots.map((s) => dayKey(s.starts_at)))], [slots]);
   const selectedSlot = slots.find((s) => s.id === draft?.slotId);
   const [day, setDay] = useState<string | null>(null);
@@ -48,6 +51,7 @@ export function SevaDetailsScreen() {
   const daySlots = useMemo(() => slots.filter((s) => dayKey(s.starts_at) === activeDay), [slots, activeDay]);
 
   const [errors, setErrors] = useState<Errors>({});
+  const [reserving, setReserving] = useState(false);
 
   if (!seva || !temple) {
     return (
@@ -58,21 +62,29 @@ export function SevaDetailsScreen() {
   }
   const d = draft && draft.sevaId === seva.id ? draft : null;
 
-  const proceed = () => {
-    if (!d) return;
+  const proceed = async () => {
+    if (!d || reserving) return;
     const next: Errors = {};
     if (!d.devoteeName.trim()) next.name = t("booking.book.errName");
     if (isGrah ? !d.muhuratId : !d.slotId) next.when = t(isGrah ? "booking.book.errMuhurat" : "booking.book.errSlot");
     if (isGrah && !d.address.trim()) next.address = t("booking.book.errAddress");
     setErrors(next);
     if (Object.keys(next).length > 0) return;
-    if (!reserve()) {
-      // 409 Slot Full: nothing was debited, ask for another time.
-      updateDraft({ slotId: null });
-      setErrors({ slot: t("booking.book.errSlotFull") });
-      return;
+    setReserving(true);
+    try {
+      await reserve();
+      router.push(ROUTES.checkout);
+    } catch (error) {
+      if (error instanceof ApiError && error.code === "SLOT_FULL") {
+        // Nothing was debited: ask for another time.
+        updateDraft({ slotId: null, slotAt: null });
+        setErrors({ slot: t("booking.book.errSlotFull") });
+      } else {
+        setErrors({ slot: t("booking.book.errNetwork") });
+      }
+    } finally {
+      setReserving(false);
     }
-    router.push(ROUTES.checkout);
   };
 
   return (
@@ -97,7 +109,7 @@ export function SevaDetailsScreen() {
                   return (
                     <PressableScale
                       key={m.id}
-                      onPress={() => { updateDraft({ muhuratId: m.id }); setErrors((e) => ({ ...e, when: undefined })); }}
+                      onPress={() => { updateDraft({ muhuratId: m.id, slotAt: m.starts_at }); setErrors((e) => ({ ...e, when: undefined, slot: undefined })); }}
                       accessibilityRole="radio"
                       accessibilityState={{ selected: on }}
                     >
@@ -117,7 +129,7 @@ export function SevaDetailsScreen() {
                   );
                 })}
               </View>
-              {!!errors.when && <AppText variant="caption" tone="error">{errors.when}</AppText>}
+              {!!(errors.when || errors.slot) && <AppText variant="caption" tone="error">{errors.slot ?? errors.when}</AppText>}
 
               {pandit && (
                 <Card variant="warm" style={{ gap: S.xs }}>
@@ -144,6 +156,9 @@ export function SevaDetailsScreen() {
               </ScrollView>
 
               <SectionTitle title={t("booking.book.chooseSlot")} />
+              {slotsLoading && slots.length === 0 && <AppText tone="secondary">{t("booking.book.loadingSlots")}</AppText>}
+              {slotsFailed && <AppText variant="caption" tone="error">{t("booking.book.errNetwork")}</AppText>}
+              {!slotsLoading && !slotsFailed && slots.length === 0 && <AppText tone="secondary">{t("booking.book.noSlots")}</AppText>}
               <View style={{ flexDirection: "row", gap: S.sm }}>
                 {daySlots.map((s) => {
                   const on = d?.slotId === s.id;
@@ -152,7 +167,7 @@ export function SevaDetailsScreen() {
                     <PressableScale
                       key={s.id}
                       disabled={full}
-                      onPress={() => { updateDraft({ slotId: s.id }); setErrors((e) => ({ ...e, when: undefined, slot: undefined })); }}
+                      onPress={() => { updateDraft({ slotId: s.id, slotAt: s.starts_at }); setErrors((e) => ({ ...e, when: undefined, slot: undefined })); }}
                       accessibilityRole="radio"
                       accessibilityState={{ selected: on, disabled: full }}
                       style={[
@@ -201,7 +216,7 @@ export function SevaDetailsScreen() {
             />
           )}
 
-          <Button label={t("booking.book.proceedToPay")} onPress={proceed} />
+          <Button label={t("booking.book.proceedToPay")} onPress={proceed} loading={reserving} />
         </ScrollView>
       </KeyboardAvoidingView>
     </Screen>

@@ -4,13 +4,13 @@ import { View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { tokens } from "@modeula/ui-tokens";
 import { BOOKING, ROUTES } from "@/config";
-import { templeById, useLocalized } from "@/core/catalog";
+import { templeById, useLocalized, useTemples } from "@/core/catalog";
 import { formatMoney, useDateFormat } from "@/core/format";
 import { ThemeScope } from "@/core/theme/ThemeProvider";
 import { AppText, Button, Card, Chip, LanguageSwitcher, MockBadge, Notice, Screen, ScreenHeader, SummaryRow } from "@/core/ui";
 import { HoldCountdown } from "../components/HoldCountdown";
 import { sevaById } from "../data/sevas";
-import { draftSlotAt, useBookingDraft } from "../state/BookingProvider";
+import { useBookingDraft } from "../state/BookingProvider";
 
 const S = tokens.spacing;
 
@@ -19,7 +19,8 @@ function Checkout() {
   const loc = useLocalized();
   const router = useRouter();
   const fmt = useDateFormat();
-  const { draft, reserve, releaseHold, confirmPaid } = useBookingDraft();
+  const { draft, choosesOutcome, reserve, releaseHold, confirmPaid } = useBookingDraft();
+  useTemples();
 
   const [outcome, setOutcome] = useState<"success" | "failure">("success");
   const [processing, setProcessing] = useState(false);
@@ -34,7 +35,7 @@ function Checkout() {
 
   const seva = sevaById(draft?.sevaId);
   const temple = templeById(seva?.temple_id);
-  const slotAt = draft ? draftSlotAt(draft) : null;
+  const slotAt = draft?.slotAt ?? null;
 
   if (!draft || !seva || !temple || !slotAt) {
     return (
@@ -46,17 +47,29 @@ function Checkout() {
 
   const held = draft.reservedAt !== null;
 
-  const pay = () => {
+  /** Runs the payment once the slot is held. */
+  const settle = async () => {
+    if (choosesOutcome && outcome === "failure") { releaseHold(); setFailed(true); return; }
+    const booking = await confirmPaid();
+    router.replace({ pathname: ROUTES.confirmation, params: { bookingId: booking.id } });
+  };
+
+  const pay = async () => {
     setFailed(false);
-    // After a failed attempt the slot lock was released, so reserve again first.
-    if (!held && !reserve()) { router.back(); return; }
     setProcessing(true);
-    timer.current = setTimeout(() => {
-      setProcessing(false);
-      if (outcome === "failure") { releaseHold(); setFailed(true); return; }
-      const booking = confirmPaid();
-      if (booking) router.replace({ pathname: ROUTES.confirmation, params: { bookingId: booking.id } });
-    }, BOOKING.mockPaymentMs);
+    try {
+      // After a failed attempt the slot lock was released, so reserve again first.
+      if (!held) await reserve();
+      if (choosesOutcome) {
+        // Sample build: pretend to wait for the payment confirmation.
+        timer.current = setTimeout(() => { void settle().catch(() => setFailed(true)).finally(() => setProcessing(false)); }, BOOKING.mockPaymentMs);
+        return;
+      }
+      await settle();
+    } catch {
+      setFailed(true);
+    }
+    setProcessing(false);
   };
 
   const lostHold = !held && !failed && !processing;
@@ -85,13 +98,15 @@ function Checkout() {
 
       {held && draft.reservedAt !== null && <HoldCountdown reservedAt={draft.reservedAt} onExpire={onExpire} />}
 
-      <Card flat style={{ gap: S.sm, backgroundColor: tokens.colors.bg_subtle }}>
-        <AppText variant="caption" tone="secondary">{t("booking.checkout.mockOutcome")}</AppText>
-        <View style={{ flexDirection: "row", gap: S.sm }}>
-          <Chip label={t("booking.checkout.outcomeSuccess")} selected={outcome === "success"} onPress={() => setOutcome("success")} />
-          <Chip label={t("booking.checkout.outcomeFailure")} selected={outcome === "failure"} onPress={() => setOutcome("failure")} />
-        </View>
-      </Card>
+      {choosesOutcome && (
+        <Card flat style={{ gap: S.sm, backgroundColor: tokens.colors.bg_subtle }}>
+          <AppText variant="caption" tone="secondary">{t("booking.checkout.mockOutcome")}</AppText>
+          <View style={{ flexDirection: "row", gap: S.sm }}>
+            <Chip label={t("booking.checkout.outcomeSuccess")} selected={outcome === "success"} onPress={() => setOutcome("success")} />
+            <Chip label={t("booking.checkout.outcomeFailure")} selected={outcome === "failure"} onPress={() => setOutcome("failure")} />
+          </View>
+        </Card>
+      )}
 
       {lostHold ? (
         <Button label={t("booking.checkout.chooseAgain")} onPress={() => router.back()} />

@@ -4,5 +4,10 @@
   "luckyColour": "Lucky Colour theme",
   "luckyColourHint": "Tints accents with today's lucky colour. Payments and video stay neutral.",
   "previewDay": "Preview a weekday (sample build)",
-  "today": "Today"
+  "today": "Today",
+  "server": "Data",
+  "serverSample": "Using sample data bundled with the app.",
+  "serverConnecting": "Connecting to the server…",
+  "serverOnline": "Connected to the server.",
+  "serverOffline": "Server not reachable. Showing saved data."
 }

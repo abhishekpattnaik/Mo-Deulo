@@ -31,4 +31,6 @@ export interface FeatureModule {
   TodayWidget?: ComponentType;
   /** Lower numbers appear first on Today. */
   todayOrder?: number;
+  /** Refreshes this feature's data from the server. Called by the shell on start, on city change and on return to the app. */
+  sync?: (context: { cityId: string }) => Promise<unknown>;
 }

@@ -25,7 +25,7 @@ function mockNewTime(previous: string): string {
 function Details() {
   const { bookingId } = useLocalSearchParams<{ bookingId: string }>();
   const { t } = useTranslation();
-  const { bookings, updateBooking } = useBookings();
+  const { bookings, canSimulate, updateBooking } = useBookings();
   const booking = bookings.find((b) => b.id === bookingId);
 
   return (
@@ -49,16 +49,16 @@ function Details() {
           {booking.fulfilment_status === "missed" && booking.payment_status === "paid" && (
             <View style={{ gap: S.sm }}>
               <Notice tone="error" text={t("booking.list.missedNote")} />
-              <Button
+              {canSimulate && <Button
                 label={t("booking.list.acceptReschedule")}
                 onPress={() => updateBooking(booking.id, { fulfilment_status: "accepted", slot_at: mockNewTime(booking.slot_at) })}
-              />
-              <Button
+              />}
+              {canSimulate && <Button
                 label={t("booking.list.requestRefund")}
                 variant="secondary"
                 onPress={() => updateBooking(booking.id, { payment_status: "refund_pending" })}
-              />
-              <AppText variant="caption" tone="muted" style={{ textAlign: "center" }}>{t("booking.list.sampleAction")}</AppText>
+              />}
+              {canSimulate && <AppText variant="caption" tone="muted" style={{ textAlign: "center" }}>{t("booking.list.sampleAction")}</AppText>}
             </View>
           )}
 
