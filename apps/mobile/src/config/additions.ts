@@ -77,4 +77,6 @@ export const ALERTS = {
   /** Quiet hours offered as one switch: no alerts between these local hours. */
   quietStartHour: 22,
   quietEndHour: 6,
+  /** Alerts are off until the devotee turns them on. */
+  defaultEnabled: false,
 } as const;

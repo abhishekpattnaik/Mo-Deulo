@@ -9,5 +9,12 @@
   "lead": "Remind me",
   "minutes": "{{n}} min before",
   "quiet": "Quiet hours",
-  "quietHint": "No alerts between {{start}}:00 and {{end}}:00."
+  "quietHint": "No alerts between {{start}}:00 and {{end}}:00.",
+  "saved": "Alerts are planned on the server from your choices here. Phone notifications are not switched on yet, so they do not reach this phone yet.",
+  "saveFailed": "Your choices could not be saved. They will be sent again when the connection is back.",
+  "upcoming": "Coming up",
+  "upcomingEmpty": "No alerts are planned for the next day.",
+  "upcomingItem": "{{ritual}} · {{temple}}",
+  "upcomingTimes": "Alert {{alert}} · starts {{start}}",
+  "sampleTimes": "Sample timings, not the temple's real schedule."
 }

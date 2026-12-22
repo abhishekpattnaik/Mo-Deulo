@@ -1,44 +1,33 @@
-import AsyncStorage from "@react-native-async-storage/async-storage";
-import React, { useEffect, useState } from "react";
+import React from "react";
 import { Switch, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { tokens } from "@modeula/ui-tokens";
-import { ALERTS, STORAGE_KEYS } from "@/config";
-import { templeForCity, useLocalized, useTemples } from "@/core/catalog";
+import { ALERTS, API } from "@/config";
+import { templeById, templeForCity, useLocalized, useTemples } from "@/core/catalog";
+import { formatTime, useDateFormat } from "@/core/format";
 import { usePrefs } from "@/core/prefs/PrefsProvider";
 import { useTheme } from "@/core/theme/ThemeProvider";
-import { AppText, Card, Chip, Notice, Screen, ScreenHeader, SectionTitle } from "@/core/ui";
+import { AppText, Card, Chip, MockBadge, Notice, Screen, ScreenHeader, SectionTitle } from "@/core/ui";
+import { updateAlertPrefs as update, useAlertPrefs, useAlertSaveState, useUpcomingAlerts } from "./data/alerts";
 
 const S = tokens.spacing;
 const wrap = { flexDirection: "row", flexWrap: "wrap", gap: S.sm } as const;
 
-interface AlertPrefs { enabled: boolean; follows: string[]; leadMinutes: number; quiet: boolean }
-const DEFAULT: AlertPrefs = { enabled: true, follows: [], leadMinutes: ALERTS.defaultLeadMinutes, quiet: true };
-
 /**
- * Preferences for alerts before aarti and live chants. Saved on this phone
- * only: sending the alerts is a later phase.
+ * Choices for alerts before aarti and live chants. Saved on the phone and,
+ * when a server is configured, sent to it, where the alerts are planned.
  */
 export function AlertsScreen() {
   const { t } = useTranslation();
   const loc = useLocalized();
+  const { dateTime } = useDateFormat();
   const { colors, accent } = useTheme();
   const { cityId } = usePrefs();
   const temples = useTemples();
   const nearest = templeForCity(cityId);
-  const [prefs, setPrefs] = useState<AlertPrefs>(DEFAULT);
-
-  useEffect(() => {
-    AsyncStorage.getItem(STORAGE_KEYS.alerts)
-      .then((raw) => { if (raw) setPrefs({ ...DEFAULT, ...(JSON.parse(raw) as Partial<AlertPrefs>) }); })
-      .catch(() => {});
-  }, []);
-
-  const update = (patch: Partial<AlertPrefs>) => {
-    const next = { ...prefs, ...patch };
-    setPrefs(next);
-    AsyncStorage.setItem(STORAGE_KEYS.alerts, JSON.stringify(next)).catch(() => {});
-  };
+  const prefs = useAlertPrefs();
+  const upcoming = useUpcomingAlerts();
+  const failed = useAlertSaveState() === "failed";
 
   const toggleFollow = (id: string) => {
     if (prefs.follows.includes(id)) update({ follows: prefs.follows.filter((x) => x !== id) });
@@ -48,7 +37,9 @@ export function AlertsScreen() {
 
   return (
     <Screen header={<ScreenHeader title={t("alerts.title")} />}>
-      <Notice tone="info" text={t("alerts.notSent")} />
+      {failed
+        ? <Notice tone="error" text={t("alerts.saveFailed")} />
+        : <Notice tone="info" text={t(API.enabled ? "alerts.saved" : "alerts.notSent")} />}
 
       <Card style={{ gap: S.sm }}>
         <SectionTitle
@@ -56,6 +47,20 @@ export function AlertsScreen() {
           right={<Switch value={prefs.enabled} onValueChange={(enabled) => update({ enabled })} trackColor={track} accessibilityLabel={t("alerts.enable")} />}
         />
       </Card>
+
+      {API.enabled && prefs.enabled ? (
+        <Card style={{ gap: S.sm }}>
+          <SectionTitle title={t("alerts.upcoming")} right={upcoming.some((a) => a.is_mock) ? <MockBadge /> : undefined} />
+          {upcoming.length === 0 ? <AppText tone="secondary">{t("alerts.upcomingEmpty")}</AppText> : null}
+          {upcoming.map((a) => (
+            <View key={a.id}>
+              <AppText>{t("alerts.upcomingItem", { ritual: loc(a.title), temple: loc(templeById(a.temple_id)?.name ?? nearest.name) })}</AppText>
+              <AppText variant="caption" tone="secondary">{t("alerts.upcomingTimes", { alert: dateTime(a.send_at), start: formatTime(a.starts_at) })}</AppText>
+            </View>
+          ))}
+          {upcoming.some((a) => a.is_mock) ? <AppText variant="caption" tone="secondary">{t("alerts.sampleTimes")}</AppText> : null}
+        </Card>
+      ) : null}
 
       <Card style={{ gap: S.sm }}>
         <SectionTitle title={t("alerts.follow")} />

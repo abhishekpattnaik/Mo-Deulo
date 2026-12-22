@@ -10,7 +10,7 @@
 | 1B | **[NEW]** Product additions on sample data (interface only) | Built; device testing pending |
 | 2 | Local backend: Supabase, Redis, Fastify API | Not started |
 | 3 | Real payments, slot locking, settlement | Not started |
-| 4 | Live YouTube darshan and notifications | Not started |
+| 4 | Live YouTube darshan and notifications | Alert scheduling built; live video and real push pending |
 | 5 | Cloud pilot with two temples in Odisha | Not started |
 | 6 | Post-pilot expansion | Not started |
 
@@ -102,7 +102,7 @@ These restate `CLAUDE.md`. Every item below is planned to fit them.
 | `features/guidance` | `guidance` | On Today: a ritual suggested for a coming observance within 7 days, and five life needs with the sevas the devotee's temple offers. |
 | `features/library` | `library` | Sacred Library list and reader with text size and bookmarks. A few short public-domain sample passages. |
 | `features/routine` | `routine` | Morning Darshan card on Today with a quiet streak. |
-| `features/alerts` | `alerts` | Temple alert preferences: followed temples, lead time, quiet hours. Saved on the phone; nothing is sent yet. Opened from Settings. |
+| `features/alerts` | `alerts` | Temple alert choices: on or off (off until the devotee turns them on), followed temples, lead time, quiet hours. Saved on the phone and sent to the server, which plans the alerts; the screen lists the next ones. Opened from Settings. |
 | inside `features/booking` | n/a | One-tap name and gotra from the family vault on the booking form, and a Fulfilment Proof card on completed bookings. |
 | `core/share.ts` | n/a | Text share cards (Panji day, Lucky Colour, Rashifal) through the phone's share sheet. |
 
@@ -211,6 +211,21 @@ Differences from the plan above:
 - **Quiet hours** are enforced per user: a push that falls inside them is dropped, not delayed.
 - Each push **deep-links straight to Darshan** for that temple.
 - **Deduplication:** a Redis key of `(user_id, temple_id, ritual_type, date)` guarantees at most one push per ritual per day, even when a temple is both nearest and followed.
+
+**[BUILT] Alert scheduling** (`apps/api/src/modules/notifications`, migration `004_alerts.sql`)
+- `PUT /v1/notifications/prefs` saves the devotee's choices and re-plans their alerts at once. `GET /v1/notifications/prefs` and `GET /v1/notifications/upcoming` read them back.
+- The `notifications` table is the schedule: one row per devotee, ritual and day, with the time the alert is due. The worker's `plan-alerts` job brings it in line with the ritual times and everyone's choices for the next 24 hours, every hour. A delayed job on the `notifications` queue is the timer for each row.
+- When a timer fires the row is read again. The alert is skipped if alerts were turned off, the temple was unfollowed, the ritual was removed, the time was moved, the linked stream is unavailable, or the alert is more than four minutes late.
+- A Redis key per devotee, ritual and day guarantees one alert, and the wording comes from fixed templates in Odia, Hindi and English.
+- Delivery goes through the push adapter. `PUSH_PROVIDER=log` writes the alert to the worker log; `fcm` is the placeholder for Firebase.
+
+Differences from the plan above, and why:
+- **The phone names the temples.** It sends the nearest temple (from the chosen city) with the followed ones, so the server stores temple ids and no coordinates or city. This keeps the privacy gate on storing location. The list of temples does imply a rough area.
+- **Planned every hour for the next 24 hours, not once a night,** so a devotee who turns alerts on gets today's alerts, and a changed ritual time is picked up within the hour.
+- **One alert per scheduled ritual per day.** The key is the schedule row and the date, not the ritual type, so a temple's morning and evening aarti each get an alert.
+- **Alerts are off until the devotee turns them on.**
+
+Still to do: Firebase delivery and the phone's push token; opening Darshan for the named temple when an alert is tapped; a portal screen where a trust enters its real ritual times (the seeded times are samples, marked `is_mock`).
 
 ## Phase 5: Cloud Pilot Launch (Odisha — 2 Temples)
 **Goal:** Go live with real devotees and partner temples.

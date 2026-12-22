@@ -277,6 +277,8 @@ Nightly BullMQ cron (once per day, per region)
 - **Quiet hours** are compared in the user's local time.
 - This sits beside the existing booking reminders, which keep their own `(user_id, ref_id, notif_type)` key.
 
+**As built.** The flow above is implemented in `apps/api/src/modules/notifications`, with four deliberate differences: the phone sends the nearest temple with the followed ones, so the server stores no location; alerts are planned every hour for the next 24 hours instead of once a night; the `notifications` row is the schedule and the delayed job only its timer, so a change cancels an alert without touching the queue; and the deduplication key is the scheduled ritual and the date. `docs/02-roadmap-and-phases.md` (Phase 4) lists the endpoints and what remains.
+
 ## 8. Assistant Flow (revision 3)
 
 Reasoning (the language model) and voice (speech in and out) are separate, swappable parts. Section 14 defines the adapters.

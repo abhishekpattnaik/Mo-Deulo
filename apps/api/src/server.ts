@@ -12,6 +12,7 @@ import { astrologyRoutes } from "./modules/astrology/routes.js";
 import { bookingRoutes } from "./modules/bookings/routes.js";
 import { catalogRoutes } from "./modules/catalog/routes.js";
 import { darshanRoutes } from "./modules/darshan/routes.js";
+import { notificationRoutes } from "./modules/notifications/routes.js";
 import { panjiRoutes } from "./modules/panji/routes.js";
 import { sevaRoutes } from "./modules/sevas/routes.js";
 import { staffRoutes } from "./modules/staff/routes.js";
@@ -20,7 +21,7 @@ import { payments } from "./providers/payments/index.js";
 
 const app = Fastify({ logger: { level: env.NODE_ENV === "production" ? "info" : "warn" }, bodyLimit: API.bodyLimit });
 
-await app.register(cors, { origin: true });
+await app.register(cors, { origin: true, methods: [...API.corsMethods] });
 
 app.setErrorHandler((error, _request, reply) => {
   if (error instanceof AppError) return reply.code(error.status).send({ error: { code: error.code, message: error.message } });
@@ -42,7 +43,7 @@ app.get("/health", async (_request, reply) => {
 });
 
 // Each module is a self-contained plugin under the versioned prefix.
-for (const routes of [catalogRoutes, panjiRoutes, darshanRoutes, sevaRoutes, bookingRoutes, assistantRoutes, staffRoutes, astrologyRoutes]) {
+for (const routes of [catalogRoutes, panjiRoutes, darshanRoutes, sevaRoutes, bookingRoutes, assistantRoutes, staffRoutes, astrologyRoutes, notificationRoutes]) {
   await app.register(routes, { prefix: API.prefix });
 }
 

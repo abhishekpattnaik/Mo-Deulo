@@ -42,6 +42,7 @@ export const ENDPOINTS = {
   pay: (id: string) => `/bookings/${encodeURIComponent(id)}/pay`,
   assistantChat: "/assistant/chat",
   chart: "/astrology/chart",
+  alertPrefs: "/notifications/prefs",
 } as const;
 
 /** Supabase Auth paths, relative to API.authUrl. */

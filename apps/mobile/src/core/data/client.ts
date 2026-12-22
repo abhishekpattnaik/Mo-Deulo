@@ -83,12 +83,17 @@ export async function apiGet<T>(path: string, options: Options = {}): Promise<T>
   return (await request(`${API.baseUrl}${path}`, { headers }, options.timeoutMs ?? API.timeoutMs)) as T;
 }
 
-/** POST JSON to a server path. */
-export async function apiPost<T>(path: string, body: unknown, options: Options = {}): Promise<T> {
+async function send<T>(method: "POST" | "PUT", path: string, body: unknown, options: Options): Promise<T> {
   const headers: Record<string, string> = { "content-type": "application/json" };
   if (options.auth) headers.authorization = `Bearer ${await accessToken()}`;
-  return (await request(`${API.baseUrl}${path}`, { method: "POST", headers, body: JSON.stringify(body) }, options.timeoutMs ?? API.timeoutMs)) as T;
+  return (await request(`${API.baseUrl}${path}`, { method, headers, body: JSON.stringify(body) }, options.timeoutMs ?? API.timeoutMs)) as T;
 }
+
+/** POST JSON to a server path. */
+export const apiPost = <T>(path: string, body: unknown, options: Options = {}) => send<T>("POST", path, body, options);
+
+/** PUT JSON to a server path: replaces what is saved there. */
+export const apiPut = <T>(path: string, body: unknown, options: Options = {}) => send<T>("PUT", path, body, options);
 
 /** Removes null fields, so server rows match schemas that use "absent" for missing values. */
 export function dropNulls<T>(value: T): T {

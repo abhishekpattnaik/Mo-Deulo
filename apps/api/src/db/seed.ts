@@ -74,6 +74,17 @@ const darshans = [
   { id: "d6", temple_id: "cuttack-chandi", state: "unavailable", at: null, title: L("Special Puja", "ବିଶେଷ ପୂଜା", "विशेष पूजा") },
 ] as const;
 
+/**
+ * Sample ritual times for the alerts. These are NOT the temples' real timings:
+ * each trust enters its own before launch.
+ */
+const rituals = [
+  { temple_id: "lingaraj", type: "aarti", at: "06:00", title: L("Mangala Aarti", "ମଙ୍ଗଳ ଆରତି", "मंगला आरती") },
+  { temple_id: "lingaraj", type: "aarti", at: "19:00", title: L("Sandhya Aarti", "ସନ୍ଧ୍ୟା ଆରତି", "संध्या आरती") },
+  { temple_id: "cuttack-chandi", type: "live_chant", at: "05:30", title: L("Morning Chant", "ପ୍ରଭାତ କୀର୍ତ୍ତନ", "प्रातः कीर्तन") },
+  { temple_id: "cuttack-chandi", type: "aarti", at: "18:30", title: L("Sandhya Aarti", "ସନ୍ଧ୍ୟା ଆରତି", "संध्या आरती") },
+];
+
 const lifeNeeds = [
   { key: "financial_stability", sevas: ["lingaraj-rudrabhishek", "chandi-kumkum"], title: L("Financial Stability", "ଆର୍ଥିକ ସ୍ଥିରତା", "आर्थिक स्थिरता") },
   { key: "career_study", sevas: ["lingaraj-archana", "chandi-archana"], title: L("Career / Study", "ବୃତ୍ତି / ପଢ଼ା", "करियर / पढ़ाई") },
@@ -159,6 +170,14 @@ export async function seed(log: (msg: string) => void = console.log) {
       `insert into darshan_schedules (id, temple_id, title, state, scheduled_at) values ($1,$2,$3,$4,$5)
        on conflict (id) do update set scheduled_at = excluded.scheduled_at`,
       [d.id, d.temple_id, j(d.title), d.state, d.at ? istAt(0, d.at[0], d.at[1]) : null],
+    );
+  }
+
+  for (const r of rituals) {
+    await q(
+      `insert into temple_ritual_schedules (temple_id, ritual_type, title, starts_at_local, is_mock) values ($1,$2,$3,$4,true)
+       on conflict (temple_id, ritual_type, starts_at_local) do update set title = excluded.title`,
+      [r.temple_id, r.type, j(r.title), r.at],
     );
   }
 

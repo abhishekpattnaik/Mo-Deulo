@@ -3,6 +3,8 @@ export const API = {
   prefix: "/v1",
   /** Largest request body accepted, in bytes. */
   bodyLimit: 1024 * 1024,
+  /** Methods a browser client may call from another origin. */
+  corsMethods: ["GET", "HEAD", "POST", "PUT"],
 } as const;
 
 export const BOOKING = {
@@ -30,6 +32,39 @@ export const QUEUES = {
   maintenance: "maintenance",
   darshan: "darshan",
   notifications: "notifications",
+} as const;
+
+/** Alerts before aarti and live chants (docs/01 section 7). */
+export const ALERTS = {
+  /** Values of notifications.type and notifications.ref_type for these alerts. */
+  type: "ritual_alert",
+  refType: "temple_ritual",
+  /** Ritual times are stored as local clock times in the temples' time zone. */
+  timeZone: "Asia/Kolkata",
+  leadMinuteOptions: [5, 10, 15] as readonly number[],
+  /** The nearest temple plus up to three followed ones. */
+  maxTemples: 4,
+  /** How far ahead alerts are planned, and how often the plan is refreshed. */
+  planAheadHours: 24,
+  planEverySeconds: 60 * 60,
+  /** An alert this late is dropped. Shorter than the smallest lead time, so none arrives after the ritual starts. */
+  maxLateSeconds: 4 * 60,
+  sendAttempts: 3,
+  sendRetryDelayMs: 5000,
+  /** Redis key that guarantees one alert per devotee, ritual and day. */
+  dedupKeyPrefix: "alert:sent:",
+  dedupTtlSeconds: 2 * 24 * 60 * 60,
+  /** Old alert rows are deleted after this many days. */
+  keepDays: 7,
+  upcomingLimit: 10,
+  /** Opens Darshan for the temple when the alert is tapped. */
+  deepLink: (templeId: string) => `modeula://darshan?temple=${encodeURIComponent(templeId)}`,
+} as const;
+
+/** Job names on the queues. */
+export const JOBS = {
+  planAlerts: "plan-alerts",
+  sendAlert: "send-alert",
 } as const;
 
 export const ASSISTANT = {

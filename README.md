@@ -110,7 +110,7 @@ Phase 1 still needs a hands-on pass on a physical phone before it is signed off.
 | Life needs and rituals | On Today: sevas suggested for five life needs and for coming observances. |
 | Sacred Library | A reader with text size and bookmarks, holding a few short sample passages. |
 | Morning Darshan | A one-tap daily card on Today with a quiet streak. |
-| Temple alerts | Preferences for alerts before aarti: temples to follow, lead time, quiet hours. Nothing is sent yet. |
+| Temple alerts | Alerts before aarti and live chants: turn them on, choose temples to follow, lead time and quiet hours. With the backend connected the server plans each alert and the screen lists the next ones. No notification reaches the phone yet (see limits). |
 | Settings | Language, city, the Lucky Colour theme switch, and a preview of all seven palettes. |
 
 **Web portal**
@@ -572,7 +572,7 @@ Each day has a lucky colour. It changes four values only: the primary accent, th
 | 1 | Complete clickable app on sample data | Built; device testing pending |
 | 2 | Local backend: Supabase, Redis, Fastify API, row-level security | Not started |
 | 3 | Real payments, slot locking and settlement | Not started |
-| 4 | Live YouTube darshan and push notifications | Not started |
+| 4 | Live YouTube darshan and push notifications | Alert scheduling built; live video and real push need keys |
 | 5 | Cloud pilot with two temples in Odisha | Not started |
 | 6 | Expansion: AI temple images, Grah Pravesh dispatch, assistant, WhatsApp alerts | Not started |
 
@@ -581,6 +581,7 @@ The full plan is in [`docs/02-roadmap-and-phases.md`](docs/02-roadmap-and-phases
 ## Limits of the sample build
 
 - **Panji values are calculated, not taken from a published Panji.** With the backend connected, tithi, paksha, nakshatra, yoga, sunrise and sunset are calculated astronomically for each city (sidereal zodiac, Lahiri ayanamsa, values at local sunrise), along with Ekadashi, Pradosh, Purnima, Amavasya and Sankashti. They have not been checked against a printed Odia Panji, which may follow different conventions. Without the backend, the bundled Panji is placeholder data.
+- **Temple alerts are planned but not delivered.** The server plans an alert for each ritual and, when it is due, writes it to the worker log (`pnpm dev:stack:logs`) in place of a push notification. Real delivery needs a Firebase project. The ritual times are samples, not the temples' own schedules, and are marked as such.
 - **The Kundli is calculated but not reviewed.** Rashi, nakshatra, lagna and whole-sign houses come from the same engine. An astrologer should validate it before launch.
 - **No real payment.** Checkout is simulated, and you choose whether it succeeds or fails.
 - **No real video.** The darshan player is a shell. The YouTube player is connected in Phase 4.
