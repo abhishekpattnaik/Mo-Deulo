@@ -1,0 +1,36 @@
+{
+  "app": { "name": "Mo Deula", "tagline": "My Temple" },
+  "common": { "mockData": "Sample data", "comingSoon": "Coming in the next build step", "viewAll": "View all", "change": "Change" },
+  "tabs": { "today": "Today", "panji": "Panji", "darshan": "Darshan", "bookings": "My Bookings", "settings": "Settings" },
+  "today": {
+    "greeting": "Namaskar",
+    "luckyTitle": "Lucky Colour of the Day",
+    "luckySourcePanji": "From today's Panji for your city",
+    "luckySourceWeekday": "Day-of-week palette — select your city to use Panji",
+    "panjiTitle": "Today's Panji",
+    "sunrise": "Sunrise",
+    "sunset": "Sunset",
+    "festivals": "Today's festivals",
+    "noFestival": "No major festival today",
+    "darshanTitle": "Today's Darshan",
+    "bookSeva": "Book a seva",
+    "bookSevaHint": "Offer a seva at your temple",
+    "selectCity": "Select your city"
+  },
+  "panji": { "tithi": "Tithi", "paksha": "Paksha", "nakshatra": "Nakshatra", "yoga": "Yoga" },
+  "darshan": { "state": { "upcoming": "Upcoming", "awaiting_broadcast": "Awaiting broadcast", "live": "LIVE", "replay": "Replay", "unavailable": "Unavailable" } },
+  "settings": {
+    "language": "Language",
+    "city": "City",
+    "luckyColour": "Lucky Colour theme",
+    "luckyColourHint": "Tints accents with today's lucky colour. Payments and video stay neutral.",
+    "previewDay": "Preview a weekday (sample build)",
+    "today": "Today"
+  },
+  "lucky": {
+    "monday": "Pearl White / Silver", "tuesday": "Saffron", "wednesday": "Emerald Green", "thursday": "Turmeric Yellow",
+    "friday": "Lotus Pink / Rose", "saturday": "Royal Indigo / Blue", "sunday": "Crimson / Sindoor"
+  },
+  "weekdays": ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
+  "months": ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
+}
