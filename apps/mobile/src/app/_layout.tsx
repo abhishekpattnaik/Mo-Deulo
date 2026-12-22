@@ -15,6 +15,7 @@ import { StatusBar } from "expo-status-bar";
 import React, { useEffect } from "react";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
+import { BookingProvider } from "@/state/booking";
 import { PrefsProvider, usePrefs } from "@/state/prefs";
 import { ThemeProvider } from "@/theme/ThemeProvider";
 
@@ -44,7 +45,9 @@ export default function RootLayout() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
         <PrefsProvider>
-          <Gate fontsReady={loaded || !!error} />
+          <BookingProvider>
+            <Gate fontsReady={loaded || !!error} />
+          </BookingProvider>
         </PrefsProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
