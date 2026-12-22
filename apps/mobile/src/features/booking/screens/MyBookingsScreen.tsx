@@ -8,7 +8,7 @@ import { tokens } from "@modeula/ui-tokens";
 import { ROUTES } from "@/config";
 import { templeById, useLocalized } from "@/core/catalog";
 import { formatMoney, useDateFormat } from "@/core/format";
-import { AppText, Button, Card, Chip, IconTile, MockBadge, PressableScale, Screen, StatusPill } from "@/core/ui";
+import { AppText, Button, Card, Chip, IconTile, MockBadge, PressableScale, Screen, StatusPill, useBottomSpace } from "@/core/ui";
 import { isMockBooking } from "../data/history";
 import { sevaById, useBookingCatalog } from "../data/sevas";
 import { useBookings } from "../state/BookingProvider";
@@ -55,6 +55,7 @@ const Separator = () => <View style={{ height: S.sm }} />;
 export function MyBookingsScreen() {
   const { t } = useTranslation();
   const router = useRouter();
+  const bottomSpace = useBottomSpace();
   const { bookings, loading, refresh } = useBookings();
   useBookingCatalog(); // re-render when the server's seva names arrive
   const [refreshing, setRefreshing] = useState(false);
@@ -83,7 +84,7 @@ export function MyBookingsScreen() {
         ItemSeparatorComponent={Separator}
         refreshing={refreshing}
         onRefresh={onRefresh}
-        contentContainerStyle={{ padding: S.md, paddingBottom: S.xl }}
+        contentContainerStyle={{ padding: S.md, paddingBottom: bottomSpace }}
         ListHeaderComponent={
           <View style={{ gap: S.md, paddingBottom: S.md }}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: S.md }}>

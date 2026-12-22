@@ -98,7 +98,7 @@ These restate `CLAUDE.md`. Every item below is planned to fit them.
 | :--- | :--- | :--- |
 | `features/assistant` | `assistant` | Floating button and chat sheet on every screen except payment and the 3D mandir. Uses the server's grounded assistant when connected, fixed sample replies otherwise. Voice shows an animation and a "coming later" note. |
 | `features/profile` | `profile` | Optional birth details, rashi, and a family sankalp vault of up to 6 members. Kept on the phone. Opened from Settings. |
-| `features/rashifal` | `rashifal` | Rashifal and Kundli tabs inside Panji, and a "Your Day" card on Today. Sample readings for 12 signs and 4 periods; the Kundli is a sample chart. |
+| `features/rashifal` | `rashifal` | The Astrology tab's four pages (Today's guidance, Ask the guide, Rashifal, Kundli) and a "Your Day" card on Today. Guidance and Kundli are calculated; Rashifal readings are sample text. |
 | `features/guidance` | `guidance` | On Today: a ritual suggested for a coming observance within 7 days, and five life needs with the sevas the devotee's temple offers. |
 | `features/library` | `library` | Sacred Library list and reader with text size and bookmarks. A few short public-domain sample passages. |
 | `features/routine` | `routine` | Morning Darshan card on Today with a quiet streak. |
@@ -257,6 +257,11 @@ Still to do: Firebase delivery and the phone's push token; opening Darshan for t
   - a **Janam Kundli** from a date, time and place: rashi, nakshatra, lagna and the nine grahas in whole-sign houses. `POST /v1/astrology/chart` is stateless: birth details are used for the calculation and are neither stored nor logged, so the privacy gate on storing them is not crossed.
   - Checked against known events: the Lahiri value for 2026, the full moon of 3 January 2026, Amavasya on 9 November 2026, the Sun entering sidereal Aries on 14 April 2026, realistic sunrise and sunset for Bhubaneswar, and the lagna matching the Sun's sign at sunrise.
   - **Not done:** validation by an astrologer or against a printed Odia Panji; Dasha; transits; Rashifal from transits (Rashifal readings are still sample text); the lucky colour, which has no astronomical definition here and is left to the weekday palette.
+- **[BUILT] Day guidance and the astrology guide.**
+  - `POST /v1/astrology/day` returns the day's guidance for a city: Brahma Muhurta, Abhijit, Rahu Kaal, Yamaganda and Gulika; the sixteen Choghadiya of day and night; the favourable slots by purpose with Rahu Kaal and Yamaganda removed; the day's grah shanti observance; and, when a rashi or nakshatra is sent, Chandra bala and Tara bala. Names and observances are held on the server in three languages (`guidance.ts`, draft content).
+  - `POST /v1/astrology/ask` answers a question with the language model from a sheet of those calculated facts plus the Kundli when birth details are sent. A first step decides whether the question is in scope and translates it to English. The answer is shown only if every clock time and rashi it names is in the facts, it quotes no price, and it is in the expected script. `LLM_ANSWER_LOCALES` lists the languages the configured model may answer in; others are answered in English. Stateless: nothing is stored or logged.
+  - The app gained an **Astrology tab** hosting these with Rashifal and Kundli, moved out of Panji. The tab bar is now the platform's native one (glass on iOS), with five tabs; Settings moved to a gear on the Today header.
+  - **Not done:** a pandit's review of the definitions and observances; answers in Hindi and Odia (needs a stronger model); Dasha and transits; conversation memory (each question stands alone).
 - **Dasha and Transits (remaining):** to be added on the same engine. Earlier note: backend ephemeris calculation using the sidereal zodiac with the **Lahiri ayanamsa**. Calculation runs on the server only. The ephemeris library's licence must be checked before it is chosen.
 - **Voice for the assistant:** add `POST /v1/assistant/voice` around the Phase 2 chat core. Speech-to-text and text-to-speech sit behind their own adapters (`SpeechToTextProvider`, `TextToSpeechProvider`), separate from the reasoning model, so a local Llama can keep doing the reasoning while voice is handled elsewhere. **Sarvam AI** (`saaras:v4` speech-to-text, `Bulbul` text-to-speech) is the planned first voice provider; the names must be checked against Sarvam's current API when this is built, and an alternative can be swapped in by configuration.
 - **Production model choice [REV 3]:** decide between a self-hosted Llama and a cloud API for reasoning. Because of the provider interface this is a change to `.env`, not to business logic. The strict grounding rule applies to whichever is chosen.
@@ -273,7 +278,7 @@ Every new feature follows the layout already used in `apps/mobile/src/features/`
 | Feature folder | Flag in `config/features.ts` | What it gives the registry | Config file | Entry point |
 | :--- | :--- | :--- | :--- | :--- |
 | `features/profile` | `profile` | Provider for profile and family vault; a sankalp source | `config/profile.ts` | Reached from Settings |
-| `features/rashifal` | `rashifal` | Today card; two Panji segments (Rashifal, Kundli) | `config/rashifal.ts` | Panji segmented control |
+| `features/rashifal` | `rashifal` | Today card; four Astrology tab pages (Today, Ask, Rashifal, Kundli) | `config/rashifal.ts` | Panji segmented control |
 | `features/guidance` | `guidance` | Today cards (life needs, upcoming ritual) | `config/guidance.ts` | Today |
 | `features/assistant` | `assistant` | A floating overlay | `config/assistant.ts` | Floating button |
 | `features/library` | `library` | Today shortcut; a Vrat Katha link source | `config/library.ts` | Today shortcut, own route |

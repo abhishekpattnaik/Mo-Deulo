@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { tokens } from "@modeula/ui-tokens";
 import type { QuickAction } from "@/core/feature";
 import { useTheme } from "@/core/theme/ThemeProvider";
-import { FadeIn, Gradient, SectionTitle } from "@/core/ui";
+import { FadeIn, Gradient, SectionTitle, useBottomSpace } from "@/core/ui";
 import { Hero, HERO_OVERLAP } from "./components/Hero";
 import { LuckyColourCard } from "./components/LuckyColourCard";
 import { QuickActions } from "./components/QuickActions";
@@ -28,12 +28,13 @@ interface Props {
 export function TodayScreen({ quickActions, widgets }: Props) {
   const { t } = useTranslation();
   const { colors } = useTheme();
+  const bottomSpace = useBottomSpace();
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg_canvas }}>
       {/* Light status-bar text over the dark hero */}
       <StatusBar style="light" />
       <Gradient fill name="canvas" direction="vertical" />
-      <ScrollView contentContainerStyle={{ paddingBottom: S.xl }}>
+      <ScrollView contentContainerStyle={{ paddingBottom: bottomSpace }}>
         <Hero />
         <View style={{ paddingHorizontal: S.md, gap: S.md, marginTop: -HERO_OVERLAP }}>
           <FadeIn index={0}><TempleCard /></FadeIn>

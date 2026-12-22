@@ -6,7 +6,7 @@ import { RASHIFAL } from "@/config";
 import { isRashiKey, RASHI_KEYS } from "@/core/catalog";
 import { usePrefs } from "@/core/prefs/PrefsProvider";
 import { shareCard } from "@/core/share";
-import { AppText, Card, Chip, IconButton, MockBadge, SectionTitle, Segmented } from "@/core/ui";
+import { AppText, Card, Chip, IconButton, MockBadge, SectionTitle, Segmented, useBottomSpace } from "@/core/ui";
 import { ScoreBars } from "./components/ScoreBars";
 import { getReading, type Period } from "./data/rashifal";
 
@@ -17,6 +17,7 @@ const SWATCH = 22;
 export function RashifalScreen() {
   const { t } = useTranslation();
   const { rashi, setRashi } = usePrefs();
+  const bottomSpace = useBottomSpace();
   const [period, setPeriod] = useState<Period>("daily");
   const selected = isRashiKey(rashi) ? rashi : null;
   const reading = useMemo(() => (selected ? getReading(selected, period) : null), [selected, period]);
@@ -24,7 +25,7 @@ export function RashifalScreen() {
   const colour = reading ? tokens.lucky_colour_themes[reading.luckyColour] : null;
 
   return (
-    <ScrollView contentContainerStyle={{ padding: S.md, gap: S.md, paddingBottom: S.xl }}>
+    <ScrollView contentContainerStyle={{ padding: S.md, gap: S.md, paddingBottom: bottomSpace }}>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: S.sm }}>
         {RASHI_KEYS.map((key) => <Chip key={key} label={t(`rashi.${key}`)} selected={selected === key} onPress={() => setRashi(key)} />)}
       </ScrollView>

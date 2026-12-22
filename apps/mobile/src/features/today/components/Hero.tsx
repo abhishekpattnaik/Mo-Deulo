@@ -1,10 +1,12 @@
+import { useRouter } from "expo-router";
 import React from "react";
 import { View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import { tokens } from "@modeula/ui-tokens";
+import { isFeatureEnabled, ROUTES } from "@/config";
 import { useDateFormat } from "@/core/format";
-import { AppText, Gradient, LanguageSwitcher, Logo } from "@/core/ui";
+import { AppText, Gradient, IconButton, LanguageSwitcher, Logo } from "@/core/ui";
 
 const S = tokens.spacing;
 const C = tokens.colors;
@@ -18,6 +20,7 @@ export const Hero = React.memo(function Hero() {
   const { t } = useTranslation();
   const fmt = useDateFormat();
   const insets = useSafeAreaInsets();
+  const router = useRouter();
   return (
     <View style={{
       paddingTop: insets.top + S.md, paddingHorizontal: S.md, paddingBottom: S.lg + HERO_OVERLAP, gap: S.md,
@@ -35,6 +38,9 @@ export const Hero = React.memo(function Hero() {
           <AppText variant="title_lg" tone="onDark">{t("app.name")}</AppText>
           <AppText variant="caption" tone="onDarkMuted">{t("today.greeting")} · {fmt.full(new Date())}</AppText>
         </View>
+        {isFeatureEnabled("settings") ? (
+          <IconButton icon="settings-outline" label={t("tabs.settings")} onPress={() => router.navigate(ROUTES.settings)} />
+        ) : null}
       </View>
       <LanguageSwitcher onDark />
     </View>

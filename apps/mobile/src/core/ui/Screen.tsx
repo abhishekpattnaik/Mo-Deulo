@@ -1,6 +1,6 @@
 import React from "react";
 import { ScrollView, View, type ScrollViewProps } from "react-native";
-import { SafeAreaView, type Edge } from "react-native-safe-area-context";
+import { SafeAreaView, useSafeAreaInsets, type Edge } from "react-native-safe-area-context";
 import { tokens } from "@modeula/ui-tokens";
 import { useTheme } from "@/core/theme/ThemeProvider";
 import { Gradient } from "./Gradient";
@@ -20,9 +20,16 @@ interface Props {
   scrollProps?: ScrollViewProps;
 }
 
+/**
+ * Space to leave under scrolled content, so its end clears the home indicator
+ * and, on a tab, the floating tab bar (which the bottom inset includes).
+ */
+export const useBottomSpace = () => useSafeAreaInsets().bottom + S.xl;
+
 /** Page shell: warm canvas gradient, safe area, and a padded scroll area. */
 export function Screen({ children, header, scroll = true, edges = TOP_ONLY, bleed, scrollProps }: Props) {
   const { colors } = useTheme();
+  const bottomSpace = useBottomSpace();
   const padding = bleed ? undefined : { padding: S.md, paddingTop: header ? S.sm : S.md };
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg_canvas }}>
@@ -33,7 +40,7 @@ export function Screen({ children, header, scroll = true, edges = TOP_ONLY, blee
           <ScrollView
             keyboardShouldPersistTaps="handled"
             {...scrollProps}
-            contentContainerStyle={[{ gap: S.md, paddingBottom: S.xl }, padding, scrollProps?.contentContainerStyle]}
+            contentContainerStyle={[{ gap: S.md, paddingBottom: bottomSpace }, padding, scrollProps?.contentContainerStyle]}
           >
             {children}
           </ScrollView>

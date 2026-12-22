@@ -43,6 +43,8 @@ export const ENDPOINTS = {
   assistantChat: "/assistant/chat",
   chart: "/astrology/chart",
   alertPrefs: "/notifications/prefs",
+  dayGuide: "/astrology/day",
+  astroAsk: "/astrology/ask",
 } as const;
 
 /** Supabase Auth paths, relative to API.authUrl. */

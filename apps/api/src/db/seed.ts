@@ -100,7 +100,10 @@ export async function seed(log: (msg: string) => void = console.log) {
   const j = JSON.stringify;
 
   for (const c of cities) {
-    await q("insert into cities (id, name, state) values ($1,$2,$3) on conflict (id) do update set name = excluded.name", [c.id, j(c.name), c.state]);
+    await q(
+      "insert into cities (id, name, state, lat, lng) values ($1,$2,$3,$4,$5) on conflict (id) do update set name = excluded.name, lat = excluded.lat, lng = excluded.lng",
+      [c.id, j(c.name), c.state, c.lat, c.lng],
+    );
   }
   for (const t of temples) {
     await q(

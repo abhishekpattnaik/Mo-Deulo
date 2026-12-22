@@ -6,7 +6,7 @@
  */
 import type { ComponentType, ReactNode } from "react";
 import { isFeatureEnabled } from "@/config";
-import type { FeatureModule, QuickAction } from "@/core/feature";
+import type { FeatureModule, QuickAction, SegmentHost } from "@/core/feature";
 import { registerFeatureLocales } from "@/core/i18n";
 import type { LuckyColourSource } from "@/core/theme/ThemeProvider";
 import { alertsFeature } from "@/features/alerts";
@@ -59,7 +59,7 @@ export const syncFeatures = (context: { cityId: string }) =>
 export const settingsLinks = features.flatMap((f) => (f.settingsLink ? [f.settingsLink] : []));
 
 /** Extra tabs that features add inside a host screen, e.g. Rashifal and Kundli inside Panji. */
-export const segmentsFor = (host: "panji") => features.flatMap((f) => f.segments ?? []).filter((s) => s.host === host);
+export const segmentsFor = (host: SegmentHost) => features.flatMap((f) => f.segments ?? []).filter((s) => s.host === host);
 
 /** Layers drawn above every screen, e.g. the assistant's floating button. */
 export const overlays = features.flatMap((f) => (f.Overlay ? [f.Overlay] : []));

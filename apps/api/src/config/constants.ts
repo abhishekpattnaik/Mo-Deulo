@@ -69,6 +69,16 @@ export const JOBS = {
   sendAlert: "send-alert",
 } as const;
 
+/** The astrology guide: daily guidance and questions answered from calculated facts. */
+export const ASTROLOGY = {
+  /** Clock times in the facts and the guidance are for this zone (the launch region). */
+  timeZone: "Asia/Kolkata",
+  utcOffsetMinutes: 330,
+  maxQuestionLength: 400,
+  /** Upper bound asked of the model, in words, so answers stay readable on a phone. */
+  answerWords: 140,
+} as const;
+
 export const ASSISTANT = {
   /** Most seva or booking rows quoted in one answer. */
   maxRows: 5,

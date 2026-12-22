@@ -7,6 +7,9 @@ import type { FeatureKey } from "@/config";
 export type IconName = ComponentProps<typeof Ionicons>["name"];
 type ComponentProps<T> = T extends ComponentType<infer P> ? P : never;
 
+/** Screens that show other features' pages behind a switch at the top. */
+export type SegmentHost = "panji" | "astrology";
+
 /** A coloured shortcut tile on the Today screen. */
 export interface QuickAction {
   labelKey: string;
@@ -34,7 +37,7 @@ export interface FeatureModule {
   /** A row in Settings that opens one of this feature's screens. */
   settingsLink?: { labelKey: string; icon: IconName; route: string };
   /** Extra tabs shown inside another screen, e.g. Rashifal inside Panji. */
-  segments?: { host: "panji"; key: string; labelKey: string; Component: ComponentType }[];
+  segments?: { host: SegmentHost; key: string; labelKey: string; Component: ComponentType }[];
   /** A layer drawn above every screen, e.g. the assistant's floating button. */
   Overlay?: ComponentType;
   /** Refreshes this feature's data from the server. Called by the shell on start, on city change and on return to the app. */

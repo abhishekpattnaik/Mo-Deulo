@@ -10,7 +10,7 @@ import { isRashiKey, RASHI_KEYS, useLocalized } from "@/core/catalog";
 import { birthDetails, type BirthRequest } from "@/core/contracts";
 import { apiPost, useStore } from "@/core/data";
 import { usePrefs } from "@/core/prefs/PrefsProvider";
-import { AppText, Button, Card, MockBadge, SummaryRow } from "@/core/ui";
+import { AppText, Button, Card, MockBadge, SummaryRow, useBottomSpace } from "@/core/ui";
 
 const S = tokens.spacing;
 const SIZE = 300;
@@ -68,6 +68,7 @@ export function KundliScreen() {
   const { t } = useTranslation();
   const loc = useLocalized();
   const router = useRouter();
+  const bottomSpace = useBottomSpace();
   const { rashi, setRashi } = usePrefs();
   const { complete, request } = useStore(birthDetails);
   const [state, setState] = useState<{ for: BirthRequest; chart?: Chart; failed?: boolean } | null>(null);
@@ -87,7 +88,7 @@ export function KundliScreen() {
 
   if (!complete) {
     return (
-      <ScrollView contentContainerStyle={{ padding: S.md, gap: S.md, paddingBottom: S.xl }}>
+      <ScrollView contentContainerStyle={{ padding: S.md, gap: S.md, paddingBottom: bottomSpace }}>
         <Card variant="warm" style={{ gap: S.md }}>
           <AppText>{t("rashifal.kundliNeedsBirth")}</AppText>
           <Button label={t("rashifal.addBirth")} onPress={() => router.navigate(ROUTES.profile)} />
@@ -106,7 +107,7 @@ export function KundliScreen() {
     : SAMPLE_LABELS;
 
   return (
-    <ScrollView contentContainerStyle={{ padding: S.md, gap: S.md, paddingBottom: S.xl }}>
+    <ScrollView contentContainerStyle={{ padding: S.md, gap: S.md, paddingBottom: bottomSpace }}>
       <Card style={{ alignItems: "center", gap: S.sm }}>
         <Diamond labels={labels} />
       </Card>

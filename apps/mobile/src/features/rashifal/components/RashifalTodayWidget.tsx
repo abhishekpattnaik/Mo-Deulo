@@ -24,7 +24,7 @@ export const RashifalTodayWidget = React.memo(function RashifalTodayWidget() {
 
   return (
     <PressableScale
-      onPress={() => router.navigate({ pathname: ROUTES.panji, params: { segment: "rashifal" } })}
+      onPress={() => router.navigate({ pathname: ROUTES.astrology, params: { segment: "rashifal" } })}
       accessibilityRole="button"
     >
       <Card style={{ gap: S.sm }}>

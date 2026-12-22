@@ -100,6 +100,23 @@ export function panjiForDay(day: string, lat: number, lng: number, utcOffsetMinu
   };
 }
 
+/** What the day's guidance is worked out from: the Sun's rising and setting, and the Moon at sunrise. */
+export function skyForDay(day: string, lat: number, lng: number, utcOffsetMinutes: number) {
+  const localMidnight = new Date(Date.parse(`${day}T00:00:00Z`) - utcOffsetMinutes * 60_000);
+  const observer = new Astronomy.Observer(lat, lng, 0);
+  const rise = Astronomy.SearchRiseSet(Astronomy.Body.Sun, observer, +1, localMidnight, 1)?.date ?? localMidnight;
+  const set = Astronomy.SearchRiseSet(Astronomy.Body.Sun, observer, -1, rise, 1)?.date ?? rise;
+  const nextRise = Astronomy.SearchRiseSet(Astronomy.Body.Sun, observer, +1, set, 1)?.date ?? set;
+  const moon = sidereal(moonTropical(rise), rise);
+  return {
+    rise, set, nextRise,
+    /** 0 = Sunday, for the local calendar day. */
+    weekday: new Date(`${day}T00:00:00Z`).getUTCDay(),
+    moonSign: Math.floor(moon / SIGN_SPAN),
+    moonNakshatra: Math.floor(moon / NAKSHATRA_SPAN),
+  };
+}
+
 const GRAHAS = [
   ["sun", Astronomy.Body.Sun], ["moon", Astronomy.Body.Moon], ["mars", Astronomy.Body.Mars], ["mercury", Astronomy.Body.Mercury],
   ["jupiter", Astronomy.Body.Jupiter], ["venus", Astronomy.Body.Venus], ["saturn", Astronomy.Body.Saturn],
@@ -110,6 +127,8 @@ export interface Chart {
   /** The Moon's sign: the rashi used for Rashifal. */
   rashi: (typeof RASHI_KEYS)[number];
   nakshatra: (typeof NAKSHATRAS)[number];
+  /** Position of the nakshatra in the cycle of 27 (0 = Ashwini), for Tara bala. */
+  nakshatra_index: number;
   lagna: (typeof RASHI_KEYS)[number];
   /** Each graha's sign, its whole-sign house counted from the lagna (1 to 12), and its degree within the sign. */
   planets: { key: string; sign: (typeof RASHI_KEYS)[number]; house: number; degree: number }[];
@@ -140,6 +159,7 @@ export function chartFor(moment: Date, lat: number, lng: number): Chart {
     ayanamsa: Math.round(ayanamsa(moment) * 10_000) / 10_000,
     rashi: RASHI_KEYS[Math.floor(moonSid / SIGN_SPAN)]!,
     nakshatra: NAKSHATRAS[Math.floor(moonSid / NAKSHATRA_SPAN)]!,
+    nakshatra_index: Math.floor(moonSid / NAKSHATRA_SPAN),
     lagna: RASHI_KEYS[lagnaSign]!,
     planets,
   };

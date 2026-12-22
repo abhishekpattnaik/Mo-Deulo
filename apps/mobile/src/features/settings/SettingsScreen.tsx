@@ -10,7 +10,7 @@ import { useDateFormat } from "@/core/format";
 import { usePrefs } from "@/core/prefs/PrefsProvider";
 import { useTheme } from "@/core/theme/ThemeProvider";
 import type { FeatureModule } from "@/core/feature";
-import { AppText, Card, Chip, IconTile, LanguageSwitcher, MockBadge, PressableScale, Screen, SectionTitle, StatusPill, type StatusTone } from "@/core/ui";
+import { AppText, Card, Chip, IconTile, LanguageSwitcher, MockBadge, PressableScale, Screen, ScreenHeader, SectionTitle, StatusPill, type StatusTone } from "@/core/ui";
 
 const S = tokens.spacing;
 const row = { flexDirection: "row", flexWrap: "wrap", gap: S.sm } as const;
@@ -36,8 +36,7 @@ export function SettingsScreen({ links = [] }: { links?: SettingsLink[] }) {
   const { cityId, setCity, luckyEnabled, setLuckyEnabled, previewWeekday, setPreviewWeekday } = usePrefs();
 
   return (
-    <Screen>
-      <AppText variant="title_lg">{t("tabs.settings")}</AppText>
+    <Screen header={<ScreenHeader title={t("tabs.settings")} />}>
 
       {links.map((link) => (
         <PressableScale key={link.route} onPress={() => router.navigate(link.route as Href)} accessibilityRole="button">

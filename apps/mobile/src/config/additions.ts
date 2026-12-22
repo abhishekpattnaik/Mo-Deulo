@@ -46,8 +46,8 @@ export const GUIDANCE = {
 
 export const ASSISTANT = {
   maxQuestionLength: 500,
-  /** Screens where the floating button is hidden so it never covers payment or the 3D view. */
-  hiddenOnRoutes: ["/book/checkout", "/book/confirmation", "/temple"] as const,
+  /** Screens where the floating button is hidden so it never covers payment, the 3D view, or the Astrology tab, which has its own guide. */
+  hiddenOnRoutes: ["/book/checkout", "/book/confirmation", "/temple", "/astrology"] as const,
   buttonSize: 56,
   /** How far above the bottom edge the button sits, clear of the tab bar. */
   buttonBottomOffset: 96,
@@ -79,4 +79,13 @@ export const ALERTS = {
   quietEndHour: 6,
   /** Alerts are off until the devotee turns them on. */
   defaultEnabled: false,
+} as const;
+
+/** The Astrology tab: the day's guidance and the guide's chat. */
+export const ASTRO = {
+  maxQuestionLength: 400,
+  /** How many of the day's favourable slots the "Best times" card lists. */
+  bestSlotsShown: 8,
+  /** The chat keeps this many messages for the session; older ones drop off. Nothing is saved. */
+  chatHistory: 30,
 } as const;

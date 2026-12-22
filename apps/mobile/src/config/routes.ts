@@ -4,6 +4,7 @@ import type { FeatureKey } from "./features";
 export const ROUTES = {
   today: "/",
   panji: "/panji",
+  astrology: "/astrology",
   darshan: "/darshan",
   bookings: "/bookings",
   settings: "/settings",
@@ -19,13 +20,21 @@ export const ROUTES = {
   alerts: "/alerts",
 } as const;
 
-/** Bottom tabs, in order. `feature` ties a tab to its switch in FEATURE_FLAGS. */
+/**
+ * Bottom tabs, in order (five at most: an iPhone folds any more into "More").
+ * `feature` ties a tab to its switch in FEATURE_FLAGS. `sf` names are Apple's
+ * SF Symbols for the native iOS tab bar; `icon` names are the Ionicons used elsewhere.
+ */
 export const TABS = [
-  { name: "index", labelKey: "tabs.today", icon: "sunny-outline", iconActive: "sunny", feature: null },
-  { name: "panji", labelKey: "tabs.panji", icon: "calendar-outline", iconActive: "calendar", feature: "panji" },
-  { name: "darshan", labelKey: "tabs.darshan", icon: "videocam-outline", iconActive: "videocam", feature: "darshan" },
-  { name: "bookings", labelKey: "tabs.bookings", icon: "receipt-outline", iconActive: "receipt", feature: "booking" },
-  { name: "settings", labelKey: "tabs.settings", icon: "settings-outline", iconActive: "settings", feature: "settings" },
-] as const satisfies readonly { name: string; labelKey: string; icon: string; iconActive: string; feature: FeatureKey | null }[];
+  { name: "index", labelKey: "tabs.today", icon: "sunny-outline", iconActive: "sunny", sf: "sun.max", sfActive: "sun.max.fill", feature: null },
+  { name: "panji", labelKey: "tabs.panji", icon: "calendar-outline", iconActive: "calendar", sf: "calendar", sfActive: "calendar", feature: "panji" },
+  { name: "astrology", labelKey: "tabs.astrology", icon: "moon-outline", iconActive: "moon", sf: "moon.stars", sfActive: "moon.stars.fill", feature: "rashifal" },
+  { name: "darshan", labelKey: "tabs.darshan", icon: "videocam-outline", iconActive: "videocam", sf: "video", sfActive: "video.fill", feature: "darshan" },
+  { name: "bookings", labelKey: "tabs.bookings", icon: "receipt-outline", iconActive: "receipt", sf: "doc.text", sfActive: "doc.text.fill", feature: "booking" },
+] as const satisfies readonly { name: string; labelKey: string; icon: string; iconActive: string; sf: string; sfActive: string; feature: FeatureKey | null }[];
 
-export const TAB_BAR = { labelFontSize: 11 } as const;
+export const TAB_BAR = {
+  labelFontSize: 11,
+  /** iOS: the bar shrinks out of the way while a page is scrolled down. */
+  minimizeBehavior: "onScrollDown",
+} as const;

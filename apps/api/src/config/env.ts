@@ -33,6 +33,8 @@ const schema = z.object({
   LLM_TIMEOUT_MS: z.coerce.number().int().positive(),
   LLM_MAX_OUTPUT_TOKENS: z.coerce.number().int().positive(),
   LLM_TEMPERATURE: z.coerce.number().min(0).max(2),
+  /** Languages the configured model writes well enough to answer in. Others are answered in English. */
+  LLM_ANSWER_LOCALES: z.string().default("en").transform((v) => v.split(",").map((x) => x.trim()).filter(Boolean)),
 
   STT_PROVIDER: z.enum(["none", "sarvam"]),
   TTS_PROVIDER: z.enum(["none", "sarvam"]),

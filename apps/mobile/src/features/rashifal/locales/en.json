@@ -52,5 +52,73 @@
     "rahu": "Ra",
     "ketu": "Ke"
   },
-  "legend": "Su Sun · Mo Moon · Ma Mars · Me Mercury · Ju Jupiter · Ve Venus · Sa Saturn · Ra Rahu · Ke Ketu. Small numbers are the signs."
+  "legend": "Su Sun · Mo Moon · Ma Mars · Me Mercury · Ju Jupiter · Ve Venus · Sa Saturn · Ra Rahu · Ke Ketu. Small numbers are the signs.",
+  "today": "Today",
+  "askTab": "Ask",
+  "guide": {
+    "heading": "Today's guidance",
+    "sky": "Moon in {{rashi}} · {{nakshatra}} · Day of {{graha}}",
+    "needsServer": "Today's guidance and the guide's answers are calculated on the server. They appear when the app is connected to it.",
+    "loading": "Working out today's guidance…",
+    "failed": "Today's guidance could not be loaded.",
+    "retry": "Try again",
+    "now": "Right now",
+    "nowGood": "A favourable time, until {{until}}.",
+    "nowAvoid": "Better not to begin anything new until {{until}}.",
+    "quality": {
+      "good": "Favourable",
+      "mixed": "Mixed",
+      "avoid": "Avoid"
+    },
+    "forYou": "For you today",
+    "chandraBala": "Chandra bala",
+    "moonHouse": "The Moon is in house {{n}} from your rashi",
+    "taraBala": "Tara bala",
+    "noRashi": "Choose your rashi in Rashifal, or add your birth details in Profile, to see how today suits you.",
+    "addBirthForTara": "Add your birth details in Profile to see Tara bala as well.",
+    "tara": {
+      "janma": "Janma tara",
+      "sampat": "Sampat tara (wealth)",
+      "vipat": "Vipat tara (obstacles)",
+      "kshema": "Kshema tara (well-being)",
+      "pratyak": "Pratyak tara (opposition)",
+      "sadhana": "Sadhana tara (achievement)",
+      "naidhana": "Naidhana tara (danger)",
+      "mitra": "Mitra tara (friend)",
+      "parama_mitra": "Parama Mitra tara (best friend)"
+    },
+    "bestTimes": "Best times for decisions",
+    "bestTimesHint": "Favourable Choghadiya from now on, with Rahu Kaal and Yamaganda left out.",
+    "noneLeft": "No favourable slots remain today.",
+    "dayAtAGlance": "The day at a glance",
+    "day": "Sunrise to sunset",
+    "night": "Sunset to sunrise",
+    "timelineHint": "Green is favourable, faded red is best avoided. The dot is now.",
+    "windows": "Special times",
+    "shanti": "Grah shanti today: {{graha}}",
+    "worship": "Worship {{deity}}.",
+    "shantiNote": "Traditional guidance for the day's graha. This wording is a draft awaiting a pandit's review.",
+    "calculatedNote": "Calculated for your city from sunrise and sunset. A printed Panji may differ slightly."
+  },
+  "ask": {
+    "heading": "Ask the guide",
+    "intro": "Ask about today: good times, what to avoid, or what to do for peace of the grahas.",
+    "introChart": "Ask about today or about your Kundli. Your birth details are used for the answer.",
+    "suggestions": [
+      "How is today for me?",
+      "When is the best time today for an important decision?",
+      "What should I do for grah shanti today?",
+      "Is this evening good for travel?"
+    ],
+    "chartSuggestion": "What does my Kundli say about my nature?",
+    "placeholder": "Type your question",
+    "send": "Send",
+    "thinking": "The guide is writing",
+    "inEnglish": "The guide answers in English for now.",
+    "outOfScope": "I can help only with astrology: the day's guidance, good and bad times, remedies and your Kundli.",
+    "unsure": "I could not answer that reliably. Please try asking in a different way.",
+    "unavailable": "The guide is not available right now. Please try again later.",
+    "disclaimer": "Answers are written by an AI model from today's calculated Panji. They are guidance, not a pandit's advice. Nothing you ask is saved.",
+    "disclaimerChart": "Answers are written by an AI model from today's calculated Panji and your Kundli. Your birth details are sent for each answer and are not saved. This is guidance, not a pandit's advice."
+  }
 }
