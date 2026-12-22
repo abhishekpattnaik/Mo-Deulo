@@ -1,0 +1,9 @@
+{
+  "greeting": "Namaskar",
+  "luckyTitle": "Lucky Colour of the Day",
+  "luckySourcePanji": "From today's Panji for your city",
+  "luckySourceWeekday": "Day-of-week palette — select your city to use Panji",
+  "selectCity": "Select your city",
+  "explore": "Explore",
+  "luckySourcePreview": "Weekday preview from Settings"
+}

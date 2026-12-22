@@ -1,0 +1,34 @@
+import type { Ionicons } from "@expo/vector-icons";
+import type { ComponentType, ReactNode } from "react";
+import type { Locale } from "@modeula/shared-types";
+import type { GradientName } from "@modeula/ui-tokens";
+import type { FeatureKey } from "@/config";
+
+export type IconName = ComponentProps<typeof Ionicons>["name"];
+type ComponentProps<T> = T extends ComponentType<infer P> ? P : never;
+
+/** A coloured shortcut tile on the Today screen. */
+export interface QuickAction {
+  labelKey: string;
+  icon: IconName;
+  gradient: GradientName;
+  /** One of ROUTES in config. */
+  route: string;
+}
+
+/**
+ * What a feature exposes to the app shell. Features never import each other;
+ * the registry collects these modules and the shell composes them.
+ */
+export interface FeatureModule {
+  /** Also the top-level key of this feature's translations, e.g. t("panji.title"). */
+  key: FeatureKey | "today";
+  locales: Record<Locale, Record<string, unknown>>;
+  /** State the feature needs above navigation. */
+  Provider?: ComponentType<{ children: ReactNode }>;
+  quickAction?: QuickAction;
+  /** A card this feature contributes to the Today screen. */
+  TodayWidget?: ComponentType;
+  /** Lower numbers appear first on Today. */
+  todayOrder?: number;
+}

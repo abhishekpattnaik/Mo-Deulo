@@ -1,0 +1,21 @@
+{
+  "state": {
+    "upcoming": "Upcoming",
+    "awaiting_broadcast": "Awaiting broadcast",
+    "live": "LIVE",
+    "replay": "Replay",
+    "unavailable": "Unavailable"
+  },
+  "title": "Darshan",
+  "tapToPlay": "Tap to play",
+  "startsAt": "Starts at {{time}}",
+  "awaitingMsg": "The scheduled time has passed. Waiting for the temple to go live.",
+  "unavailableMsg": "This video is no longer available.",
+  "remindMe": "Remind me",
+  "reminderSet": "Reminder set",
+  "playerMock": "Sample build: the YouTube player is connected in a later phase.",
+  "schedule": "Schedule",
+  "youtubeNote": "Videos play in the official YouTube player.",
+  "noDarshan": "No darshan is scheduled for this temple.",
+  "todayTitle": "Today's Darshan"
+}

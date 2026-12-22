@@ -1,0 +1,59 @@
+import type { Locale } from "@modeula/shared-types";
+
+export const APP = {
+  /** Official share-card and receipt footer. Identical in every language. */
+  footerLatin: "Booked via Mo Deula",
+  footerOdia: "ମୋ ଦେଉଳ",
+  accessibilityName: "Mo Deula",
+} as const;
+
+/** Every key written to device storage. Bump the version suffix to invalidate old data. */
+export const STORAGE_KEYS = {
+  prefs: "modeula.prefs.v1",
+  bookings: "modeula.bookings.v1",
+  temple: "modeula.temple.v1",
+} as const;
+
+/** Languages in the order they appear in the switcher, each named in its own script. */
+export const LOCALES: { code: Locale; native: string }[] = [
+  { code: "or", native: "ଓଡ଼ିଆ" },
+  { code: "hi", native: "हिन्दी" },
+  { code: "en", native: "English" },
+];
+
+export const DEFAULTS = {
+  /** Used when the device language is not one we support. */
+  locale: "en" as Locale,
+  /** City whose data is shown before the devotee picks one. */
+  cityId: "bhubaneswar",
+  luckyColourEnabled: true,
+} as const;
+
+export const FORMAT = {
+  /** Locale used for digits, grouping and clock times. */
+  numberLocale: "en-IN",
+  currencySymbol: "₹",
+  paisePerRupee: 100,
+} as const;
+
+/** Font family prefix per script. Weights are appended, e.g. NotoSansOriya_600SemiBold. */
+export const FONT_FAMILY: Record<Locale, string> = {
+  en: "PlusJakartaSans",
+  or: "NotoSansOriya",
+  hi: "NotoSansDevanagari",
+};
+export const FONT_WEIGHT_SUFFIX = {
+  "400": "400Regular",
+  "500": "500Medium",
+  "600": "600SemiBold",
+  "700": "700Bold",
+} as const;
+/** Indic scripts need taller lines for conjuncts and matras. */
+export const INDIC_LINE_HEIGHT_FACTOR = 1.2;
+
+export const STARTUP = {
+  /** Dismiss the intro if the video stalls or never starts. */
+  safetyTimeoutMs: 12_000,
+  fadeMs: 350,
+  muted: true,
+} as const;

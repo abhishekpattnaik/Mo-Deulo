@@ -1,0 +1,19 @@
+{
+  "tithi": "तिथि",
+  "paksha": "पक्ष",
+  "nakshatra": "नक्षत्र",
+  "yoga": "योग",
+  "title": "पंजी",
+  "luckyColour": "शुभ रंग",
+  "upcomingFestivals": "आगामी पर्व",
+  "noUpcoming": "अगले 30 दिनों में कोई पर्व नहीं",
+  "today": "आज",
+  "previousDay": "पिछला दिन",
+  "nextDay": "अगला दिन",
+  "swipeHint": "दिन बदलने के लिए स्वाइप करें",
+  "todayTitle": "आज की पंजी",
+  "sunrise": "सूर्योदय",
+  "sunset": "सूर्यास्त",
+  "festivals": "आज के पर्व",
+  "noFestival": "आज कोई प्रमुख पर्व नहीं है"
+}

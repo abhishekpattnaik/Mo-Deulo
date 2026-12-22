@@ -1,0 +1,93 @@
+{
+  "book": {
+    "title": "Book a seva",
+    "templeSevas": "Temple sevas",
+    "grahPravesh": "Grah Pravesh",
+    "chooseDate": "Choose a date",
+    "chooseSlot": "Choose a time",
+    "slotFull": "Full",
+    "slotsLeft": "{{n}} left",
+    "chooseMuhurat": "Choose a muhurat",
+    "yourPandit": "Your pandit",
+    "yearsExperience": "{{n}} years of experience",
+    "sampleProfile": "Sample profile",
+    "devoteeName": "Name for sankalp",
+    "devoteeNamePlaceholder": "Full name",
+    "gotra": "Gotra (optional)",
+    "address": "Home address",
+    "addressPlaceholder": "House, street, area, city",
+    "proceedToPay": "Proceed to pay via UPI",
+    "errName": "Please enter the name for the sankalp.",
+    "errSlot": "Please choose a time.",
+    "errMuhurat": "Please choose a muhurat.",
+    "errAddress": "Please enter your home address.",
+    "errSlotFull": "This time just filled up. No money was debited. Please choose another time.",
+    "notFound": "This seva is not available.",
+    "hint": "Offer a seva at your temple"
+  },
+  "checkout": {
+    "title": "Payment",
+    "summary": "Booking summary",
+    "seva": "Seva",
+    "temple": "Temple",
+    "dateTime": "Date and time",
+    "devotee": "Name for sankalp",
+    "total": "Total to pay",
+    "holdTimer": "Your slot is held for {{time}}",
+    "holdExpired": "The hold on your slot has expired. No money was debited. Please choose a time again.",
+    "payUpi": "Pay {{amount}} via UPI",
+    "processing": "Waiting for payment confirmation…",
+    "mockOutcome": "Sample build: choose the payment result",
+    "outcomeSuccess": "Success",
+    "outcomeFailure": "Failure",
+    "payFailed": "Payment failed. No money was debited. You can try again.",
+    "chooseAgain": "Choose a time again",
+    "mockNote": "Sample build: no real payment is made.",
+    "nothingToPay": "There is no booking in progress.",
+    "gotra": "Gotra"
+  },
+  "receipt": {
+    "title": "Booking confirmed",
+    "bookingId": "Booking ID",
+    "payment": "Payment",
+    "ritualStatus": "Ritual status",
+    "amountPaid": "Amount paid",
+    "address": "Address",
+    "pandit": "Pandit",
+    "viewBookings": "View my bookings",
+    "done": "Done"
+  },
+  "status": {
+    "payment": {
+      "pending": "Pending",
+      "paid": "Paid",
+      "refund_pending": "Refund in progress",
+      "refunded": "Refunded",
+      "failed": "Failed"
+    },
+    "fulfilment": {
+      "awaiting_trust": "Awaiting temple confirmation",
+      "accepted": "Accepted by temple",
+      "assigned_to_pandit": "Assigned to pandit",
+      "completed": "Completed",
+      "missed": "Missed"
+    }
+  },
+  "list": {
+    "title": "My Bookings",
+    "upcoming": "Upcoming",
+    "past": "Past",
+    "emptyUpcoming": "You have no upcoming bookings.",
+    "emptyPast": "You have no past bookings.",
+    "details": "Booking details",
+    "ritualProgress": "Ritual progress",
+    "missedNote": "The ritual could not be performed at the scheduled time. You can accept a new time or ask for a refund.",
+    "acceptReschedule": "Accept a new time",
+    "requestRefund": "Request a refund",
+    "refundPendingNote": "Your refund is being processed.",
+    "refundedNote": "Your refund has been completed.",
+    "failedNote": "This payment failed. No money was debited.",
+    "sampleAction": "Sample build: these buttons only change the status on this device.",
+    "notFound": "This booking could not be found."
+  }
+}
