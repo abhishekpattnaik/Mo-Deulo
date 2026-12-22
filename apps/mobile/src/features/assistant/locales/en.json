@@ -7,7 +7,6 @@
   "close": "Close",
   "open": "Open the assistant",
   "thinking": "Thinking…",
-  "voiceSoon": "Voice is coming in a later phase. Please type your question for now.",
   "unavailable": "The assistant is not available right now. Please try again later.",
   "sampleNote": "Sample answers: the server is not connected.",
   "suggestions": [
@@ -27,5 +26,6 @@
     "seva": "Sevas and their prices are listed under Book a seva.",
     "bookings": "Your bookings are under My Bookings.",
     "other": "I don't have that information. You can ask about Panji, darshan, sevas or your bookings."
-  }
+  },
+  "voiceKeyboard": "Tap the microphone on your keyboard and speak your question."
 }

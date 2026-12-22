@@ -7,12 +7,12 @@
 | Phase | Goal | Status |
 | :--- | :--- | :--- |
 | 1 | Complete clickable app on sample data | Built and tried on a phone |
-| 1B | **[NEW]** Product additions on sample data (interface only) | Built; taps in the newer screens not yet checked on a phone |
-| 2 | Local backend: Supabase, Redis, Fastify API | Built, running in Docker; phone sign-in and profile storage pending |
+| 1B | **[NEW]** Product additions on sample data (interface only) | Built, and now backed by the server (profile with consent, routine, bookmarks, alerts) |
+| 2 | Local backend: Supabase, Redis, Fastify API | Built, running in Docker, with an automated test suite; phone-number sign-in pending |
 | 3 | Real payments, slot locking, settlement | Slot locking and settlement built on a mock gateway; the real gateway is a placeholder |
-| 4 | Live YouTube darshan and notifications | Alert scheduling built; live video and real push pending |
+| 4 | Live YouTube darshan and notifications | Working locally: official player, alerts as local notifications. Live status from YouTube and real push need keys |
 | 5 | Cloud pilot with two temples in Odisha | Not started |
-| 6 | Post-pilot expansion | Text assistant and astrology engine built; the rest not started |
+| 6 | Post-pilot expansion | Text assistant, astrology engine with Dasha and transits, and the guide built; voice, photo-to-3D and WhatsApp not started |
 
 ## Rules every phase follows
 
@@ -226,6 +226,16 @@ Differences from the plan above, and why:
 - **One alert per scheduled ritual per day.** The key is the schedule row and the date, not the ritual type, so a temple's morning and evening aarti each get an alert.
 - **Alerts are off until the devotee turns them on.**
 
+**[BUILT] Local-first completion** (everything below runs on Expo Go against the Docker stack with no outside key)
+- **Darshan player.** The official YouTube IFrame Player in a web view, tap-to-play with native controls, inside `freezeTheme`. Errors 100, 101, 150 and 153 and a missing video fall back to a link. The sample live darshan carries a demonstration video. `GET` darshans is unchanged; the worker keeps each channel's live page as the fallback link.
+- **Temple deep link.** Darshan takes a `temple` parameter, used by the feed's Watch darshan button and by a tapped alert.
+- **Alerts on the phone.** Each planned alert is set as a local notification with the server's wording. The worker still logs each alert through the push adapter.
+- **Fulfilment proof photo.** `POST /v1/staff/bookings/:id/proof` stores a photo in a private bucket; the devotee's booking carries a signed link.
+- **The devotee's own data.** `/v1/me/profile` (consent required), `/v1/me/routine`, `/v1/me/bookmarks`, mirrored from the phone.
+- **Sessions.** Keychain or keystore on the phone; tab-only, server-ended and idle-limited in the portal.
+- **Voice fallback.** Speech adapters and a real `/v1/assistant/voice` that reports "not switched on"; the app's mic opens keyboard dictation.
+- **Tests.** `pnpm test`, described in `docs/01` section 13.7. No CI pipeline, by decision.
+
 **[BUILT] Feed** (`apps/api/src/modules/feed`, migration `006_feed.sql`, portal `/trust/feed`)
 - Four kinds of post: announcement, festival reminder (with its day), shloka of the day (verse, meaning and source) and darshan highlight (optionally pointing at one of the temple's darshans, whose live state the card shows).
 - `GET /v1/feed?city_id=` returns the live posts for a devotee: those from the platform and from the temples of that city, newest first, with only the latest shloka. A post can be scheduled and can be given an end time.
@@ -269,8 +279,8 @@ Still to do: Firebase delivery and the phone's push token; opening Darshan for t
   - `POST /v1/astrology/day` returns the day's guidance for a city: Brahma Muhurta, Abhijit, Rahu Kaal, Yamaganda and Gulika; the sixteen Choghadiya of day and night; the favourable slots by purpose with Rahu Kaal and Yamaganda removed; the day's grah shanti observance; and, when a rashi or nakshatra is sent, Chandra bala and Tara bala. Names and observances are held on the server in three languages (`guidance.ts`, draft content).
   - `POST /v1/astrology/ask` answers a question with the language model from a sheet of those calculated facts plus the Kundli when birth details are sent. A first step decides whether the question is in scope and translates it to English. The answer is shown only if every clock time and rashi it names is in the facts, it quotes no price, and it is in the expected script. `LLM_ANSWER_LOCALES` lists the languages the configured model may answer in; others are answered in English. Stateless: nothing is stored or logged.
   - The app gained an **Astrology tab** hosting these with Rashifal and Kundli, moved out of Panji. The tab bar is now the platform's native one (glass on iOS), with five tabs; Settings moved to a gear on the Today header.
-  - **Not done:** a pandit's review of the definitions and observances; answers in Hindi and Odia (needs a stronger model); Dasha and transits; conversation memory (each question stands alone).
-- **Dasha and Transits (remaining):** to be added on the same engine. Earlier note: backend ephemeris calculation using the sidereal zodiac with the **Lahiri ayanamsa**. Calculation runs on the server only. The ephemeris library's licence must be checked before it is chosen.
+  - **Not done:** a pandit's review of the definitions and observances; answers in Hindi and Odia (needs a stronger model); conversation memory (each question stands alone).
+- **[BUILT] Dasha and transits.** The chart returns the Vimshottari Dasha (mahadashas, balance at birth, the running mahadasha and antardasha). `POST /v1/astrology/transits` returns where the grahas are now, retrograde flags, houses from the rashi and lagna, and the stage of Sade Sati. Both show on the Kundli page. Not reviewed by an astrologer.
 - **Voice for the assistant:** add `POST /v1/assistant/voice` around the Phase 2 chat core. Speech-to-text and text-to-speech sit behind their own adapters (`SpeechToTextProvider`, `TextToSpeechProvider`), separate from the reasoning model, so a local Llama can keep doing the reasoning while voice is handled elsewhere. **Sarvam AI** (`saaras:v4` speech-to-text, `Bulbul` text-to-speech) is the planned first voice provider; the names must be checked against Sarvam's current API when this is built, and an alternative can be swapped in by configuration.
 - **Production model choice [REV 3]:** decide between a self-hosted Llama and a cloud API for reasoning. Because of the provider interface this is a change to `.env`, not to business logic. The strict grounding rule applies to whichever is chosen.
 - **Other AI tasks [REV 3]:** content summarisation and transcript clean-up run as background jobs through the same provider, and produce drafts that a person reviews before anything is published.
@@ -335,7 +345,7 @@ Work that must be finished before the stage named, whatever else is ready.
 | Gate | Must be done before | What it covers |
 | :--- | :--- | :--- |
 | **Hands-on device test** (done for the Phase 1 screens) | Starting Phase 1B | Exercise every existing screen by hand on a phone: swipes, the booking flow end to end, language switching mid-checkout, and the 3D mandir (rotate, zoom, place an item, add a shelf, add a photo). |
-| **Privacy and consent** | Phase 2 stores birth details, location or family details on Supabase | Explicit consent wording, retention, export and deletion, and a legal review. |
+| **Privacy and consent** | A public or cloud launch stores birth details, location or family details | Built for local use: the profile and family vault are stored only when the devotee turns on a switch, the time of consent is recorded, and turning it off erases them. **Still required before launch:** a legal review of the consent wording, a retention period, and data export. No location is stored. |
 | **Embed permission** | Phase 4 shows a third-party channel | Confirm with each owner that *Jay Jagannath TV*, *Maa Cuttack Chandi* and *OTV* allow embedding, and enter their real channel IDs through the approval queue. |
 | **Content rights and sourcing** | Public launch (Phase 5) | Per-work rights check for every Library text, translation and recording; a named source and reviewer for Rashifal content in three languages. |
 | **Native-speaker review** | Public launch (Phase 5) | All Odia and Hindi text, including the new features. |

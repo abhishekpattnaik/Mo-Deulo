@@ -100,15 +100,15 @@ Nothing is deployed to the cloud yet. See the [Roadmap](#roadmap) for the state 
 | :--- | :--- |
 | Today | The day at a glance: temple, lucky colour, coloured shortcuts to every feature, the Panji summary, today's darshan and a Book a seva button. |
 | Panji | 30 days of tithi, paksha, nakshatra, yoga, sunrise and sunset. Swipe between days. Lists upcoming festivals. |
-| Darshan | A player area and schedule for each temple, covering all five broadcast states (upcoming, awaiting broadcast, live, replay, unavailable). |
+| Darshan | The official YouTube player and a schedule for each temple, covering all five broadcast states (upcoming, awaiting broadcast, live, replay, unavailable). When YouTube will not show a video embedded, the frame links to YouTube instead. Opens on a named temple from a feed post or an alert. |
 | Book Seva / Grah Pravesh | Pick a seva, a date and a time slot (or a muhurat and address for Grah Pravesh), then pay through a mock UPI checkout. |
-| My Bookings | Upcoming and past bookings, each with separate payment and ritual statuses, a ritual progress timeline and a receipt. |
+| My Bookings | Upcoming and past bookings, each with separate payment and ritual statuses, a ritual progress timeline and a receipt. A completed ritual shows its proof: the verified time, the priest and the photo the temple attached. |
 | My Mandir | A 3D home mandir you can rotate and zoom. Add or remove shelves, tap a place and keep an idol, diya, bell, kalash, flowers or one of your own photos in a frame there. |
 | Assistant | A floating chat button on every screen. Answers questions about Panji, darshan, seva prices and your bookings, built only from database rows, in three languages. |
 | Astrology tab | Its own tab with four pages. **Today:** the day's guidance calculated for the city: what is favourable right now, the best times by kind of decision, a day and night Choghadiya timeline, Rahu Kaal and the other special times, Chandra bala and Tara bala for the devotee, and the day's grah shanti observance. **Ask:** a chat with the guide, answered by the language model from those calculated facts and, when birth details exist, the Kundli. **Rashifal:** sample readings for 12 signs across daily to yearly periods. **Kundli:** the calculated birth chart. Today and Ask need the backend. |
 | Feed | The last section of Today, "From the temples": announcements, festival reminders, the shloka of the day and darshan highlights, written by temple trusts and platform admins in the portal. Devotees only read it. Posts from the platform reach everyone; a temple's posts reach devotees in its city. |
 | Tab bar | The phone's own tab bar: on an iPhone the floating glass bar with its sliding selection. Five tabs: Today, Panji, Astrology, Darshan, My Bookings. Settings opens from the gear on the Today header. |
-| Profile and family vault | Optional birth details and up to 6 family members, kept on the phone, for one-tap name and gotra on bookings. |
+| Profile and family vault | Optional birth details and up to 6 family members, for one-tap name and gotra on bookings. Kept on the phone; a switch, off by default, also saves them on the server, and turning it off erases the server's copy. |
 | Life needs and rituals | On Today: sevas suggested for five life needs and for coming observances. |
 | Sacred Library | A reader with text size and bookmarks, holding a few short sample passages. |
 | Morning Darshan | A one-tap daily card on Today with a quiet streak. |
@@ -139,8 +139,8 @@ Nothing is deployed to the cloud yet. See the [Roadmap](#roadmap) for the state 
 | Database, auth, storage | Supabase (PostgreSQL, Auth, Storage, row-level security) | Yes, in Docker for development |
 | Cache and queues | Redis 7, BullMQ | Yes, in Docker for development |
 | Payments | Mock provider (always succeeds); Razorpay placeholder | Mock only; real payments deferred |
-| Video | YouTube Data API v3 and the official IFrame Player | Phase 4 |
-| Notifications | Firebase Cloud Messaging | Phase 4 |
+| Video | The official YouTube IFrame Player (in use); YouTube Data API v3 for live status | Player in use. The live-status adapter is written but needs a key and has not been run |
+| Notifications | Local notifications on the phone (in use); Firebase Cloud Messaging for push | Local in use; push is a placeholder that needs a Firebase project |
 
 ## Getting started
 
@@ -154,8 +154,46 @@ pnpm dev:web      # Portal at http://localhost:3000
 
 pnpm typecheck    # Type-check every package
 pnpm lint         # Structure rules for the app, ESLint for the portal
+pnpm test         # Automated tests, run against the Docker stack (start it first)
 pnpm build:web    # Production build of the portal
 ```
+
+### Run it live on your iPhone (Expo Go + Docker)
+
+Everything runs on this machine: the backend in Docker and the app in Expo Go on a phone on the same Wi-Fi. No cloud account or paid key is needed.
+
+```bash
+# First time only
+pnpm install
+pnpm dev:env --lan      # creates .env and points the app at this machine's Wi-Fi address
+
+# Every time
+open -a Docker          # Docker Desktop must be running
+pnpm dev:stack          # database, Auth, Storage, Redis, API and worker
+pnpm dev:mobile         # then scan the QR code with the iPhone's Camera; it opens in Expo Go
+pnpm dev:web            # optional: the portal at http://localhost:3000
+ollama serve            # optional: only the assistant and the astrology guide need it
+```
+
+- **The one line that matters for a phone is `pnpm dev:env --lan`.** It writes this machine's network address into `.env` and `apps/mobile/.env.local` (as `EXPO_PUBLIC_API_URL` and two Supabase addresses). Run it again, then `pnpm dev:stack` and restart `pnpm dev:mobile`, whenever the Wi-Fi network or the machine's address changes.
+- The phone and the Mac must be on the same Wi-Fi, and Expo Go must be signed in to the same Expo account as the terminal, or signed out of both.
+- `pnpm dev:stack` starts seven lean containers. The database browser (Supabase Studio) is not started unless you ask for it with `pnpm dev:stack:studio`.
+- Check the backend with `curl http://localhost:4000/health`, and the whole system with `pnpm test`.
+
+What works locally, and what stands in for each outside service:
+
+| Service | Locally | When its key is supplied |
+| :--- | :--- | :--- |
+| Payments | Mock gateway: every payment succeeds; slot locking, holds, idempotent settlement and receipts are the real logic | `PAYMENT_PROVIDER=razorpay` (adapter is a placeholder) |
+| Live video | The official YouTube player with a demonstration video on the sample live darshan; a link to YouTube when a video cannot be embedded | `YOUTUBE_PROVIDER=youtube` with `YOUTUBE_API_KEY` and approved channel ids (adapter written, not yet run) |
+| Alerts | Planned on the server, logged by the worker, and shown on the phone as local notifications | `PUSH_PROVIDER=fcm` (adapter is a placeholder) |
+| Voice | The assistant's mic opens the keyboard's own dictation; `/v1/assistant/voice` answers "not switched on" | `STT_PROVIDER` / `TTS_PROVIDER` (Sarvam adapter is a placeholder) |
+| Files | Supabase Storage in Docker, for fulfilment proof photos | Hosted Supabase Storage; only the URLs change |
+| Language model | Ollama on this machine, answering in English | Any OpenAI-compatible model; add languages with `LLM_ANSWER_LOCALES` |
+
+### Automated tests
+
+`pnpm test` runs the suite inside the API container against the running stack, in a few seconds. It covers booking (the last place is sold once, paying twice changes nothing, the mock payment always succeeds), access (devotees isolated from each other, a trust limited to its own temple, the admin across both), alerts following ritual changes, feed scheduling and the one-shloka rule, fulfilment proof, the devotee's own data and consent, the astrology engine, and the guide's answer checks. Each test file removes what it created. `pnpm test bookings` runs one file.
 
 ### Backend (Docker, development)
 
@@ -592,8 +630,11 @@ The full plan is in [`docs/02-roadmap-and-phases.md`](docs/02-roadmap-and-phases
 - **No real payment.** Checkout is simulated, and you choose whether it succeeds or fails.
 - **No real video.** The darshan player is a shell. The YouTube player is connected in Phase 4.
 - **No sign-in or roles.** The portal lets anyone open either workspace.
-- **The app and the portal do not share data.** A booking made in the app does not appear on the trust worklist until Phase 2.
-- **Portal changes are not saved.** They reset when the page reloads. Bookings made in the app are saved on the device.
+- **Without the backend, the app and the portal do not share data** and portal changes reset when the page reloads. With it connected, a booking made in the app appears on the trust worklist and portal changes reach the app.
+- **Local notifications cover a day at a time.** The phone sets the next day's alerts each time the app opens or returns to the foreground. An alert planned after the app was last opened is not shown until it is opened again; real push removes this limit.
+- **The sample live darshan plays a demonstration video**, the one from YouTube's own embedded-player documentation, not a temple's stream. Temple channel ids are still placeholders.
+- **Storing a profile on the server is by the devotee's consent only**, recorded with its time. The consent wording has not had a legal review, which is still required before a public launch.
+- **Dasha and transits are calculated but not reviewed** by an astrologer, like the rest of the astrology engine.
 - **Prices, slot times, muhurats, pandit profiles and artwork are placeholders.**
 - **3D items in My Mandir are placeholder shapes.** Proper idol and decoration models need a 3D artist or licensed assets.
 - **Save / Share card** and **Make a 3D idol from a photo** in My Mandir are mock buttons. Photo-to-3D needs the backend and a cloud service.

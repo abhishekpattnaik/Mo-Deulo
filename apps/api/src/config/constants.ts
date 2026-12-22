@@ -132,6 +132,8 @@ export const ASSISTANT = {
   /** Most seva or booking rows quoted in one answer. */
   maxRows: 5,
   maxQuestionLength: 500,
+  /** Largest voice request, in bytes: a short recording as base64. */
+  voiceBodyLimit: 6 * 1024 * 1024,
 } as const;
 
 export const LOCALES = ["or", "hi", "en"] as const;

@@ -14,8 +14,12 @@ const AUTH = env.SUPABASE_AUTH_URL;
 const ANON_KEY = process.env.SUPABASE_ANON_KEY ?? "";
 const adminHeaders = { "content-type": "application/json", apikey: env.SUPABASE_SERVICE_ROLE_KEY, authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}` };
 
-/** Marks everything the tests create, so a failed run can be cleaned up by hand. */
-export const TEST = "TEST-SUITE";
+/**
+ * Marks everything a test file creates. Each file (its own process) gets its
+ * own marker, so files running side by side only ever clean up their own
+ * data. The shared "TEST-SUITE" prefix lets a failed run be cleaned up by hand.
+ */
+export const TEST = `TEST-SUITE-${randomUUID().slice(0, 8)}`;
 
 export interface Reply<T = any> { status: number; body: T }
 

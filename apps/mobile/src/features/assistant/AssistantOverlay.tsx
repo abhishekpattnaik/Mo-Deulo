@@ -12,7 +12,6 @@ import { shadow } from "@/core/theme/shadow";
 import { useTheme } from "@/core/theme/ThemeProvider";
 import { textStyle } from "@/core/theme/typography";
 import { AppText, Chip, Gradient, IconButton, PressableScale } from "@/core/ui";
-import { Waveform } from "./components/Waveform";
 import { ask, type ChipKey } from "./data/ask";
 
 const S = tokens.spacing;
@@ -50,12 +49,10 @@ export function AssistantOverlay() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
-  const [listening, setListening] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const nextId = useRef(1);
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
-  const voiceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(() => () => { if (voiceTimer.current) clearTimeout(voiceTimer.current); }, []);
+  const field = useRef<React.ComponentRef<typeof TextInput>>(null);
 
   // The sheet slides up: transform only, on the UI thread.
   const sheetHeight = height * ASSISTANT.sheetHeightFraction;
@@ -75,12 +72,15 @@ export function AssistantOverlay() {
     setBusy(false);
   }, [busy, locale, cityId, t]);
 
-  /** Sample voice: plays the listening animation, then explains that voice comes later. */
+  /**
+   * Speaking a question. No speech service is connected yet, so this opens the
+   * keyboard and points to its own microphone, which dictates into the field
+   * in the devotee's language. The server's voice endpoint takes over here
+   * once a speech service is switched on.
+   */
   const startVoice = () => {
-    if (listening) return;
-    setNotice(null);
-    setListening(true);
-    voiceTimer.current = setTimeout(() => { setListening(false); setNotice(t("assistant.voiceSoon")); }, ASSISTANT.voiceDemoMs);
+    field.current?.focus();
+    setNotice(t("assistant.voiceKeyboard"));
   };
 
   const go = (chip: ChipKey) => { setOpen(false); router.navigate(CHIP_ROUTES[chip] as Href); };
@@ -159,13 +159,13 @@ export function AssistantOverlay() {
                 );
               })}
               {busy && <AppText variant="caption" tone="muted">{t("assistant.thinking")}</AppText>}
-              {listening && <Waveform />}
               {!!notice && <AppText variant="caption" tone="secondary">{notice}</AppText>}
             </ScrollView>
 
             <View style={{ flexDirection: "row", alignItems: "center", gap: S.sm, paddingHorizontal: S.md, paddingTop: S.sm }}>
-              <IconButton icon={listening ? "mic" : "mic-outline"} label={t("assistant.speak")} onPress={startVoice} active={listening} />
+              <IconButton icon="mic-outline" label={t("assistant.speak")} onPress={startVoice} />
               <TextInput
+                ref={field}
                 value={input}
                 onChangeText={setInput}
                 placeholder={t("assistant.placeholder")}

@@ -53,9 +53,6 @@ export const ASSISTANT = {
   buttonBottomOffset: 96,
   sheetHeightFraction: 0.72,
   sheetOpenMs: 260,
-  /** How long the sample voice animation plays before the "coming later" note. */
-  voiceDemoMs: 1800,
-  waveformBars: 5,
 } as const;
 
 export const LIBRARY = {

@@ -470,6 +470,7 @@ pnpm dev:stack:studio   also start the database browser
 pnpm dev:stack:logs     follow the api and worker logs
 pnpm dev:stack:down     stop; data is kept
 pnpm dev:stack:reset    stop and delete all data
+pnpm test               run the automated tests inside the api container, against the running stack
 
 Start order (handled by health checks in the compose file):
   db, redis  →  auth, rest, storage  →  api (runs migrations, then seeds)  →  worker
@@ -504,8 +505,21 @@ Every outside service sits behind an interface in `apps/api/src/providers/`, cho
 | :--- | :--- | :--- | :--- |
 | Payments | `PAYMENT_PROVIDER` | `mock`: every payment succeeds, no money moves | `razorpay`: placeholder file with the steps to implement |
 | Reasoning model | `LLM_PROVIDER` | `ollama`: local Llama on the host | `openai_compatible`: llama.cpp or a cloud API |
-| Live video | `YOUTUBE_PROVIDER` | `mock`: seeded darshan states stay as they are | `youtube`: placeholder for the Data API |
-| Push | `PUSH_PROVIDER` | `log`: writes the notification to the log | `fcm`: placeholder for Firebase |
+| Live video | `YOUTUBE_PROVIDER` | `mock`: seeded darshan states stay as they are; the sample live darshan carries a demonstration video | `youtube`: Data API adapter, written but not yet run (no key) |
+| Push | `PUSH_PROVIDER` | `log`: writes the notification to the log. The phone also shows each planned alert as a local notification | `fcm`: placeholder for Firebase |
+| Speech | `STT_PROVIDER`, `TTS_PROVIDER` | `none`: `/v1/assistant/voice` answers "not switched on" and the app uses the keyboard's dictation | `sarvam`: placeholder |
+| Files | (URLs only) | Supabase Storage in Docker: private buckets, short-lived signed links | Hosted Supabase Storage |
+
+### 13.7 Automated tests
+
+`pnpm test` (`scripts/test.mjs`) runs `apps/api/src/tests/*.test.ts` with Node's built-in test runner inside the `api` container, so the tests use the same code, database, Redis and Auth as the running stack and need no outside service. Each file creates its own devotees through the Auth admin API and removes everything it created. The language model is replaced by a stand-in where the guide's answer checks are tested, so those tests do not depend on Ollama.
+
+### 13.8 A devotee's data and sessions
+
+- **Phone-first, mirrored.** Profile and family, routine days, Library bookmarks and alert choices live on the phone and work offline. `core/data/mirror.ts` sends each to the server after a change and on every sync; the server's copy is brought in only on a phone that has none. Routine days merge by union on the server.
+- **Consent.** The profile and family vault are sent only when the devotee turns on the switch in Profile. The API refuses them without `consent: true`, records `consent_at`, and erases them on `DELETE /v1/me/profile`.
+- **Sessions.** The phone keeps its session in the keychain or keystore (`expo-secure-store`). The portal keeps its session in the browser tab only, ends it on the server at sign-out, and signs out after 30 idle minutes.
+- **Files.** A fulfilment proof photo goes to a private bucket; the devotee's booking carries a signed link that works for an hour.
 
 ## 14. Pluggable AI Providers (revision 3)
 
