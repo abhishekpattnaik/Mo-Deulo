@@ -96,3 +96,11 @@ export const FEED = {
   /** Lines of a post shown before "Read more". */
   collapsedLines: 4,
 } as const;
+
+/** A real temple's own page. */
+export const TEMPLE_PAGE = {
+  /** Width to height of a photo in the gallery and of the cover on Today. */
+  photoAspectRatio: 4 / 3,
+  /** Size of the cover photo on the Today card. */
+  coverThumbSize: 72,
+} as const;

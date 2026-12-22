@@ -7,8 +7,12 @@ import { env } from "../../config/env.js";
  * the URLs in .env differ.
  */
 export interface StorageProvider {
-  /** Saves a private file and returns its path within the bucket. */
+  /** Saves a file and returns its path within the bucket. A bucket is private unless it is listed in STORAGE.publicBuckets. */
   upload(bucket: string, path: string, bytes: Buffer, contentType: string): Promise<string>;
+  /** The lasting address of a file in a public bucket. */
+  publicUrl(bucket: string, path: string): string;
+  /** Deletes a file. A file that is already gone is not an error. */
+  remove(bucket: string, path: string): Promise<void>;
   /** A link to a private file that works for a short time, for the device that asked for it. */
   signedUrl(bucket: string, path: string): Promise<string | null>;
 }
@@ -16,11 +20,11 @@ export interface StorageProvider {
 const auth = { authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}` };
 const known = new Set<string>();
 
-/** Private buckets are created the first time they are used. */
+/** Buckets are created the first time they are used: public if listed in STORAGE.publicBuckets, otherwise private. */
 async function ensureBucket(bucket: string) {
   if (known.has(bucket)) return;
   const response = await fetch(`${env.SUPABASE_STORAGE_URL}/bucket`, {
-    method: "POST", headers: { ...auth, "content-type": "application/json" }, body: JSON.stringify({ id: bucket, name: bucket, public: false }),
+    method: "POST", headers: { ...auth, "content-type": "application/json" }, body: JSON.stringify({ id: bucket, name: bucket, public: STORAGE.publicBuckets.includes(bucket) }),
   });
   // 409: it is already there.
   if (!response.ok && response.status !== 409 && response.status !== 400) throw new Error(`Storage could not create the bucket (${response.status}).`);
@@ -35,6 +39,10 @@ export const storage: StorageProvider = {
     });
     if (!response.ok) throw new Error(`Storage refused the upload (${response.status}).`);
     return path;
+  },
+  publicUrl: (bucket, path) => `${env.SUPABASE_STORAGE_PUBLIC_URL}/object/public/${bucket}/${path}`,
+  async remove(bucket, path) {
+    await fetch(`${env.SUPABASE_STORAGE_URL}/object/${bucket}/${path}`, { method: "DELETE", headers: auth }).catch(() => {});
   },
   async signedUrl(bucket, path) {
     const response = await fetch(`${env.SUPABASE_STORAGE_URL}/object/sign/${bucket}/${path}`, {

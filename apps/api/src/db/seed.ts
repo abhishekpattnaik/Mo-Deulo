@@ -108,7 +108,7 @@ export async function seed(log: (msg: string) => void = console.log) {
   for (const t of temples) {
     await q(
       `insert into temples (id, city_id, name, deity, tagline, image_key, lat, lng, is_flagship) values ($1,$2,$3,$4,$5,$6,$7,$8,$9)
-       on conflict (id) do update set name = excluded.name, deity = excluded.deity, tagline = excluded.tagline`,
+       on conflict (id) do nothing`, // a temple that exists is left alone: its trust may have edited it
       [t.id, t.city_id, j(t.name), j(t.deity), j(t.tagline), t.image_key, t.lat, t.lng, t.is_flagship],
     );
   }

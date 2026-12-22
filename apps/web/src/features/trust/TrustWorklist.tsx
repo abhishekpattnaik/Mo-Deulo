@@ -6,6 +6,7 @@ import { API, DEFAULT_TEMPLE_ID, ENDPOINTS, FORMAT, PORTAL, SAMPLE_DAYS } from "
 import { ApiError, apiGet, apiPost } from "@/shared/api";
 import { FULFILMENT_LABEL, pandits as samplePandits, temples as sampleTemples, type TempleId } from "@/shared/catalog";
 import { formatDay, formatMoney, formatTime } from "@/shared/format";
+import { toJpegBase64 } from "@/shared/image";
 import type { Membership } from "@/shared/StaffGate";
 import { StatusPill, type StatusTone } from "@/shared/StatusPill";
 import { worklist as sampleWorklist } from "./data";
@@ -220,20 +221,6 @@ function upcomingDays(count: number): string[] {
 }
 
 type Localized = { en: string };
-
-/**
- * Shrinks a photo in the browser and returns it as base64 JPEG. Phone photos
- * are several megabytes; the devotee only needs to see the ritual clearly.
- */
-async function toJpegBase64(file: File): Promise<string> {
-  const image = await createImageBitmap(file);
-  const scale = Math.min(1, API.proofMaxEdge / Math.max(image.width, image.height));
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.round(image.width * scale);
-  canvas.height = Math.round(image.height * scale);
-  canvas.getContext("2d")!.drawImage(image, 0, 0, canvas.width, canvas.height);
-  return canvas.toDataURL("image/jpeg", API.proofQuality).split(",")[1] ?? "";
-}
 
 /** Server data: every change is a request, and the server enforces temple access and the ritual track. */
 function ServerWorklist({ memberships }: { memberships: Membership[] }) {

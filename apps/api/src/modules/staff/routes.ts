@@ -2,8 +2,9 @@ import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { assertAdmin, assertTempleRole, requireStaff } from "../../core/auth.js";
 import { createPost, deletePost, postTemple, staffList, updatePost } from "../feed/service.js";
-import { ALERTS, FEED, STORAGE } from "../../config/constants.js";
+import { ALERTS, FEED, STORAGE, TEMPLE } from "../../config/constants.js";
 import { badRequest } from "../../core/errors.js";
+import { addPhoto, getTemple, photoTemple, removePhoto, updatePhoto, updateTemple } from "../temples/service.js";
 import { createRitual, deleteRitual, listRituals, ritualTemple, updateRitual } from "../notifications/rituals.js";
 import { attachProof, bookingTemple, decideStream, markRefunded, reconciliation, streams, transition, worklist, type StaffAction } from "./service.js";
 
@@ -35,6 +36,15 @@ const PostBody = z.object({
 const POST_HELP = "A post needs a kind, and a title and text in English.";
 /** In the feed endpoints this stands for "from the platform", which only an admin may post. */
 const PLATFORM = "platform";
+
+const TempleBody = z.object({
+  name: localized(TEMPLE.nameMaxLength),
+  deity: localized(TEMPLE.nameMaxLength),
+  tagline: localized(TEMPLE.nameMaxLength),
+  about: localized(TEMPLE.aboutMaxLength).optional(),
+});
+const PhotoBody = z.object({ content_type: z.string().min(1), data_base64: z.string().min(1), caption: localized(TEMPLE.captionMaxLength).optional() });
+const PhotoChange = z.object({ is_cover: z.literal(true).optional(), caption: localized(TEMPLE.captionMaxLength).nullable().optional() });
 
 const RITUAL_HELP = "A ritual needs a kind, an English name, a time (HH:MM) and at least one day.";
 
@@ -94,6 +104,38 @@ export async function staffRoutes(app: FastifyInstance) {
   app.delete<{ Params: { id: string } }>("/staff/rituals/:id", async (request) => {
     assertTempleRole(request, await ritualTemple(request.params.id), [...TRUST_ROLES]);
     return deleteRitual(request.params.id);
+  });
+
+  // ---- The temple's own page: details and photos ----
+  app.get<{ Params: { id: string } }>("/staff/temples/:id", async (request) => {
+    assertTempleRole(request, request.params.id, [...TRUST_ROLES]);
+    return getTemple(request.params.id);
+  });
+
+  app.put<{ Params: { id: string } }>("/staff/temples/:id", async (request) => {
+    assertTempleRole(request, request.params.id, [...TRUST_ROLES]);
+    const body = TempleBody.safeParse(request.body);
+    if (!body.success) throw badRequest("A temple needs a name, a deity and a short line, each at least in English.");
+    return updateTemple(request.params.id, body.data);
+  });
+
+  app.post<{ Params: { id: string } }>("/staff/temples/:id/photos", { bodyLimit: STORAGE.proofBodyLimit }, async (request, reply) => {
+    assertTempleRole(request, request.params.id, [...TRUST_ROLES]);
+    const body = PhotoBody.safeParse(request.body);
+    if (!body.success) throw badRequest("A photo is required.");
+    return reply.code(201).send(await addPhoto(request.params.id, { contentType: body.data.content_type, dataBase64: body.data.data_base64, caption: body.data.caption }, request.userId!));
+  });
+
+  app.put<{ Params: { id: string } }>("/staff/temple-photos/:id", async (request) => {
+    assertTempleRole(request, await photoTemple(request.params.id), [...TRUST_ROLES]);
+    const body = PhotoChange.safeParse(request.body);
+    if (!body.success) throw badRequest("Send is_cover: true, a caption, or both.");
+    return updatePhoto(request.params.id, body.data);
+  });
+
+  app.delete<{ Params: { id: string } }>("/staff/temple-photos/:id", async (request) => {
+    assertTempleRole(request, await photoTemple(request.params.id), [...TRUST_ROLES]);
+    return removePhoto(request.params.id);
   });
 
   // ---- The feed: a trust posts for its temple, an admin may also post for the platform ----

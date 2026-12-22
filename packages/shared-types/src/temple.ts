@@ -19,5 +19,14 @@ export const TempleSchema = z.object({
   lat: z.number().optional(),
   lng: z.number().optional(),
   is_flagship: z.boolean().optional(),
+  /** The temple's own page, kept by its trust: a description, a cover photo and more photos. */
+  about: LocalizedTextSchema.optional(),
+  cover_url: z.string().optional(),
+  photos: z.array(z.object({
+    id: IdSchema,
+    url: z.string(),
+    caption: LocalizedTextSchema.optional(),
+    is_cover: z.boolean(),
+  })).optional(),
 });
 export type Temple = z.infer<typeof TempleSchema>;

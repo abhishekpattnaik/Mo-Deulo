@@ -16,6 +16,7 @@ export const FEATURE_FLAGS = {
   routine: true,
   alerts: true,
   feed: true,
+  temples: true,
   startupAnimation: true,
 } as const;
 

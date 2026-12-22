@@ -102,6 +102,7 @@ These restate `CLAUDE.md`. Every item below is planned to fit them.
 | `features/guidance` | `guidance` | On Today: a ritual suggested for a coming observance within 7 days, and five life needs with the sevas the devotee's temple offers. |
 | `features/library` | `library` | Sacred Library list and reader with text size and bookmarks. A few short public-domain sample passages. |
 | `features/routine` | `routine` | Morning Darshan card on Today with a quiet streak. |
+| `features/temples` | `temples` | A real temple's own page: gallery, description, and the way on to its darshan and sevas. Opened from the temple card on Today. |
 | `features/feed` | `feed` | "From the temples" on Today: posts written in the portal by trusts and admins. Read-only for devotees; bundled sample posts without the backend. |
 | `features/alerts` | `alerts` | Temple alert choices: on or off (off until the devotee turns them on), followed temples, lead time, quiet hours. Saved on the phone and sent to the server, which plans the alerts; the screen lists the next ones. Opened from Settings. |
 | inside `features/booking` | n/a | One-tap name and gotra from the family vault on the booking form, and a Fulfilment Proof card on completed bookings. |
@@ -235,6 +236,13 @@ Differences from the plan above, and why:
 - **Sessions.** Keychain or keystore on the phone; tab-only, server-ended and idle-limited in the portal.
 - **Voice fallback.** Speech adapters and a real `/v1/assistant/voice` that reports "not switched on"; the app's mic opens keyboard dictation.
 - **Tests.** `pnpm test`, described in `docs/01` section 13.7. No CI pipeline, by decision.
+
+**[BUILT] Temple profile and photos** (`apps/api/src/modules/temples`, migration `008_temple_profile.sql`, portal `/trust/temple`)
+- A trust edits its temple's name, deity, short line and description in three languages (`GET` and `PUT /v1/staff/temples/:id`), and adds, captions, reorders the cover of and removes up to 12 photos (`POST /v1/staff/temples/:id/photos`, `PUT` and `DELETE /v1/staff/temple-photos/:id`). Each call checks the caller's role at that temple.
+- Photos go to a public storage bucket, since a temple's page is for everyone; fulfilment proofs stay in a private one. `GET /v1/temples` now carries each temple's description, cover and photos.
+- The app shows the cover on the Today card and has a temple page (`features/temples`, route `/temples/[templeId]`) with the gallery, the description, and buttons to Darshan and to booking.
+- The seed no longer overwrites a temple that exists, so a trust's edits survive a restart.
+- **Not done:** editing sevas, prices, slots and pandits in the portal (these touch bookings and are a separate step); reordering photos; a check that the temple holds the rights to a photo.
 
 **[BUILT] Feed** (`apps/api/src/modules/feed`, migration `006_feed.sql`, portal `/trust/feed`)
 - Four kinds of post: announcement, festival reminder (with its day), shloka of the day (verse, meaning and source) and darshan highlight (optionally pointing at one of the temple's darshans, whose live state the card shows).

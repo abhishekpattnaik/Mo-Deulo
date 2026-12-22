@@ -12,14 +12,23 @@ export const PORTAL = {
   logoSize: 40,
 } as const;
 
-export const ROUTES = { home: "/", admin: "/admin", trust: "/trust", trustRituals: "/trust/rituals", trustFeed: "/trust/feed" } as const;
+export const ROUTES = { home: "/", admin: "/admin", trust: "/trust", trustRituals: "/trust/rituals", trustFeed: "/trust/feed", trustTemple: "/trust/temple" } as const;
 
 /** Pages inside the Temple Trust workspace. */
 export const TRUST_PAGES = [
   { href: ROUTES.trust, label: "Daily worklist" },
   { href: ROUTES.trustRituals, label: "Ritual times" },
   { href: ROUTES.trustFeed, label: "Feed" },
+  { href: ROUTES.trustTemple, label: "Temple profile" },
 ] as const;
+
+/** A temple's own page: what a trust may enter, and the limits the server applies. */
+export const TEMPLE = {
+  nameMaxLength: 120,
+  aboutMaxLength: 2000,
+  captionMaxLength: 160,
+  maxPhotos: 12,
+} as const;
 
 /** Posts for the feed on the app's Today screen. */
 export const FEED = {
@@ -64,7 +73,7 @@ export const WORKSPACES = [
     nav: "Temple Trust",
     tier: "Tier 2",
     title: "Temple Trust",
-    body: "Accept paid seva bookings, assign pandits, print the pandit day list, keep the temple's ritual times and post to the app's feed.",
+    body: "Accept paid seva bookings, assign pandits, print the pandit day list, keep the temple's ritual times, profile and photos, and post to the app's feed.",
     gradient: "feature_booking",
   },
 ] as const;
@@ -121,6 +130,9 @@ export const ENDPOINTS = {
   rituals: (templeId: string) => `/staff/rituals?temple_id=${encodeURIComponent(templeId)}`,
   ritualCreate: "/staff/rituals",
   ritual: (id: string) => `/staff/rituals/${encodeURIComponent(id)}`,
+  staffTemple: (templeId: string) => `/staff/temples/${encodeURIComponent(templeId)}`,
+  templePhotos: (templeId: string) => `/staff/temples/${encodeURIComponent(templeId)}/photos`,
+  templePhoto: (photoId: string) => `/staff/temple-photos/${encodeURIComponent(photoId)}`,
   staffFeed: (templeId: string) => `/staff/feed?temple_id=${encodeURIComponent(templeId)}`,
   staffFeedCreate: "/staff/feed",
   staffPost: (id: string) => `/staff/feed/${encodeURIComponent(id)}`,

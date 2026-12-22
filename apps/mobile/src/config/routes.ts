@@ -14,6 +14,8 @@ export const ROUTES = {
   confirmation: "/book/confirmation",
   bookingDetails: "/booking/[bookingId]",
   temple: "/temple",
+  /** A real temple's own page (not My Mandir, the devotee's home shrine, which is `temple`). */
+  templePage: "/temples/[templeId]",
   profile: "/profile",
   library: "/library",
   libraryWork: "/library/[workId]",

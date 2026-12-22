@@ -3,6 +3,7 @@
 import { StaffGate } from "@/shared/StaffGate";
 import { FeedPosts } from "./FeedPosts";
 import { RitualTimes } from "./RitualTimes";
+import { TempleProfile } from "./TempleProfile";
 import { TrustWorklist } from "./TrustWorklist";
 
 /** The trust worklist behind a staff sign-in (trust staff and platform admins). */
@@ -18,4 +19,9 @@ export function RitualsWorkspace() {
 /** Posts for the app's feed, behind the same sign-in. */
 export function FeedWorkspace() {
   return <StaffGate need="trust">{(memberships) => <FeedPosts memberships={memberships} />}</StaffGate>;
+}
+
+/** The temple's details and photos, behind the same sign-in. */
+export function TempleWorkspace() {
+  return <StaffGate need="trust">{(memberships) => <TempleProfile memberships={memberships} />}</StaffGate>;
 }

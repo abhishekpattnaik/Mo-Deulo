@@ -53,10 +53,23 @@ export const MY_DATA = {
   maxRoutineDays: 3700,
 } as const;
 
+/** Limits on what a trust enters for its temple's page. */
+export const TEMPLE = {
+  nameMaxLength: 120,
+  aboutMaxLength: 2000,
+  captionMaxLength: 160,
+} as const;
+
 /** Files kept in storage. */
 export const STORAGE = {
   /** Private bucket for the photo a temple attaches to a completed ritual. */
   proofBucket: "fulfilment-proofs",
+  /** Public bucket for the photos on a temple's own page. */
+  templeBucket: "temple-photos",
+  /** Buckets whose files anyone may read by address. Every other bucket is private. */
+  publicBuckets: ["temple-photos"] as readonly string[],
+  /** Most photos a temple may keep on its page. */
+  maxTemplePhotos: 12,
   /** How long a link to a private file works. */
   signedUrlSeconds: 60 * 60,
   /** Largest proof photo accepted, in bytes, and the request size that allows for its base64 form. */
