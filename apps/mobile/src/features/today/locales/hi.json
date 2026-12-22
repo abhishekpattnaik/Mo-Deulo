@@ -2,8 +2,9 @@
   "greeting": "नमस्कार",
   "luckyTitle": "आज का शुभ रंग",
   "luckySourcePanji": "आपके शहर की आज की पंजी के अनुसार",
-  "luckySourceWeekday": "वार के अनुसार रंग — पंजी के लिए शहर चुनें",
+  "luckySourceWeekday": "सप्ताह के दिन के अनुसार",
   "selectCity": "अपना शहर चुनें",
   "explore": "और देखें",
-  "luckySourcePreview": "सेटिंग्स से वार प्रीव्यू"
+  "luckySourcePreview": "सेटिंग्स से वार प्रीव्यू",
+  "aboutTemple": "{{temple}} के बारे में"
 }

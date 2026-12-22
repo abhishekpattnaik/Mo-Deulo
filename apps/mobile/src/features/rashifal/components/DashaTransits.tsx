@@ -39,12 +39,13 @@ export function DashaCard({ dasha }: { dasha: Dasha }) {
         </>
       ) : null}
       <AppText variant="caption" tone="secondary">{t("rashifal.dasha.all")}</AppText>
-      {dasha.mahadashas.map((m) => {
+      {dasha.mahadashas.map((m, i) => {
         const running = now >= Date.parse(m.start) && now < Date.parse(m.end);
         return (
           <View key={m.start} style={{ flexDirection: "row", alignItems: "center", gap: S.sm, opacity: Date.parse(m.end) < now ? 0.45 : 1 }}>
             <AppText tone={running ? "accent" : "primary"} style={{ flex: 1 }}>{graha(m.lord)}</AppText>
-            <AppText variant="caption" tone="secondary">{monthYear(m.start)} – {monthYear(m.end)}</AppText>
+            {/* The first period was already running at birth, so its beginning is shown as the birth itself. */}
+            <AppText variant="caption" tone="secondary">{i === 0 ? t("rashifal.dasha.birth") : monthYear(m.start)} – {monthYear(m.end)}</AppText>
           </View>
         );
       })}

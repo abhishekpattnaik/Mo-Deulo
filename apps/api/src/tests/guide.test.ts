@@ -1,10 +1,14 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { ask, factSheet, isGrounded, type AskInput } from "../modules/astrology/ask.js";
+import { RASHI_KEYS } from "../modules/astrology/names.js";
 import type { LlmProvider } from "../providers/llm/index.js";
 
+/** Tomorrow in India, so the day's windows and slots are always still to come whenever the tests run. */
+const tomorrow = new Date(Date.now() + 330 * 60_000 + 86_400_000).toISOString().slice(0, 10);
+
 const input: AskInput = {
-  question: "When should I sign the agreement?", locale: "en", day: "2026-12-23",
+  question: "When should I sign the agreement?", locale: "en", day: tomorrow,
   city: { name: "Bhubaneswar", lat: 20.2961, lng: 85.8245 }, rashi: "vrishabha",
 };
 const facts = factSheet(input);
@@ -19,7 +23,7 @@ const model = (inScope: boolean, answer: string): LlmProvider => ({
 
 test("the facts carry the day's calculated times and the person's rashi", () => {
   assert.match(facts, /Rahu Kaal: \d{1,2}:\d{2} [AP]M to \d{1,2}:\d{2} [AP]M/);
-  assert.match(facts, /FAVOURABLE SLOTS/);
+  assert.match(facts, /FAVOURABLE SLOTS STILL TO COME/);
   assert.match(facts, /TODAY'S OBSERVANCE/);
   assert.match(facts, /vrishabha/);
 });
@@ -33,7 +37,9 @@ test("an answer may only use clock times that are in the facts", () => {
 
 test("an answer may not name a rashi that is not in the facts, nor quote a price", () => {
   assert.equal(isGrounded("Your Moon is in vrishabha.", facts), true);
-  assert.equal(isGrounded("Your Moon is in vrishchika.", facts), false);
+  // A rashi the facts do not mention (they name the person's rashi and wherever the Moon is that day).
+  const absent = RASHI_KEYS.find((rashi) => !facts.includes(rashi))!;
+  assert.equal(isGrounded(`Your Moon is in ${absent}.`, facts), false);
   assert.equal(isGrounded("The puja costs ₹501.", facts), false);
   assert.equal(isGrounded("It costs Rs. 501.", facts), false);
   assert.equal(isGrounded("Pay 501 rupees.", facts), false);
@@ -59,4 +65,13 @@ test("an answer in the wrong script is rejected, and a sound answer is passed on
 test("a question in Hindi or Odia is answered in English while the model is trusted with English only", async () => {
   const reply = await ask({ ...input, locale: "or", question: "ଆଜି କେଉଁ ସମୟ ଭଲ?" }, model(true, "The morning is favourable."));
   assert.equal(reply.ok && reply.locale, "en");
+});
+
+test("times that have already passed are left out of the facts, so they cannot be recommended", () => {
+  // A day long gone: every window and slot is over.
+  const past = factSheet({ ...input, day: "2020-01-07" });
+  assert.match(past, /No named windows remain today/);
+  assert.match(past, /No favourable slots remain today/);
+  assert.doesNotMatch(past, /Rahu Kaal:/);
+  assert.equal(isGrounded("A good time is 10:23 AM.", past), false, "a slot that is over is rejected if the model names it anyway");
 });

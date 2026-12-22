@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import React, { useEffect, useRef, useState } from "react";
-import { KeyboardAvoidingView, Platform, ScrollView, TextInput, View } from "react-native";
+import { Keyboard, KeyboardAvoidingView, Platform, ScrollView, TextInput, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import Animated, { FadeInDown, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withTiming } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -23,6 +23,17 @@ const DOT_MS = 450;
 const BUBBLE_MAX = "86%";
 /** Room for the keyboard-avoiding offset: the switch at the top of the tab. */
 const KEYBOARD_OFFSET = 110;
+
+/** True while the on-screen keyboard is up. */
+function useKeyboardOpen() {
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    const [show, hide] = Platform.OS === "ios" ? (["keyboardWillShow", "keyboardWillHide"] as const) : (["keyboardDidShow", "keyboardDidHide"] as const);
+    const subscriptions = [Keyboard.addListener(show, () => setOpen(true)), Keyboard.addListener(hide, () => setOpen(false))];
+    return () => subscriptions.forEach((s) => s.remove());
+  }, []);
+  return open;
+}
 
 /** One of three dots that rise and fall in turn while the guide is writing. */
 function Dot({ index }: { index: number }) {
@@ -63,6 +74,7 @@ export function AskScreen() {
   const busy = useChatBusy();
   const [draft, setDraft] = useState("");
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const typing = useKeyboardOpen();
 
   if (!API.enabled) return <View style={{ padding: S.md }}><Notice tone="info" text={t("rashifal.guide.needsServer")} /></View>;
 
@@ -102,7 +114,8 @@ export function AskScreen() {
         ) : null}
       </ScrollView>
 
-      <View style={{ paddingHorizontal: S.md, paddingTop: S.sm, paddingBottom: insets.bottom + S.sm, gap: S.xs }}>
+      {/* The bottom inset is the floating tab bar's height. The keyboard covers the tab bar, so while typing the field sits right on the keyboard. */}
+      <View style={{ paddingHorizontal: S.md, paddingTop: S.sm, paddingBottom: typing ? S.sm : insets.bottom + S.sm, gap: S.xs }}>
         <View style={{ flexDirection: "row", alignItems: "flex-end", gap: S.sm }}>
           <TextInput
             value={draft}
@@ -127,7 +140,7 @@ export function AskScreen() {
             <Ionicons name="arrow-up" size={SEND_ICON} color={C.on_dark} />
           </PressableScale>
         </View>
-        <AppText variant="caption" tone="muted">{t(born ? "rashifal.ask.disclaimerChart" : "rashifal.ask.disclaimer")}</AppText>
+        {typing ? null : <AppText variant="caption" tone="muted">{t(born ? "rashifal.ask.disclaimerChart" : "rashifal.ask.disclaimer")}</AppText>}
       </View>
     </KeyboardAvoidingView>
   );

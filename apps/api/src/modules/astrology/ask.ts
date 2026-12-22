@@ -47,19 +47,21 @@ export function factSheet(input: AskInput): string {
   });
   const panji = panjiForDay(day, city.lat, city.lng, ASTROLOGY.utcOffsetMinutes);
 
-  // Slots that have ended are marked, so the model does not recommend a time that is gone.
+  // Windows and slots that have ended are left out. Marking them was not enough: a small model still
+  // recommended them. What is not in the facts cannot be recommended, and the answer check rejects it.
   const now = Date.now();
-  const over = (end: string) => (Date.parse(end) <= now ? " [already over]" : "");
+  const ahead = <T extends { end: string }>(list: T[]) => list.filter((item) => Date.parse(item.end) > now);
+  const [windows, best] = [ahead(guide.windows), ahead(guide.best)];
 
   const lines = [
     `CURRENT TIME: ${clock(new Date(now).toISOString())}.`,
     `TODAY: ${WEEKDAYS[guide.weekday]}, ${day}, in ${city.name}. Day lord: ${guide.remedy.graha.en}.`,
     `Panji at sunrise: tithi ${panji.tithi.en} (${panji.paksha.en}), nakshatra ${panji.nakshatra.en}, yoga ${panji.yoga.en}. Moon in ${guide.moon.rashi}.`,
     `Sunrise ${clock(guide.sunrise)}, sunset ${clock(guide.sunset)}.`,
-    "WINDOWS:",
-    ...guide.windows.map((w) => `- ${w.name.en}: ${clock(w.start)} to ${clock(w.end)} (${w.quality === "good" ? "favourable" : w.quality === "avoid" ? "avoid starting new work" : "mixed"})${over(w.end)}`),
-    "FAVOURABLE SLOTS (Choghadiya, with Rahu Kaal and Yamaganda removed):",
-    ...guide.best.map((b) => `- ${clock(b.start)} to ${clock(b.end)}${b.night ? " (night)" : ""}: ${b.name.en}. Suits: ${b.suits.en}${over(b.end)}`),
+    windows.length > 0 ? "WINDOWS STILL TO COME:" : "No named windows remain today.",
+    ...windows.map((w) => `- ${w.name.en}: ${clock(w.start)} to ${clock(w.end)} (${w.quality === "good" ? "favourable" : w.quality === "avoid" ? "avoid starting new work" : "mixed"})`),
+    best.length > 0 ? "FAVOURABLE SLOTS STILL TO COME (Choghadiya, with Rahu Kaal and Yamaganda removed):" : "No favourable slots remain today.",
+    ...best.map((b) => `- ${clock(b.start)} to ${clock(b.end)}${b.night ? " (night)" : ""}: ${b.name.en}. Suits: ${b.suits.en}`),
     `TODAY'S OBSERVANCE for ${guide.remedy.graha.en}: worship ${guide.remedy.deity.en}. ${guide.remedy.observance.en} ${guide.remedy.charity.en} Mantra: ${guide.remedy.mantra.en}.`,
   ];
   const { chandra_bala: moon, tara_bala: tara } = guide.personal;
@@ -82,7 +84,7 @@ const rules = (locale: Locale) => `You are the astrology guide of Mo Deula, a de
 
 Rules:
 1. Use ONLY the facts given below. Every clock time you mention must be copied exactly from the facts. Never invent a time, a date, a price or a planetary position.
-2. Recommend only times that are still to come: never one marked [already over], unless the person asks about earlier in the day.
+2. The facts list only the times still to come today. Recommend only those; earlier times today are over and are not listed.
 3. You may interpret the facts in the traditional way. For remedies, suggest only what is listed under TODAY'S OBSERVANCE, or a general prayer or temple visit. Never name any other mantra, gemstone, fast or ritual.
 4. Never predict death, illness, accidents or disaster. Never give medical, legal or financial instructions, and never promise an outcome. For a major decision, advise consulting a pandit as well.
 5. If the question is not about astrology, the day's guidance or the person's chart, say briefly that you can only help with those.
