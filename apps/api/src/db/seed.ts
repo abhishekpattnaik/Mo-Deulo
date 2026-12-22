@@ -76,7 +76,9 @@ const darshans = [
 
 /**
  * Sample ritual times for the alerts. These are NOT the temples' real timings:
- * each trust enters its own before launch.
+ * each trust enters its own through the portal. They are added only to a
+ * temple that has no ritual times at all, so a trust's own entries, edits and
+ * removals are never overwritten.
  */
 const rituals = [
   { temple_id: "lingaraj", type: "aarti", at: "06:00", title: L("Mangala Aarti", "ମଙ୍ଗଳ ଆରତି", "मंगला आरती") },
@@ -173,11 +175,13 @@ export async function seed(log: (msg: string) => void = console.log) {
     );
   }
 
-  for (const r of rituals) {
+  for (const templeId of new Set(rituals.map((r) => r.temple_id))) {
     await q(
-      `insert into temple_ritual_schedules (temple_id, ritual_type, title, starts_at_local, is_mock) values ($1,$2,$3,$4,true)
-       on conflict (temple_id, ritual_type, starts_at_local) do update set title = excluded.title`,
-      [r.temple_id, r.type, j(r.title), r.at],
+      `insert into temple_ritual_schedules (temple_id, ritual_type, title, starts_at_local, is_mock)
+       select $1, x.type, x.title, x.at::time, true
+       from jsonb_to_recordset($2::jsonb) as x(type text, title jsonb, at text)
+       where not exists (select 1 from temple_ritual_schedules where temple_id = $1)`,
+      [templeId, j(rituals.filter((r) => r.temple_id === templeId))],
     );
   }
 

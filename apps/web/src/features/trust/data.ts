@@ -29,3 +29,25 @@ export const worklist: WorklistRow[] = [
   { booking_id: "MD-SAMPLE204", temple_id: "cuttack-chandi", slot_at: at("2026-12-24", "10:00"), seva: "Chandi Path", devotee_name: "Sample Devotee K", gotra: "Kashyapa", amount_paise: 70100, fulfilment_status: "accepted" },
 ];
 
+
+export interface RitualRow {
+  id: string;
+  temple_id: TempleId;
+  ritual_type: "aarti" | "live_chant";
+  title: { en: string; or?: string; hi?: string };
+  /** "HH:MM" in the temple's local time. */
+  starts_at: string;
+  /** 0 = Sunday … 6 = Saturday. */
+  days_of_week: number[];
+  is_mock: boolean;
+}
+
+const DAILY = [0, 1, 2, 3, 4, 5, 6];
+
+/** ⚠️ MOCK ritual times. Not the temples' real timings. */
+export const rituals: RitualRow[] = [
+  { id: "ritual-1", temple_id: "lingaraj", ritual_type: "aarti", title: { en: "Mangala Aarti", or: "ମଙ୍ଗଳ ଆରତି", hi: "मंगला आरती" }, starts_at: "06:00", days_of_week: DAILY, is_mock: true },
+  { id: "ritual-2", temple_id: "lingaraj", ritual_type: "aarti", title: { en: "Sandhya Aarti", or: "ସନ୍ଧ୍ୟା ଆରତି", hi: "संध्या आरती" }, starts_at: "19:00", days_of_week: DAILY, is_mock: true },
+  { id: "ritual-3", temple_id: "cuttack-chandi", ritual_type: "live_chant", title: { en: "Morning Chant", or: "ପ୍ରଭାତ କୀର୍ତ୍ତନ", hi: "प्रातः कीर्तन" }, starts_at: "05:30", days_of_week: DAILY, is_mock: true },
+  { id: "ritual-4", temple_id: "cuttack-chandi", ritual_type: "aarti", title: { en: "Sandhya Aarti", or: "ସନ୍ଧ୍ୟା ଆରତି", hi: "संध्या आरती" }, starts_at: "18:30", days_of_week: DAILY, is_mock: true },
+];

@@ -6,13 +6,13 @@
 
 | Phase | Goal | Status |
 | :--- | :--- | :--- |
-| 1 | Complete clickable app on sample data | Built; device testing pending |
-| 1B | **[NEW]** Product additions on sample data (interface only) | Built; device testing pending |
-| 2 | Local backend: Supabase, Redis, Fastify API | Not started |
-| 3 | Real payments, slot locking, settlement | Not started |
+| 1 | Complete clickable app on sample data | Built and tried on a phone |
+| 1B | **[NEW]** Product additions on sample data (interface only) | Built; taps in the newer screens not yet checked on a phone |
+| 2 | Local backend: Supabase, Redis, Fastify API | Built, running in Docker; phone sign-in and profile storage pending |
+| 3 | Real payments, slot locking, settlement | Slot locking and settlement built on a mock gateway; the real gateway is a placeholder |
 | 4 | Live YouTube darshan and notifications | Alert scheduling built; live video and real push pending |
 | 5 | Cloud pilot with two temples in Odisha | Not started |
-| 6 | Post-pilot expansion | Not started |
+| 6 | Post-pilot expansion | Text assistant and astrology engine built; the rest not started |
 
 ## Rules every phase follows
 
@@ -225,7 +225,12 @@ Differences from the plan above, and why:
 - **One alert per scheduled ritual per day.** The key is the schedule row and the date, not the ritual type, so a temple's morning and evening aarti each get an alert.
 - **Alerts are off until the devotee turns them on.**
 
-Still to do: Firebase delivery and the phone's push token; opening Darshan for the named temple when an alert is tapped; a portal screen where a trust enters its real ritual times (the seeded times are samples, marked `is_mock`).
+**[BUILT] Ritual times in the portal** (`/trust/rituals`, `apps/api/src/modules/notifications/rituals.ts`)
+- A trust lists, adds, changes and removes its temple's ritual times through `GET`, `POST`, `PUT` and `DELETE /v1/staff/rituals`. Each call checks the caller's role at that temple.
+- Every change re-plans the alerts at once, so a devotee is never alerted for a time that has moved or gone.
+- The seeded times are samples, marked `is_mock`. Saving one confirms it. The seed adds samples only to a temple that has no ritual times, so a trust's entries are never overwritten.
+
+Still to do: Firebase delivery and the phone's push token; opening Darshan for the named temple when an alert is tapped; linking a ritual to its approved YouTube channel from the portal.
 
 ## Phase 5: Cloud Pilot Launch (Odisha — 2 Temples)
 **Goal:** Go live with real devotees and partner temples.
@@ -316,7 +321,7 @@ Work that must be finished before the stage named, whatever else is ready.
 
 | Gate | Must be done before | What it covers |
 | :--- | :--- | :--- |
-| **Hands-on device test** | Starting Phase 1B | Exercise every existing screen by hand on a phone: swipes, the booking flow end to end, language switching mid-checkout, and the 3D mandir (rotate, zoom, place an item, add a shelf, add a photo). |
+| **Hands-on device test** (done for the Phase 1 screens) | Starting Phase 1B | Exercise every existing screen by hand on a phone: swipes, the booking flow end to end, language switching mid-checkout, and the 3D mandir (rotate, zoom, place an item, add a shelf, add a photo). |
 | **Privacy and consent** | Phase 2 stores birth details, location or family details on Supabase | Explicit consent wording, retention, export and deletion, and a legal review. |
 | **Embed permission** | Phase 4 shows a third-party channel | Confirm with each owner that *Jay Jagannath TV*, *Maa Cuttack Chandi* and *OTV* allow embedding, and enter their real channel IDs through the approval queue. |
 | **Content rights and sourcing** | Public launch (Phase 5) | Per-work rights check for every Library text, translation and recording; a named source and reviewer for Rashifal content in three languages. |

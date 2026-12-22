@@ -4,7 +4,7 @@ export const API = {
   /** Largest request body accepted, in bytes. */
   bodyLimit: 1024 * 1024,
   /** Methods a browser client may call from another origin. */
-  corsMethods: ["GET", "HEAD", "POST", "PUT"],
+  corsMethods: ["GET", "HEAD", "POST", "PUT", "DELETE"],
 } as const;
 
 export const BOOKING = {
@@ -57,6 +57,8 @@ export const ALERTS = {
   /** Old alert rows are deleted after this many days. */
   keepDays: 7,
   upcomingLimit: 10,
+  /** Longest ritual name a trust may enter, per language. */
+  ritualTitleMaxLength: 80,
   /** Opens Darshan for the temple when the alert is tapped. */
   deepLink: (templeId: string) => `modeula://darshan?temple=${encodeURIComponent(templeId)}`,
 } as const;

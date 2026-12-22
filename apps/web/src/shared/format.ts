@@ -25,6 +25,12 @@ export function formatTime(iso: string): string {
   return `${h % 12 === 0 ? 12 : h % 12}:${String(d.getUTCMinutes()).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
 }
 
+/** "6:30 PM" from a "18:30" clock time. */
+export function formatClock(time: string): string {
+  const [h, m] = time.split(":").map(Number);
+  return `${h % 12 === 0 ? 12 : h % 12}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
+}
+
 /** "Wednesday, 23 December 2026" from "2026-12-23". */
 export function formatDay(isoDate: string): string {
   const d = ist(`${isoDate}T00:00:00${FORMAT.timeZoneSuffix}`);

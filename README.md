@@ -48,9 +48,9 @@ There are four kinds of user, called tiers throughout the docs:
 
 ## Status
 
-**Phase 1 of 6 is built.** Everything in this repository runs on bundled sample data. There is no backend, no sign-in, no real payment and no real video yet. Screens and data that are placeholders carry a "Sample data" badge.
+**The app, the portal and a local backend are built.** The mobile app and the portal run either on bundled sample data or against the backend in Docker on the development machine. With the backend connected, bookings, the trust worklist, the Panji, the Kundli, the assistant and temple alerts use real server logic. Payments, live video, push delivery and voice are placeholders behind adapters, waiting for keys and accounts. Screens and data that are placeholders carry a "Sample data" badge.
 
-Phase 1 still needs a hands-on pass on a physical phone before it is signed off. See the [Roadmap](#roadmap) for what comes next and [Limits of the sample build](#limits-of-the-sample-build) for what is deliberately missing.
+Nothing is deployed to the cloud yet. See the [Roadmap](#roadmap) for the state of each phase and [Limits of the sample build](#limits-of-the-sample-build) for what is deliberately missing.
 
 ## Screens
 
@@ -119,6 +119,7 @@ Phase 1 still needs a hands-on pass on a physical phone before it is signed off.
 | :--- | :--- |
 | `/admin` | Stream approval queue (approve or reject a temple's channel and video) and payment reconciliation alerts. |
 | `/trust` | Daily worklist per temple: accept a paid booking, assign a pandit, mark it completed or missed, and print the pandit day list. |
+| `/trust/rituals` | The temple's daily aarti and live chant times, with names in English, Odia and Hindi and the days they run. Devotees' alerts are planned from these, and re-planned as soon as one changes. |
 
 ## Tech stack
 
@@ -569,19 +570,19 @@ Each day has a lucky colour. It changes four values only: the primary accent, th
 
 | Phase | Goal | Status |
 | :--- | :--- | :--- |
-| 1 | Complete clickable app on sample data | Built; device testing pending |
-| 2 | Local backend: Supabase, Redis, Fastify API, row-level security | Not started |
-| 3 | Real payments, slot locking and settlement | Not started |
+| 1 | Complete clickable app on sample data | Built and tried on a phone |
+| 2 | Local backend: Supabase, Redis, Fastify API, row-level security | Built, running in Docker; phone sign-in and profile storage pending |
+| 3 | Real payments, slot locking and settlement | Slot locking and settlement built on a mock gateway; the real gateway is a placeholder |
 | 4 | Live YouTube darshan and push notifications | Alert scheduling built; live video and real push need keys |
 | 5 | Cloud pilot with two temples in Odisha | Not started |
-| 6 | Expansion: AI temple images, Grah Pravesh dispatch, assistant, WhatsApp alerts | Not started |
+| 6 | Expansion: AI temple images, Grah Pravesh dispatch, assistant, WhatsApp alerts | Text assistant and astrology engine built; the rest not started |
 
 The full plan is in [`docs/02-roadmap-and-phases.md`](docs/02-roadmap-and-phases.md).
 
 ## Limits of the sample build
 
 - **Panji values are calculated, not taken from a published Panji.** With the backend connected, tithi, paksha, nakshatra, yoga, sunrise and sunset are calculated astronomically for each city (sidereal zodiac, Lahiri ayanamsa, values at local sunrise), along with Ekadashi, Pradosh, Purnima, Amavasya and Sankashti. They have not been checked against a printed Odia Panji, which may follow different conventions. Without the backend, the bundled Panji is placeholder data.
-- **Temple alerts are planned but not delivered.** The server plans an alert for each ritual and, when it is due, writes it to the worker log (`pnpm dev:stack:logs`) in place of a push notification. Real delivery needs a Firebase project. The ritual times are samples, not the temples' own schedules, and are marked as such.
+- **Temple alerts are planned but not delivered.** The server plans an alert for each ritual and, when it is due, writes it to the worker log (`pnpm dev:stack:logs`) in place of a push notification. Real delivery needs a Firebase project. The seeded ritual times are samples, not the temples' own schedules, and are marked as such until a trust confirms or replaces them on the portal's Ritual times page.
 - **The Kundli is calculated but not reviewed.** Rashi, nakshatra, lagna and whole-sign houses come from the same engine. An astrologer should validate it before launch.
 - **No real payment.** Checkout is simulated, and you choose whether it succeeds or fails.
 - **No real video.** The darshan player is a shell. The YouTube player is connected in Phase 4.

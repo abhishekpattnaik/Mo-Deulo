@@ -86,7 +86,8 @@ async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
   try {
     return (await request(`${API.baseUrl}${path}`, {
       ...init,
-      headers: { "content-type": "application/json", authorization: `Bearer ${await accessToken()}`, ...init.headers },
+      // A content type is sent only with a body: the server rejects an empty JSON body.
+      headers: { ...(init.body ? { "content-type": "application/json" } : {}), authorization: `Bearer ${await accessToken()}`, ...init.headers },
     })) as T;
   } catch (error) {
     if (error instanceof ApiError && error.status === 401) write(null); // token rejected: ask to sign in again
@@ -96,3 +97,5 @@ async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
 
 export const apiGet = <T,>(path: string) => call<T>(path);
 export const apiPost = <T,>(path: string, body: unknown) => call<T>(path, { method: "POST", body: JSON.stringify(body) });
+export const apiPut = <T,>(path: string, body: unknown) => call<T>(path, { method: "PUT", body: JSON.stringify(body) });
+export const apiDelete = <T,>(path: string) => call<T>(path, { method: "DELETE" });

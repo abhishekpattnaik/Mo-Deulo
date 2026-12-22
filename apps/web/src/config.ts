@@ -12,7 +12,25 @@ export const PORTAL = {
   logoSize: 40,
 } as const;
 
-export const ROUTES = { home: "/", admin: "/admin", trust: "/trust" } as const;
+export const ROUTES = { home: "/", admin: "/admin", trust: "/trust", trustRituals: "/trust/rituals" } as const;
+
+/** Pages inside the Temple Trust workspace. */
+export const TRUST_PAGES = [
+  { href: ROUTES.trust, label: "Daily worklist" },
+  { href: ROUTES.trustRituals, label: "Ritual times" },
+] as const;
+
+/** Ritual times a trust enters, which devotees' alerts are planned from. */
+export const RITUALS = {
+  types: [
+    { value: "aarti", label: "Aarti" },
+    { value: "live_chant", label: "Live chant" },
+  ],
+  /** Index 0 is Sunday, matching the server's days_of_week. */
+  weekdays: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
+  titleMaxLength: 80,
+  defaultTime: "06:00",
+} as const;
 
 /** Workspaces shown in the header and on the home page. */
 export const WORKSPACES = [
@@ -29,7 +47,7 @@ export const WORKSPACES = [
     nav: "Temple Trust",
     tier: "Tier 2",
     title: "Temple Trust",
-    body: "Accept paid seva bookings, assign pandits and print the pandit day list.",
+    body: "Accept paid seva bookings, assign pandits, print the pandit day list and keep the temple's ritual times.",
     gradient: "feature_booking",
   },
 ] as const;
@@ -77,6 +95,9 @@ export const ENDPOINTS = {
   streamDecision: (id: string) => `/staff/streams/${encodeURIComponent(id)}/decision`,
   reconciliation: "/staff/reconciliation",
   refunded: (bookingId: string) => `/staff/bookings/${encodeURIComponent(bookingId)}/refunded`,
+  rituals: (templeId: string) => `/staff/rituals?temple_id=${encodeURIComponent(templeId)}`,
+  ritualCreate: "/staff/rituals",
+  ritual: (id: string) => `/staff/rituals/${encodeURIComponent(id)}`,
   temples: "/temples",
   pandits: "/pandits",
 } as const;
