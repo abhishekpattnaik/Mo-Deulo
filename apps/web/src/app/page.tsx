@@ -1,19 +1,6 @@
 import Link from "next/link";
-
-const ROLES = [
-  {
-    href: "/admin",
-    tier: "Tier 1",
-    title: "Platform Admin",
-    body: "Approve temple YouTube channels and videos before they appear in the app, and clear payment reconciliation alerts.",
-  },
-  {
-    href: "/trust",
-    tier: "Tier 2",
-    title: "Temple Trust",
-    body: "Accept paid seva bookings, assign pandits and print the pandit day list.",
-  },
-] as const;
+import { tokens } from "@modeula/ui-tokens";
+import { WORKSPACES } from "@/config";
 
 export default function Home() {
   return (
@@ -25,15 +12,20 @@ export default function Home() {
         </p>
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
-        {ROLES.map((r) => (
+        {WORKSPACES.map((w) => (
           <Link
-            key={r.href}
-            href={r.href}
-            className="rounded-2xl border border-line bg-surface p-5 transition-colors hover:border-accent-line hover:bg-accent-soft"
+            key={w.href}
+            href={w.href}
+            className="overflow-hidden rounded-2xl border border-line bg-surface shadow-sm transition-shadow hover:shadow-lg"
           >
-            <p className="text-xs font-medium text-accent">{r.tier}</p>
-            <h2 className="mt-1 text-lg font-semibold">{r.title}</h2>
-            <p className="mt-2 text-sm text-ink-2">{r.body}</p>
+            <div
+              className="px-5 py-4 text-on-dark"
+              style={{ background: `linear-gradient(120deg, ${tokens.gradients[w.gradient].join(", ")})` }}
+            >
+              <p className="text-xs font-medium text-on-dark-muted">{w.tier}</p>
+              <h2 className="mt-1 text-lg font-semibold">{w.title}</h2>
+            </div>
+            <p className="p-5 text-sm text-ink-2">{w.body}</p>
           </Link>
         ))}
       </div>

@@ -1,9 +1,9 @@
 export type StatusTone = "success" | "warning" | "error" | "neutral";
 
 const TONES: Record<StatusTone, string> = {
-  success: "bg-green-100 text-success",
-  warning: "bg-amber-100 text-warning",
-  error: "bg-red-100 text-error",
+  success: "bg-success-soft text-success",
+  warning: "bg-warning-soft text-warning",
+  error: "bg-error-soft text-error",
   neutral: "bg-subtle text-ink-2",
 };
 

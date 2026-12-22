@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-/* Colour values come from packages/ui-tokens (set as --md-* variables in layout.tsx). */
+/* Every colour comes from packages/ui-tokens (set as --md-* variables in layout.tsx). */
 @theme inline {
   --color-canvas: var(--md-bg-canvas);
   --color-surface: var(--md-bg-surface);
@@ -9,23 +9,33 @@
   --color-ink: var(--md-text-primary);
   --color-ink-2: var(--md-text-secondary);
   --color-ink-3: var(--md-text-muted);
+  --color-on-dark: var(--md-on-dark);
+  --color-on-dark-muted: var(--md-on-dark-muted);
   --color-accent: var(--md-accent);
   --color-accent-soft: var(--md-accent-soft);
   --color-accent-line: var(--md-accent-border);
   --color-success: var(--md-success);
+  --color-success-soft: var(--md-success-soft);
   --color-warning: var(--md-warning);
+  --color-warning-soft: var(--md-warning-soft);
   --color-error: var(--md-error);
+  --color-error-soft: var(--md-error-soft);
   --font-sans: var(--font-jakarta), var(--font-oriya), var(--font-devanagari), sans-serif;
 }
 
 body {
-  background: var(--md-bg-canvas);
+  background: var(--md-canvas-gradient);
+  background-attachment: fixed;
   color: var(--md-text-primary);
+}
+
+.bg-hero {
+  background: var(--md-hero-gradient);
 }
 
 @media print {
   body {
-    background: #ffffff;
+    background: var(--md-bg-surface);
   }
   @page {
     margin: 12mm;

@@ -2,17 +2,17 @@
 
 import { useState } from "react";
 import type { FulfilmentStatus } from "@modeula/shared-types";
-import {
-  FULFILMENT_LABEL, pandits, SAMPLE_DAYS, temples, templeName, worklist, type TempleId, type WorklistRow,
-} from "@/mocks/portal";
-import { formatDay, formatMoney, formatTime } from "./format";
-import { StatusPill, type StatusTone } from "./StatusPill";
+import { DEFAULT_TEMPLE_ID, PORTAL, SAMPLE_DAYS } from "@/config";
+import { FULFILMENT_LABEL, pandits, temples, templeName, type TempleId } from "@/shared/catalog";
+import { formatDay, formatMoney, formatTime } from "@/shared/format";
+import { StatusPill, type StatusTone } from "@/shared/StatusPill";
+import { worklist, type WorklistRow } from "./data";
 
 const TONE: Record<FulfilmentStatus, StatusTone> = {
   awaiting_trust: "warning", accepted: "neutral", assigned_to_pandit: "neutral", completed: "success", missed: "error",
 };
 
-const th = "px-3 py-2 text-left text-xs font-medium text-ink-3 print:px-2 print:text-black";
+const th = "px-3 py-2 text-left text-xs font-medium text-ink-3 print:px-2 print:text-ink";
 const td = "px-3 py-3 align-top text-sm print:px-2 print:py-2";
 const btn = "min-h-9 whitespace-nowrap rounded-lg border px-3 text-sm font-semibold";
 const select = "min-h-9 rounded-lg border border-line bg-surface px-2 text-sm";
@@ -21,7 +21,7 @@ export function TrustWorklist() {
   // Sample build: changes live in this browser tab only. In Phase 2 a trust user
   // sees one temple, enforced by row-level security on temple_id.
   const [rows, setRows] = useState<WorklistRow[]>(worklist);
-  const [templeId, setTempleId] = useState<TempleId>("lingaraj");
+  const [templeId, setTempleId] = useState<TempleId>(DEFAULT_TEMPLE_ID);
   const [day, setDay] = useState<string>(SAMPLE_DAYS[0]);
 
   const update = (id: string, patch: Partial<WorklistRow>) =>
@@ -49,7 +49,7 @@ export function TrustWorklist() {
             {SAMPLE_DAYS.map((d) => <option key={d} value={d}>{formatDay(d)}</option>)}
           </select>
         </label>
-        <button className={`${btn} ml-auto border-accent bg-accent text-white`} onClick={() => window.print()}>
+        <button className={`${btn} ml-auto border-accent bg-accent text-on-dark`} onClick={() => window.print()}>
           Print pandit day list
         </button>
       </div>
@@ -62,7 +62,7 @@ export function TrustWorklist() {
 
       <div className="overflow-x-auto rounded-2xl border border-line bg-surface print:overflow-visible print:rounded-none print:border-0">
         <table className="w-full min-w-[820px] border-collapse print:min-w-0">
-          <thead className="border-b border-line bg-subtle print:bg-white">
+          <thead className="border-b border-line bg-subtle print:bg-surface">
             <tr>
               <th className={th}>Time</th>
               <th className={th}>Seva</th>
@@ -87,7 +87,7 @@ export function TrustWorklist() {
                   <td className={`${td} whitespace-nowrap font-semibold tabular-nums`}>{formatTime(r.slot_at)}</td>
                   <td className={td}>
                     {r.seva}
-                    {r.address && <div className="text-xs text-ink-3 print:text-black">{r.address}</div>}
+                    {r.address && <div className="text-xs text-ink-3 print:text-ink">{r.address}</div>}
                   </td>
                   <td className={td}>{r.devotee_name}</td>
                   <td className={td}>{r.gotra ?? "—"}</td>
@@ -122,18 +122,18 @@ export function TrustWorklist() {
                   <td className={`${td} print:hidden`}>
                     <div className="flex gap-2">
                       {r.fulfilment_status === "awaiting_trust" && (
-                        <button className={`${btn} border-accent bg-accent text-white`} onClick={() => update(r.booking_id, { fulfilment_status: "accepted" })}>Accept</button>
+                        <button className={`${btn} border-accent bg-accent text-on-dark`} onClick={() => update(r.booking_id, { fulfilment_status: "accepted" })}>Accept</button>
                       )}
                       {r.fulfilment_status === "assigned_to_pandit" && (
                         <>
-                          <button className={`${btn} border-accent bg-accent text-white`} onClick={() => update(r.booking_id, { fulfilment_status: "completed" })}>Mark completed</button>
+                          <button className={`${btn} border-accent bg-accent text-on-dark`} onClick={() => update(r.booking_id, { fulfilment_status: "completed" })}>Mark completed</button>
                           <button className={`${btn} border-line bg-surface`} onClick={() => update(r.booking_id, { fulfilment_status: "missed" })}>Mark missed</button>
                         </>
                       )}
                     </div>
                   </td>
                   <td className={`${td} hidden print:table-cell`}>
-                    <span className="inline-block h-4 w-4 border border-black" />
+                    <span className="inline-block h-4 w-4 border border-ink" />
                   </td>
                 </tr>
               );
@@ -145,7 +145,7 @@ export function TrustWorklist() {
       <p className="text-sm text-ink-2 print:hidden">
         {visible.length} paid booking{visible.length === 1 ? "" : "s"} · {formatMoney(total)} collected
       </p>
-      <p className="hidden text-xs print:block">Mo Deula (ମୋ ଦେଉଳ) · sample data</p>
+      <p className="hidden text-xs print:block">{PORTAL.footer}</p>
     </div>
   );
 }

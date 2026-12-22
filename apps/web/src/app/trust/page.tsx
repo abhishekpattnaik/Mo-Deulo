@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { TrustWorklist } from "@/components/TrustWorklist";
+import { TrustWorklist } from "@/features/trust/TrustWorklist";
 
 export const metadata: Metadata = { title: "Trust worklist · Mo Deula Portal" };
 

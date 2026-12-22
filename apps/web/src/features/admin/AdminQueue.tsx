@@ -1,11 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import {
-  reconciliationAlerts, streamRequests, templeName, type ApprovalStatus,
-} from "@/mocks/portal";
-import { formatDateTime, formatMoney } from "./format";
-import { StatusPill, type StatusTone } from "./StatusPill";
+import { templeName } from "@/shared/catalog";
+import { formatDateTime, formatMoney } from "@/shared/format";
+import { StatusPill, type StatusTone } from "@/shared/StatusPill";
+import { reconciliationAlerts, streamRequests, type ApprovalStatus } from "./data";
 
 const APPROVAL_TONE: Record<ApprovalStatus, StatusTone> = { pending: "warning", approved: "success", rejected: "error" };
 const APPROVAL_LABEL: Record<ApprovalStatus, string> = { pending: "Pending", approved: "Approved", rejected: "Rejected" };
@@ -43,7 +42,7 @@ export function AdminQueue() {
               aria-selected={filter === f}
               onClick={() => setFilter(f)}
               className={`min-h-9 rounded-full border px-4 text-sm font-medium ${
-                filter === f ? "border-accent bg-accent text-white" : "border-line bg-surface text-ink-2"
+                filter === f ? "border-accent bg-accent text-on-dark" : "border-line bg-surface text-ink-2"
               }`}
             >
               {APPROVAL_LABEL[f]} ({count(f)})
@@ -84,7 +83,7 @@ export function AdminQueue() {
                   <td className={td}>
                     <div className="flex gap-2">
                       {s.status !== "approved" && (
-                        <button className={`${btn} border-accent bg-accent text-white`} onClick={() => decide(s.id, "approved")}>Approve</button>
+                        <button className={`${btn} border-accent bg-accent text-on-dark`} onClick={() => decide(s.id, "approved")}>Approve</button>
                       )}
                       {s.status !== "rejected" && (
                         <button className={`${btn} border-line bg-surface`} onClick={() => decide(s.id, "rejected")}>Reject</button>

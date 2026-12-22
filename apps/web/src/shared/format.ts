@@ -1,22 +1,23 @@
+import { FORMAT } from "@/config";
+
 /** ₹501 / ₹5,100 from paise. */
 export function formatMoney(paise: number): string {
-  const rupees = paise / 100;
+  const rupees = paise / FORMAT.paisePerRupee;
   const [whole, fraction] = rupees.toFixed(Number.isInteger(rupees) ? 0 : 2).split(".");
   // Indian grouping (12,34,567), done by hand for the same server/browser reason as the dates below.
   const grouped = whole.length > 3
     ? `${whole.slice(0, -3).replace(/\B(?=(\d{2})+(?!\d))/g, ",")},${whole.slice(-3)}`
     : whole;
-  return `₹${grouped}${fraction ? `.${fraction}` : ""}`;
+  return `${FORMAT.currencySymbol}${grouped}${fraction ? `.${fraction}` : ""}`;
 }
 
 // Dates are formatted by hand, in India time, instead of with Intl: the server and
 // the browser ship different locale data, and any difference breaks hydration.
-const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000;
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
 /** A Date whose UTC fields read as India time. */
-const ist = (iso: string) => new Date(new Date(iso).getTime() + IST_OFFSET_MS);
+const ist = (iso: string) => new Date(new Date(iso).getTime() + FORMAT.timeZoneOffsetMs);
 
 export function formatTime(iso: string): string {
   const d = ist(iso);
@@ -26,7 +27,7 @@ export function formatTime(iso: string): string {
 
 /** "Wednesday, 23 December 2026" from "2026-12-23". */
 export function formatDay(isoDate: string): string {
-  const d = ist(`${isoDate}T00:00:00+05:30`);
+  const d = ist(`${isoDate}T00:00:00${FORMAT.timeZoneSuffix}`);
   return `${WEEKDAYS[d.getUTCDay()]}, ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
 }
 
