@@ -23,3 +23,10 @@ You are building **Mo Deula** (`ମୋ ଦେଉଳ` in Odia / `मो देउ
 - **Lucky Colour Theme Safety Rule:** Dynamic lucky colour tints **only** `accent_primary`, `accent_soft_bg`, `accent_border`, and `active_tab_icon`. **ALWAYS** wrap UPI Checkout, Payment Receipts, Refund/Error States, and the YouTube Darshan player in `freezeTheme={true}` (neutral accessible colors).
 - **Localization (`i18next`):** Support `or` (Odia), `hi` (Hindi), and `en` (English) using `Noto Sans Oriya` and `Noto Sans Devanagari`. Switching language must persist and **never** clear an in-progress booking or selected city/temple.
 - **YouTube Compliance:** Official IFrame Player only, tap-to-play, native controls intact, minimum `200×200` CSS px. No audio-only toggle, no downloading, no background playback, no app-inserted player ads.
+## Code Structure Rules
+- **No hardcoded values.** Behaviour constants (storage keys, routes, limits, timings, feature switches) live in `apps/mobile/src/config/` (portal: `apps/web/src/config.ts`). Design values (colours, gradients, shadows, sizes) live in `packages/ui-tokens/tokens.json`. Interface text lives in locale files.
+- **Features are isolated.** Each feature is a folder under `apps/mobile/src/features/` with its own screens, data and `locales/`. A feature imports only from `config`, `core` and the shared packages, never from another feature.
+- **One registry.** `apps/mobile/src/registry.ts` is the only file that lists features. Route files under `src/app/` are thin wrappers around feature screens.
+- **Feature switches.** Every feature has a flag in `config/features.ts`; turning it off must not require any other change.
+- **Run `pnpm lint` before finishing.** It fails on cross-feature imports and on hardcoded colours, storage keys or route strings.
+- **Gradients** come from named entries in `tokens.json`. Lucky-tinted surfaces may add the fixed `sheen` overlay but must not introduce new tinted colours.

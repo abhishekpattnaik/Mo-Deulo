@@ -17,6 +17,8 @@
 - [Tech stack](#tech-stack)
 - [Getting started](#getting-started)
 - [Repository layout](#repository-layout)
+- [Where to change things](#where-to-change-things)
+- [Adding or removing a feature](#adding-or-removing-a-feature)
 - [Architecture](#architecture)
 - [State machines and flows](#state-machines-and-flows)
 - [Design patterns](#design-patterns)
@@ -96,7 +98,7 @@ Phase 1 still needs a hands-on pass on a physical phone before it is signed off.
 
 | Screen | What it does |
 | :--- | :--- |
-| Today | The day at a glance: temple, lucky colour, Panji summary, today's darshan, and shortcuts to book a seva or decorate a temple. |
+| Today | The day at a glance: temple, lucky colour, coloured shortcuts to every feature, the Panji summary, today's darshan and a Book a seva button. |
 | Panji | 30 days of tithi, paksha, nakshatra, yoga, sunrise and sunset. Swipe between days. Lists upcoming festivals. |
 | Darshan | A player area and schedule for each temple, covering all five broadcast states (upcoming, awaiting broadcast, live, replay, unavailable). |
 | Book Seva / Grah Pravesh | Pick a seva, a date and a time slot (or a muhurat and address for Grah Pravesh), then pay through a mock UPI checkout. |
@@ -139,6 +141,7 @@ pnpm dev:mobile   # Expo dev server. Scan the QR code with Expo Go, or press i (
 pnpm dev:web      # Portal at http://localhost:3000
 
 pnpm typecheck    # Type-check every package
+pnpm lint         # Structure rules for the app, ESLint for the portal
 pnpm build:web    # Production build of the portal
 ```
 
@@ -149,30 +152,71 @@ The mobile app runs in **Expo Go**; no development build is needed yet. Expo Go 
 ```text
 .
 ├── CLAUDE.md                     Engineering rules for this project
-├── docs/
-│   ├── 01-architecture-and-diagrams.md
-│   ├── 02-roadmap-and-phases.md
-│   └── images/                   Screenshots used in this README
+├── docs/                         Architecture, roadmap, README images
 ├── apps/
-│   ├── mobile/                   Expo app
+│   ├── mobile/
 │   │   ├── assets/               Logo, icons, startup animation
+│   │   ├── scripts/              check-conventions.mjs (structure rules)
 │   │   └── src/
-│   │       ├── app/              Screens (file-based routes)
-│   │       ├── components/       Shared UI pieces
-│   │       ├── i18n/             Odia, Hindi and English strings
-│   │       ├── mocks/            Sample data and the mock data-access layer
-│   │       ├── state/            Preferences and booking providers
-│   │       ├── temple/           Skia artwork for Create Your Temple
-│   │       └── theme/            Theme provider and typography
-│   └── web/                      Next.js portal
+│   │       ├── config/           Behaviour settings: keys, routes, limits, timings, feature switches
+│   │       ├── core/             Shared foundation every feature may use
+│   │       │   ├── ui/           Buttons, cards, text, gradients, screen shell
+│   │       │   ├── theme/        Theme provider, typography, shadows
+│   │       │   ├── i18n/         Translation setup and shared strings
+│   │       │   ├── prefs/        Language, city and theme preferences
+│   │       │   ├── catalog/      Cities and temples
+│   │       │   └── format/       Money and date formatting
+│   │       ├── features/         One folder per feature; features never import each other
+│   │       │   ├── today/        Home screen shell
+│   │       │   ├── panji/
+│   │       │   ├── darshan/
+│   │       │   ├── booking/      Book Seva, checkout, receipt, My Bookings
+│   │       │   ├── temple/       Create Your Temple
+│   │       │   ├── settings/
+│   │       │   └── startup/      Startup animation
+│   │       ├── registry.ts       The one file that lists the features
+│   │       └── app/              Route files: thin wrappers around feature screens
+│   └── web/
 │       └── src/
-│           ├── app/              Home, /admin, /trust
-│           ├── components/       Admin queue, trust worklist
-│           └── mocks/            Portal sample data
+│           ├── config.ts         Portal settings
+│           ├── features/         admin/ and trust/
+│           ├── shared/           Formatting, status pill, shared sample data
+│           └── app/              Home, /admin, /trust
 └── packages/
     ├── shared-types/             Zod schemas and TypeScript types
-    └── ui-tokens/                tokens.json and Lucky Colour resolution
+    └── ui-tokens/                tokens.json: every colour, gradient, shadow, size
 ```
+
+Inside a feature folder the layout is always the same: `data/` (sample data and its access functions), `components/`, `screens/` or a single screen file, `locales/` (its own Odia, Hindi and English strings), and an `index.ts` that is the only file other code may import.
+
+## Where to change things
+
+There are three places, and nothing else should hold a literal value.
+
+| You want to change | Edit | Examples |
+| :--- | :--- | :--- |
+| How the app behaves | [`apps/mobile/src/config/`](apps/mobile/src/config) | Storage keys, routes, tab order, the 10-minute slot hold, slot times and capacity, swipe thresholds, canvas item limit, startup timings, feature switches |
+| How the app looks | [`packages/ui-tokens/tokens.json`](packages/ui-tokens/tokens.json) | Colours, gradients, shadows, type sizes, spacing, corner radii, the seven Lucky Colour palettes, illustration colours |
+| What the app says | `locales/` inside each feature, and [`core/i18n/locales`](apps/mobile/src/core/i18n/locales) for shared strings | Every label, in three languages |
+
+The portal has the same split: [`apps/web/src/config.ts`](apps/web/src/config.ts) for behaviour and the same `tokens.json` for looks.
+
+Sample data (temples, Panji entries, sevas, bookings) lives in each feature's `data/` folder and is replaced by the real API in Phase 2.
+
+`pnpm lint` fails the build if a hardcoded colour, storage key or route string appears outside these places.
+
+## Adding or removing a feature
+
+**To switch a feature off,** set its flag to `false` in [`config/features.ts`](apps/mobile/src/config/features.ts). Its tab, its Today shortcut and its Today card disappear, and its screens redirect home. No other file changes.
+
+**To add a feature:**
+
+1. Create `src/features/<name>/` with its screens, data and `locales/`.
+2. Export a module from its `index.ts` describing what it offers: its translations, and optionally a Today shortcut, a Today card and a state provider.
+3. Add a flag in `config/features.ts` and routes in `config/routes.ts`.
+4. List the module in [`registry.ts`](apps/mobile/src/registry.ts) and add a thin route file under `src/app/`.
+
+A feature may import from `config`, `core` and the shared packages, and from nothing else. `pnpm lint` fails if one feature imports another.
 
 ## Architecture
 
@@ -220,29 +264,56 @@ flowchart TB
 
 ### How the mobile app is put together
 
-State lives in providers above navigation, so screens can come and go without losing it.
+Features sit side by side and never reference each other. The registry collects what each one offers, and the app shell composes the result.
 
 ```mermaid
 flowchart TB
-  Root["Root layout<br/>fonts, splash, startup animation"]
-  Prefs["PrefsProvider<br/>language, city, lucky colour on or off<br/>saved on the device"]
-  Booking["BookingProvider<br/>booking draft, bookings list"]
-  Theme["ThemeProvider<br/>resolves today's accent colours"]
-  Nav["Expo Router stack"]
-  Tabs["Tabs: Today, Panji, Darshan,<br/>My Bookings, Settings"]
-  Flow["Stack screens: Book Seva, Checkout,<br/>Receipt, Booking details,<br/>Create Your Temple"]
-  Scope["ThemeScope freezeTheme<br/>neutral colours"]
-  Mocks["mocks/api.ts<br/>same shapes as the future REST API"]
-  Types["shared-types<br/>Zod validation"]
+  subgraph Shell["App shell"]
+    Routes["Route files<br/>src/app"]
+    Registry["registry.ts<br/>lists enabled features"]
+  end
 
-  Root --> Prefs --> Booking --> Theme --> Nav
-  Nav --> Tabs
-  Nav --> Flow
-  Flow --> Scope
-  Tabs --> Mocks
-  Flow --> Mocks
-  Mocks --> Types
+  subgraph Features["Features: isolated, never import each other"]
+    Today["today"]
+    Panji["panji"]
+    Darshan["darshan"]
+    Booking["booking"]
+    Temple["temple"]
+    Settings["settings"]
+  end
+
+  subgraph Core["core: shared foundation"]
+    UI["ui"]
+    Theme["theme"]
+    I18n["i18n"]
+    Prefs["prefs"]
+    Catalog["catalog"]
+  end
+
+  Config["config<br/>keys, routes, limits, flags"]
+  Tokens["ui-tokens<br/>colours, gradients, shadows"]
+  Types["shared-types<br/>Zod schemas"]
+
+  Routes --> Registry
+  Routes --> Features
+  Registry --> Features
+  Features --> Core
+  Features --> Config
+  Core --> Config
+  Core --> Tokens
+  Features --> Types
 ```
+
+What a feature hands to the registry:
+
+| It offers | Used for |
+| :--- | :--- |
+| Translations | Registered under the feature's own key, for example `t("panji.title")` |
+| A Today shortcut | A coloured tile on the home screen |
+| A Today card | A card on the home screen, such as today's Panji |
+| A state provider | State that must outlive a single screen, such as the booking in progress |
+
+The Today screen renders whatever shortcuts and cards it is handed. It does not know which features exist.
 
 ### Data model (planned for Phase 2)
 
@@ -376,18 +447,31 @@ These are the patterns the code follows. Each one names the file to read first.
 
 | Pattern | What it means here | Where |
 | :--- | :--- | :--- |
-| **One contract, shared everywhere** | Zod schemas are the single definition of every data shape. Mobile, web and the future API import the same schemas. Mock data is validated against them, so drift shows up now and not in Phase 2. | [`packages/shared-types`](packages/shared-types/src) |
-| **Mock layer shaped like the API** | Screens never read sample data directly. They call functions named after the future REST endpoints. Phase 2 swaps the function bodies for `fetch` calls and leaves the screens alone. | [`mocks/api.ts`](apps/mobile/src/mocks/api.ts) |
-| **Design tokens as the single source** | Colours, type sizes, spacing and the seven Lucky Colour palettes live in one JSON file that both apps read. | [`tokens.json`](packages/ui-tokens/tokens.json) |
-| **Scoped theme override** | The lucky colour tints only four accent values. Wrapping a subtree in `<ThemeScope freezeTheme>` replaces those with neutral colours. Components inside need no special code. | [`ThemeProvider.tsx`](apps/mobile/src/theme/ThemeProvider.tsx) |
-| **State above navigation** | The booking draft lives in a provider above the router. Changing language, or moving between screens, never clears a booking in progress. | [`state/booking.tsx`](apps/mobile/src/state/booking.tsx) |
-| **Two state machines, not one** | `payment_status` and `fulfilment_status` are separate fields with separate transitions. A booking can be "Paid" and "Missed" at once, which a single status could not express. | [`booking.ts`](packages/shared-types/src/booking.ts) |
-| **Reserve, then pay** | A slot is held for 10 minutes before payment starts. A failed or expired payment releases the hold. A full slot is refused before any money moves. | [`mocks/sevas.ts`](apps/mobile/src/mocks/sevas.ts) |
-| **Content and interface text kept apart** | Interface strings live in locale files. Content that comes from data (temple names, tithis, seva names) carries its own translations, with English as the fallback. | [`common.ts`](packages/shared-types/src/common.ts) |
-| **Animation on the UI thread** | Gestures and animations run as Reanimated worklets and change only `transform` and `opacity`, so they stay smooth while JavaScript is busy. | [`panji.tsx`](apps/mobile/src/app/(tabs)/panji.tsx) |
-| **Drawing and touch as two layers** | On the temple canvas, Skia draws each decoration and an invisible view on top handles its touches. Both read the same shared position values. | [`temple/index.tsx`](apps/mobile/src/app/temple/index.tsx) |
-| **File-based routing** | A file under `src/app` is a screen, in both the mobile app and the portal. | [`apps/mobile/src/app`](apps/mobile/src/app) |
-| **Modular monolith** (planned) | One backend service, split into isolated modules with `Controller → Service → Repository` layers. No microservices. | [`docs/01`](docs/01-architecture-and-diagrams.md) |
+| **Central configuration** | Behaviour values live in one config folder, design values in one tokens file. Nothing else holds a literal key, route, limit, timing or colour. | [`config/`](apps/mobile/src/config), [`tokens.json`](packages/ui-tokens/tokens.json) |
+| **Feature modules with a registry** | Each feature is a self-contained folder that exports one module. A single registry lists them, and the shell composes tabs, shortcuts, cards and providers from that list. | [`registry.ts`](apps/mobile/src/registry.ts), [`core/feature.ts`](apps/mobile/src/core/feature.ts) |
+| **Feature switches** | One flag per feature removes it from the app without touching other code. | [`config/features.ts`](apps/mobile/src/config/features.ts) |
+| **Enforced boundaries** | A script fails the build when a feature imports another feature, or when a hardcoded colour, storage key or route appears. | [`check-conventions.mjs`](apps/mobile/scripts/check-conventions.mjs) |
+| **Dependency injection** | The theme needs the Panji's lucky colour but must not depend on the Panji feature, so the shell passes it in as a function. | [`ThemeProvider.tsx`](apps/mobile/src/core/theme/ThemeProvider.tsx) |
+| **One contract, shared everywhere** | Zod schemas are the single definition of every data shape. Mobile, web and the future API import the same schemas. | [`packages/shared-types`](packages/shared-types/src) |
+| **Data access shaped like the API** | Screens call functions named after the future REST endpoints. Phase 2 swaps the function bodies for `fetch` calls and leaves the screens alone. | [`panji/data/api.ts`](apps/mobile/src/features/panji/data/api.ts) |
+| **Scoped theme override** | The lucky colour tints only four accent values. Wrapping a subtree in `<ThemeScope freezeTheme>` replaces those with neutral colours. | [`ThemeProvider.tsx`](apps/mobile/src/core/theme/ThemeProvider.tsx) |
+| **State above navigation** | The booking draft lives in a provider above the router. Changing language, or moving between screens, never clears a booking in progress. | [`BookingProvider.tsx`](apps/mobile/src/features/booking/state/BookingProvider.tsx) |
+| **Two state machines, not one** | `payment_status` and `fulfilment_status` are separate fields with separate transitions. | [`booking.ts`](packages/shared-types/src/booking.ts) |
+| **Reserve, then pay** | A slot is held for 10 minutes before payment starts. A failed or expired payment releases the hold. | [`booking/data/sevas.ts`](apps/mobile/src/features/booking/data/sevas.ts) |
+| **Content and interface text kept apart** | Interface strings live in locale files. Content from data carries its own translations, with English as the fallback. | [`common.ts`](packages/shared-types/src/common.ts) |
+| **Animation on the UI thread** | Gestures and animations run as Reanimated worklets and change only `transform` and `opacity`. | [`PanjiScreen.tsx`](apps/mobile/src/features/panji/PanjiScreen.tsx) |
+| **Drawing and touch as two layers** | On the temple canvas, Skia draws each decoration and an invisible view on top handles its touches. | [`TempleScreen.tsx`](apps/mobile/src/features/temple/TempleScreen.tsx) |
+| **Modular monolith** (planned) | One backend service, split into isolated modules with `Controller → Service → Repository` layers. | [`docs/01`](docs/01-architecture-and-diagrams.md) |
+
+### Performance choices
+
+- **Lookups are indexed once.** Temples, sevas, pandits and Panji entries are read through maps built at start-up, not searched on every render.
+- **Lists re-render one row at a time.** Row components are memoised, and long lists use a virtualised list.
+- **State is split by how often it changes.** The booking form and the bookings list use separate contexts, so typing a name does not redraw the list.
+- **The checkout timer redraws only itself.** The countdown owns its own clock, so the rest of the screen stays still each second.
+- **Off-screen tabs are frozen** and do no work until they are shown again.
+- **Text styles are built once** for every script and size, so drawing text allocates nothing.
+- **The in-app logo is sized for the screen** (192 px), not the 512 px original.
 
 ## Design tokens and the Lucky Colour theme
 
@@ -404,6 +488,8 @@ Each day has a lucky colour. It changes four values only: the primary accent, th
 | Saturday | Royal Indigo / Blue | `#1D4ED8` |
 
 **Which colour wins.** If the devotee has chosen a city and that day's Panji entry names a lucky colour, the Panji colour is used. Otherwise the app falls back to the weekday colour above.
+
+**Gradients.** The hero header and the shortcut tiles use fixed brand gradients from `tokens.json`, so they look the same every day. Accent buttons keep the day's colour and add a fixed light-to-dark sheen for depth, which introduces no new tinted colour.
 
 **Where the colour never applies.** UPI checkout, payment receipts, refund and error states, and the darshan player always render in neutral colours. Status colours (live, success, warning, error) and the logo are never tinted either.
 
