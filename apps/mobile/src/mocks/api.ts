@@ -2,7 +2,7 @@
  * Mock data access layer. Function names/shapes mirror the Phase 2 REST
  * endpoints (e.g. GET /v1/today), so swapping to fetch() touches only this file.
  */
-import { TodayResponseSchema, type PanjiEntry, type TodayResponse } from "@modeula/shared-types";
+import { TodayResponseSchema, type Darshan, type PanjiEntry, type TodayResponse } from "@modeula/shared-types";
 import { darshans } from "./darshan";
 import { isoDate, panjiEntries } from "./panji";
 import { temples } from "./temples";
@@ -15,6 +15,11 @@ export function getPanjiEntry(date: Date, cityId: string): PanjiEntry | undefine
 /** Mirrors GET /v1/panji?city_id=…&from=today&days=30 */
 export function getPanjiRange(cityId: string): PanjiEntry[] {
   return panjiEntries.filter((p) => p.city_id === cityId);
+}
+
+/** Mirrors GET /v1/temples/:id/darshans */
+export function getDarshans(templeId: string): Darshan[] {
+  return darshans.filter((d) => d.temple_id === templeId);
 }
 
 export function getToday(cityId: string): TodayResponse {

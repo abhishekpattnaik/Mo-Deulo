@@ -5,42 +5,24 @@ import { ScrollView, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import Animated, { FadeInDown } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
-import type { DarshanState } from "@modeula/shared-types";
 import { tokens } from "@modeula/ui-tokens";
 import { AppText } from "@/components/AppText";
 import { Card } from "@/components/Card";
 import { Chip } from "@/components/Chip";
+import { DarshanBadge } from "@/components/DarshanBadge";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { MockBadge } from "@/components/MockBadge";
 import { PanjiFacts } from "@/components/PanjiFacts";
 import { PressableScale } from "@/components/PressableScale";
 import { TempleArt } from "@/components/TempleArt";
 import { useLocalized } from "@/components/useLocalized";
+import { formatTime } from "@/components/formatTime";
 import { getToday } from "@/mocks/api";
 import { cities, DEFAULT_CITY_ID } from "@/mocks/temples";
 import { usePrefs } from "@/state/prefs";
 import { useTheme } from "@/theme/ThemeProvider";
 
 const S = tokens.spacing;
-
-/** Status colours are fixed tokens: the LIVE badge is never lucky-tinted. */
-function DarshanBadge({ state }: { state: DarshanState }) {
-  const { t } = useTranslation();
-  const { colors } = useTheme();
-  const live = state === "live";
-  return (
-    <View style={{
-      flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start",
-      backgroundColor: live ? colors.status_live : colors.bg_subtle,
-      borderRadius: tokens.radius.pill, paddingHorizontal: S.sm, paddingVertical: 2,
-    }}>
-      {live && <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: "#FFFFFF" }} />}
-      <AppText variant="caption" style={{ color: live ? "#FFFFFF" : colors.text_secondary }}>
-        {t(`darshan.state.${state}`)}
-      </AppText>
-    </View>
-  );
-}
 
 export default function Today() {
   const { t } = useTranslation();
@@ -56,8 +38,6 @@ export default function Today() {
   const weekdays = t("weekdays", { returnObjects: true }) as string[];
   const months = t("months", { returnObjects: true }) as string[];
   const dateLabel = `${weekdays[now.getDay()]}, ${now.getDate()} ${months[now.getMonth()]} ${now.getFullYear()}`;
-  const time = (iso?: string) =>
-    iso ? new Date(iso).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" }) : "";
 
   return (
     <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: colors.bg_canvas }}>
@@ -143,7 +123,7 @@ export default function Today() {
                     <View style={{ flexDirection: "row", alignItems: "center", gap: S.sm }}>
                       <DarshanBadge state={darshan.state} />
                       {darshan.state !== "live" && !!darshan.scheduled_at && (
-                        <AppText variant="caption" tone="secondary">{time(darshan.scheduled_at)}</AppText>
+                        <AppText variant="caption" tone="secondary">{formatTime(darshan.scheduled_at)}</AppText>
                       )}
                     </View>
                   </View>
