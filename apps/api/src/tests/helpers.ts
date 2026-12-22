@@ -59,6 +59,10 @@ export async function devotee(): Promise<{ id: string; token: string }> {
   return { id: user.id, token: await signIn(email, password) };
 }
 
+/** Makes a devotee follow (or unfollow) a temple. */
+export const follow = (token: string, templeId: string, following = true) =>
+  api(following ? "PUT" : "DELETE", `/temples/${templeId}/follow`, { token });
+
 /** Signs in as one of the sample staff accounts created with the sample data. */
 export function staff(who: "admin" | "trust.lingaraj" | "trust.chandi"): Promise<string> {
   if (!env.DEV_STAFF_PASSWORD) throw new Error("DEV_STAFF_PASSWORD is not set, so the sample staff accounts do not exist.");
@@ -69,6 +73,7 @@ export function staff(who: "admin" | "trust.lingaraj" | "trust.chandi"): Promise
 export async function cleanUp() {
   await pool.query("delete from temple_ritual_schedules where title ->> 'en' like $1", [`${TEST}%`]);
   await pool.query("delete from feed_posts where title ->> 'en' like $1", [`${TEST}%`]);
+  // Bookings first, for every test devotee, then the accounts: an account may be a pandit named on another's booking.
   for (const id of created) {
     // Proof photos the tests uploaded are removed from storage too.
     const proofs = await pool.query<{ path: string }>(
@@ -79,6 +84,8 @@ export async function cleanUp() {
     await pool.query("delete from fulfilment_events where booking_id in (select id from bookings where user_id = $1)", [id]);
     await pool.query("delete from payments where booking_id in (select id from bookings where user_id = $1)", [id]);
     await pool.query("delete from bookings where user_id = $1", [id]);
+  }
+  for (const id of created) {
     await pool.query("delete from users where id = $1", [id]);
     await fetch(`${AUTH}/admin/users/${id}`, { method: "DELETE", headers: adminHeaders });
   }

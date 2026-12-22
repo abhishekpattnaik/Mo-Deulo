@@ -19,6 +19,7 @@ export const STORAGE_KEYS = {
   library: "modeula.library.v1",
   routine: "modeula.routine.v1",
   alerts: "modeula.alerts.v1",
+  follows: "modeula.follows.v1",
   /** Prefix for server data saved for offline use; the dataset name is appended. */
   cachePrefix: "modeula.cache.v1.",
 } as const;

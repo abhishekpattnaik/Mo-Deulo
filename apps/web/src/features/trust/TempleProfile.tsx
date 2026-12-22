@@ -10,8 +10,10 @@ import { StatusPill } from "@/shared/StatusPill";
 
 type Text3 = { en: string; or?: string; hi?: string };
 interface Photo { id: string; url: string; caption?: Text3 | null; is_cover: boolean }
-interface Temple { id: string; name: Text3; deity: Text3; tagline: Text3; about?: Text3 | null; photos: Photo[] }
-interface Details { name: Text3; deity: Text3; tagline: Text3; about?: Text3 }
+interface Temple { id: string; city_id?: string; name: Text3; deity: Text3; tagline: Text3; about?: Text3 | null; photos: Photo[]; follower_count?: number }
+interface Details { name: Text3; deity: Text3; tagline: Text3; about?: Text3; city_id?: string }
+/** The live darshan link the trust has posted, if any. */
+interface Live { title: Text3; state: string; youtube_video_id?: string | null; fallback_url?: string | null }
 interface Option { id: string; name: string }
 
 const FIELDS = [
@@ -39,9 +41,13 @@ const label = "flex flex-col gap-1 text-xs font-medium text-ink-2";
 
 interface ViewProps {
   temples: Option[];
+  cities: Option[];
   temple: Temple | null;
+  live: Live | null;
   message?: string | null;
   saved: boolean;
+  onLive: (title: string, url: string) => Promise<boolean>;
+  onEndLive: () => void;
   onTemple: (id: string) => void;
   onSave: (details: Details) => Promise<void>;
   onAddPhoto: (file: File, caption: string) => void;
@@ -50,7 +56,7 @@ interface ViewProps {
 }
 
 /** The details form and the photo grid. It only displays what it is given. */
-function TempleProfileView({ temples, temple, message, saved, onTemple, onSave, onAddPhoto, onCover, onRemovePhoto }: ViewProps) {
+function TempleProfileView({ temples, cities, temple, live, message, saved, onTemple, onSave, onAddPhoto, onCover, onRemovePhoto, onLive, onEndLive }: ViewProps) {
   return (
     <div className="flex flex-col gap-4">
       <label className={`${label} self-start`}>
@@ -62,25 +68,81 @@ function TempleProfileView({ temples, temple, message, saved, onTemple, onSave, 
 
       {message && <p role="alert" className="rounded-lg bg-error-soft p-3 text-sm text-error">{message}</p>}
       {/* Keyed by temple, so switching temple starts the form from that temple's own details. */}
-      {temple && <DetailsForm key={temple.id} temple={temple} saved={saved} onSave={onSave} />}
+      {temple && typeof temple.follower_count === "number" && (
+        <p className="text-sm text-ink-2">{temple.follower_count} follower{temple.follower_count === 1 ? "" : "s"} in the app.</p>
+      )}
+      {temple && <LiveDarshan key={`live-${temple.id}`} live={live} onLive={onLive} onEndLive={onEndLive} />}
+      {temple && <DetailsForm key={temple.id} temple={temple} cities={cities} saved={saved} onSave={onSave} />}
       {temple && <Photos temple={temple} onAddPhoto={onAddPhoto} onCover={onCover} onRemovePhoto={onRemovePhoto} />}
     </div>
   );
 }
 
-function DetailsForm({ temple, saved, onSave }: { temple: Temple; saved: boolean; onSave: (details: Details) => Promise<void> }) {
+/** The live darshan link: followers of the temple see it as LIVE in the app the moment it is posted. */
+function LiveDarshan({ live, onLive, onEndLive }: { live: Live | null; onLive: (title: string, url: string) => Promise<boolean>; onEndLive: () => void }) {
+  const [title, setTitle] = useState("");
+  const [url, setUrl] = useState("");
+  const [busy, setBusy] = useState(false);
+  const isLive = live?.state === "live";
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    setBusy(true);
+    if (await onLive(title.trim(), url.trim())) { setTitle(""); setUrl(""); }
+    setBusy(false);
+  };
+  return (
+    <section className="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4">
+      <div className="flex items-center gap-2">
+        <h2 className="text-base font-bold">Live darshan</h2>
+        {isLive && <StatusPill label="Live now" tone="error" />}
+        {live && !isLive && <StatusPill label="Shown as a replay" tone="neutral" />}
+      </div>
+      {live ? (
+        <p className="text-sm text-ink-2">
+          {live.title.en}{live.fallback_url ? <> · <a className="text-accent underline" href={live.fallback_url} target="_blank" rel="noreferrer">{live.fallback_url}</a></> : null}
+          {live.youtube_video_id ? "" : " (a channel link: it opens in YouTube, not inside the app)"}
+        </p>
+      ) : (
+        <p className="text-sm text-ink-2">No link posted. Devotees who follow the temple see your link in the app, inside the official YouTube player.</p>
+      )}
+      <form onSubmit={submit} className="flex flex-wrap items-end gap-3">
+        <label className={label}>
+          Title
+          <input className={field} required maxLength={TEMPLE.nameMaxLength} placeholder="Sandhya Aarti" value={title} onChange={(e) => setTitle(e.target.value)} />
+        </label>
+        <label className={`${label} min-w-72 flex-1`}>
+          YouTube link
+          <input className={field} required type="url" placeholder="https://www.youtube.com/watch?v=…" value={url} onChange={(e) => setUrl(e.target.value)} />
+        </label>
+        <button type="submit" disabled={busy} className={`${btn} border-accent bg-accent text-on-dark disabled:opacity-50`}>{isLive ? "Replace link" : "Go live"}</button>
+        {isLive && <button type="button" className={`${btn} border-line bg-surface`} onClick={onEndLive}>End live</button>}
+      </form>
+    </section>
+  );
+}
+
+function DetailsForm({ temple, cities, saved, onSave }: { temple: Temple; cities: Option[]; saved: boolean; onSave: (details: Details) => Promise<void> }) {
   const [draft, setDraft] = useState<Draft>(() => toDraft(temple));
+  const [cityId, setCityId] = useState(temple.city_id ?? "");
   const [busy, setBusy] = useState(false);
   const set = (key: FieldKey, code: "en" | "or" | "hi", value: string) => setDraft((d) => ({ ...d, [key]: { ...d[key], [code]: value } }));
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     setBusy(true);
-    await onSave(toDetails(draft));
+    await onSave({ ...toDetails(draft), ...(cityId ? { city_id: cityId } : {}) });
     setBusy(false);
   };
   return (
     <form onSubmit={submit} className="flex flex-col gap-4 rounded-2xl border border-line bg-surface p-4">
       <h2 className="text-base font-bold">Details</h2>
+      {cities.length > 0 && (
+        <label className={`${label} self-start`}>
+          City
+          <select className={field} value={cityId} onChange={(e) => setCityId(e.target.value)}>
+            {cities.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+          </select>
+        </label>
+      )}
       {FIELDS.map((f) => (
         <div key={f.key} className="grid gap-3 md:grid-cols-3">
           {LANGUAGES.map((lang) => {
@@ -170,11 +232,16 @@ function SampleTempleProfile() {
     id: t.id, name: { en: t.name }, deity: { en: "Presiding deity (sample)" }, tagline: { en: `${t.city}, Odisha` }, photos: [],
   })));
   const [saved, setSaved] = useState(false);
+  const [lives, setLives] = useState<Record<string, Live | null>>({});
   const change = (fn: (t: Temple) => Temple) => setList((all) => all.map((t) => (t.id === templeId ? fn(t) : t)));
   return (
     <TempleProfileView
       temples={list.map((t) => ({ id: t.id, name: t.name.en }))}
+      cities={[]}
       temple={list.find((t) => t.id === templeId) ?? null}
+      live={lives[templeId] ?? null}
+      onLive={async (title, url) => { setLives((all) => ({ ...all, [templeId]: { title: { en: title }, state: "live", fallback_url: url } })); return true; }}
+      onEndLive={() => setLives((all) => ({ ...all, [templeId]: null }))}
       saved={saved}
       onTemple={(id) => { setSaved(false); setTempleId(id); }}
       onSave={async (details) => { change((t) => ({ ...t, ...details, about: details.about ?? null })); setSaved(true); }}
@@ -196,6 +263,9 @@ function ServerTempleProfile({ memberships }: { memberships: Membership[] }) {
   const [temples, setTemples] = useState<Option[]>([]);
   const [templeId, setTempleId] = useState<string>("");
   const [temple, setTemple] = useState<Temple | null>(null);
+  const [cities, setCities] = useState<Option[]>([]);
+  // Kept with the temple it belongs to, so one temple's link is never shown under another.
+  const [live, setLive] = useState<{ templeId: string; live: Live | null }>({ templeId: "", live: null });
   const [message, setMessage] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
 
@@ -209,11 +279,13 @@ function ServerTempleProfile({ memberships }: { memberships: Membership[] }) {
       setTemples(mine);
       setTempleId((current) => current || mine[0]?.id || "");
     }).catch(fail);
+    apiGet<{ id: string; name: Text3 }[]>(ENDPOINTS.cities).then((list) => setCities(list.map((c) => ({ id: c.id, name: c.name.en })))).catch(() => {});
   }, [allowed]);
 
   const load = useCallback(() => {
     if (!templeId) return;
     apiGet<Temple>(ENDPOINTS.staffTemple(templeId)).then(show).catch(fail);
+    apiGet<{ live: Live | null }>(ENDPOINTS.templeLive(templeId)).then((r) => setLive({ templeId, live: r.live })).catch(() => {});
   }, [templeId]);
   useEffect(load, [load]);
 
@@ -237,6 +309,20 @@ function ServerTempleProfile({ memberships }: { memberships: Membership[] }) {
   return (
     <TempleProfileView
       temples={temples}
+      cities={cities}
+      live={live.templeId === templeId ? live.live : null}
+      onLive={async (title, url) => {
+        try {
+          const r = await apiPut<{ live: Live | null }>(ENDPOINTS.templeLive(templeId), { title: { en: title }, url });
+          setLive({ templeId, live: r.live });
+          setMessage(null);
+          return true;
+        } catch (e) {
+          fail(e);
+          return false;
+        }
+      }}
+      onEndLive={() => { apiDelete<{ live: Live | null }>(ENDPOINTS.templeLive(templeId)).then((r) => setLive({ templeId, live: r.live })).catch(fail); }}
       // A temple still loading for another choice is not shown under the new one.
       temple={temple?.id === templeId ? temple : null}
       message={message}

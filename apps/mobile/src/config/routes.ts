@@ -16,6 +16,10 @@ export const ROUTES = {
   temple: "/temple",
   /** A real temple's own page (not My Mandir, the devotee's home shrine, which is `temple`). */
   templePage: "/temples/[templeId]",
+  /** Every temple, to browse and follow. */
+  temples: "/temples",
+  /** For pandits: their profile and their requests to temples. */
+  pandit: "/pandit",
   profile: "/profile",
   library: "/library",
   libraryWork: "/library/[workId]",

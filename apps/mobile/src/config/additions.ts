@@ -70,7 +70,6 @@ export const ROUTINE = {
 export const ALERTS = {
   leadMinuteOptions: [5, 10, 15] as const,
   defaultLeadMinutes: 10,
-  maxFollowedTemples: 3,
   /** Quiet hours offered as one switch: no alerts between these local hours. */
   quietStartHour: 22,
   quietEndHour: 6,
@@ -103,4 +102,11 @@ export const TEMPLE_PAGE = {
   photoAspectRatio: 4 / 3,
   /** Size of the cover photo on the Today card. */
   coverThumbSize: 72,
+} as const;
+
+/** A pandit's own profile. The limits match the server's. */
+export const PANDIT = {
+  nameMaxLength: 120,
+  bioMaxLength: 1000,
+  maxYears: 80,
 } as const;

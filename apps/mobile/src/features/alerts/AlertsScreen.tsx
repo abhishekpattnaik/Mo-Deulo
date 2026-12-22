@@ -1,13 +1,13 @@
+import { useRouter } from "expo-router";
 import React from "react";
 import { Switch, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { tokens } from "@modeula/ui-tokens";
-import { ALERTS, API } from "@/config";
-import { templeById, templeForCity, useLocalized, useTemples } from "@/core/catalog";
+import { ALERTS, API, ROUTES } from "@/config";
+import { templeById, useFollowedTemples, useLocalized, useTemples } from "@/core/catalog";
 import { formatTime, useDateFormat } from "@/core/format";
-import { usePrefs } from "@/core/prefs/PrefsProvider";
 import { useTheme } from "@/core/theme/ThemeProvider";
-import { AppText, Card, Chip, MockBadge, Notice, Screen, ScreenHeader, SectionTitle } from "@/core/ui";
+import { AppText, Button, Card, Chip, MockBadge, Notice, Screen, ScreenHeader, SectionTitle } from "@/core/ui";
 import { updateAlertPrefs as update, useAlertPrefs, useAlertSaveState, useAlertsAllowed, useUpcomingAlerts } from "./data/alerts";
 
 const S = tokens.spacing;
@@ -22,18 +22,14 @@ export function AlertsScreen() {
   const loc = useLocalized();
   const { dateTime } = useDateFormat();
   const { colors, accent } = useTheme();
-  const { cityId } = usePrefs();
-  const temples = useTemples();
-  const nearest = templeForCity(cityId);
+  const router = useRouter();
+  useTemples(); // temple names may arrive after the screen opens
+  const followed = useFollowedTemples();
   const prefs = useAlertPrefs();
   const upcoming = useUpcomingAlerts();
   const failed = useAlertSaveState() === "failed";
   const allowed = useAlertsAllowed();
 
-  const toggleFollow = (id: string) => {
-    if (prefs.follows.includes(id)) update({ follows: prefs.follows.filter((x) => x !== id) });
-    else if (prefs.follows.length < ALERTS.maxFollowedTemples) update({ follows: [...prefs.follows, id] });
-  };
   const track = { true: accent.accent_primary, false: colors.border_default };
 
   return (
@@ -56,7 +52,7 @@ export function AlertsScreen() {
           {upcoming.length === 0 ? <AppText tone="secondary">{t("alerts.upcomingEmpty")}</AppText> : null}
           {upcoming.map((a) => (
             <View key={a.id}>
-              <AppText>{t("alerts.upcomingItem", { ritual: loc(a.title), temple: loc(templeById(a.temple_id)?.name ?? nearest.name) })}</AppText>
+              <AppText>{t("alerts.upcomingItem", { ritual: loc(a.title), temple: loc(templeById(a.temple_id)?.name ?? { en: a.temple_id }) })}</AppText>
               <AppText variant="caption" tone="secondary">{t("alerts.upcomingTimes", { alert: dateTime(a.send_at), start: formatTime(a.starts_at) })}</AppText>
             </View>
           ))}
@@ -66,13 +62,15 @@ export function AlertsScreen() {
 
       <Card style={{ gap: S.sm }}>
         <SectionTitle title={t("alerts.follow")} />
-        <AppText variant="caption" tone="secondary">{t("alerts.followHint", { n: ALERTS.maxFollowedTemples })}</AppText>
-        <AppText variant="caption" tone="accent">{t("alerts.nearest", { temple: loc(nearest.name) })}</AppText>
-        <View style={wrap}>
-          {temples.filter((x) => x.id !== nearest.id).map((x) => (
-            <Chip key={x.id} label={loc(x.name)} selected={prefs.follows.includes(x.id)} onPress={() => toggleFollow(x.id)} />
-          ))}
-        </View>
+        <AppText variant="caption" tone="secondary">{t("alerts.followHint")}</AppText>
+        {followed.length === 0 ? (
+          <AppText tone="secondary">{t("alerts.followNone")}</AppText>
+        ) : (
+          <View style={wrap}>
+            {followed.map((id) => <Chip key={id} label={loc(templeById(id)?.name ?? { en: id })} selected onPress={() => router.navigate({ pathname: ROUTES.templePage, params: { templeId: id } })} />)}
+          </View>
+        )}
+        <Button label={t("alerts.chooseTemples")} variant="secondary" onPress={() => router.navigate(ROUTES.temples)} />
       </Card>
 
       <Card style={{ gap: S.sm }}>

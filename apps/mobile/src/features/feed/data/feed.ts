@@ -6,6 +6,7 @@
 import { z } from "zod";
 import { FeedPostSchema, type FeedPost } from "@modeula/shared-types";
 import { ENDPOINTS } from "@/config";
+import { onFollowsChanged } from "@/core/catalog";
 import { createStore, syncDataset, useStore } from "@/core/data";
 
 /** ⚠️ MOCK posts, shown only when no server is configured. */
@@ -36,6 +37,11 @@ const store = createStore<FeedPost[]>(samplePosts);
 /** Subscribe a component to the feed; the list changes identity when new posts arrive. */
 export const useFeed = () => useStore(store);
 
-/** Refreshes the feed for a city from the server. An empty feed is a valid answer. */
-export const syncFeed = (context: { cityId: string }) =>
-  syncDataset({ name: "feed", store, paths: [ENDPOINTS.feed(context.cityId)], schema: z.array(FeedPostSchema) });
+/**
+ * Refreshes the feed from the server: the platform's posts and those of the
+ * temples the devotee follows. An empty feed is a valid answer.
+ */
+export const syncFeed = () => syncDataset({ name: "feed", store, paths: [ENDPOINTS.feed], schema: z.array(FeedPostSchema), auth: true });
+
+// Following or unfollowing a temple changes what the feed holds.
+onFollowsChanged(() => void syncFeed());

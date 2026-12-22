@@ -6,5 +6,6 @@
   "selectCity": "Select your city",
   "explore": "Explore",
   "luckySourcePreview": "Weekday preview from Settings",
-  "aboutTemple": "About {{temple}}"
+  "aboutTemple": "About {{temple}}",
+  "allTemples": "See all temples and follow them"
 }

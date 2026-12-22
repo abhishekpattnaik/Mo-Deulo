@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next";
 import type { FeedKind, FeedPost } from "@modeula/shared-types";
 import { tokens } from "@modeula/ui-tokens";
 import { DARSHAN, FEED, ROUTES } from "@/config";
-import { templeById, useLocalized } from "@/core/catalog";
+import { templeById, useFollowedTemples, useLocalized } from "@/core/catalog";
 import type { IconName } from "@/core/feature";
 import { parseIsoDate, useDateFormat } from "@/core/format";
 import { useTheme } from "@/core/theme/ThemeProvider";
@@ -78,11 +78,20 @@ const PostCard = React.memo(function PostCard({ post }: { post: FeedPost }) {
 /** The feed on Today: posts from the temples, newest first. Shows nothing when there are no posts. */
 export function FeedSection() {
   const { t } = useTranslation();
+  const router = useRouter();
   const posts = useFeed().slice(0, FEED.todayLimit);
-  if (posts.length === 0) return null;
+  const followsNone = useFollowedTemples().length === 0;
+  if (posts.length === 0 && !followsNone) return null;
   return (
     <View style={{ gap: S.sm }}>
       <SectionTitle title={t("feed.title")} right={posts.some((p) => p.is_mock) ? <MockBadge /> : undefined} />
+      {followsNone ? (
+        // A temple's posts reach only its followers, so someone who follows none is shown how to start.
+        <Card variant="warm" style={{ gap: S.sm }}>
+          <AppText tone="secondary">{t("feed.followPrompt")}</AppText>
+          <Button label={t("feed.findTemples")} variant="secondary" onPress={() => router.navigate(ROUTES.temples)} />
+        </Card>
+      ) : null}
       {posts.map((post, i) => <FadeIn key={post.id} index={i}><PostCard post={post} /></FadeIn>)}
     </View>
   );

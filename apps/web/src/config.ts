@@ -12,14 +12,15 @@ export const PORTAL = {
   logoSize: 40,
 } as const;
 
-export const ROUTES = { home: "/", admin: "/admin", trust: "/trust", trustRituals: "/trust/rituals", trustFeed: "/trust/feed", trustTemple: "/trust/temple" } as const;
+export const ROUTES = { home: "/", admin: "/admin", trust: "/trust", trustRituals: "/trust/rituals", trustFeed: "/trust/feed", trustProfile: "/trust/profile", trustPandits: "/trust/pandits" } as const;
 
 /** Pages inside the Temple Trust workspace. */
 export const TRUST_PAGES = [
   { href: ROUTES.trust, label: "Daily worklist" },
   { href: ROUTES.trustRituals, label: "Ritual times" },
   { href: ROUTES.trustFeed, label: "Feed" },
-  { href: ROUTES.trustTemple, label: "Temple profile" },
+  { href: ROUTES.trustProfile, label: "Temple profile" },
+  { href: ROUTES.trustPandits, label: "Pandits" },
 ] as const;
 
 /** A temple's own page: what a trust may enter, and the limits the server applies. */
@@ -73,7 +74,7 @@ export const WORKSPACES = [
     nav: "Temple Trust",
     tier: "Tier 2",
     title: "Temple Trust",
-    body: "Accept paid seva bookings, assign pandits, print the pandit day list, keep the temple's ritual times, profile and photos, and post to the app's feed.",
+    body: "Accept paid seva bookings, assign pandits, print the pandit day list, keep the temple's profile, photos, live darshan link and ritual times, approve pandits, and post to the app's feed.",
     gradient: "feature_booking",
   },
 ] as const;
@@ -130,6 +131,10 @@ export const ENDPOINTS = {
   rituals: (templeId: string) => `/staff/rituals?temple_id=${encodeURIComponent(templeId)}`,
   ritualCreate: "/staff/rituals",
   ritual: (id: string) => `/staff/rituals/${encodeURIComponent(id)}`,
+  templeLive: (templeId: string) => `/staff/temples/${encodeURIComponent(templeId)}/live`,
+  panditRequests: (templeId: string) => `/staff/pandit-requests?temple_id=${encodeURIComponent(templeId)}`,
+  panditDecision: (requestId: string) => `/staff/pandit-requests/${encodeURIComponent(requestId)}/decision`,
+  cities: "/cities",
   staffTemple: (templeId: string) => `/staff/temples/${encodeURIComponent(templeId)}`,
   templePhotos: (templeId: string) => `/staff/temples/${encodeURIComponent(templeId)}/photos`,
   templePhoto: (photoId: string) => `/staff/temple-photos/${encodeURIComponent(photoId)}`,

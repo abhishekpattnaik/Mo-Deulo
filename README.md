@@ -106,8 +106,9 @@ Nothing is deployed to the cloud yet. See the [Roadmap](#roadmap) for the state 
 | My Mandir | A 3D home mandir you can rotate and zoom. Add or remove shelves, tap a place and keep an idol, diya, bell, kalash, flowers or one of your own photos in a frame there. |
 | Assistant | A floating chat button on every screen. Answers questions about Panji, darshan, seva prices and your bookings, built only from database rows, in three languages. |
 | Astrology tab | Its own tab with four pages. **Today:** the day's guidance calculated for the city: what is favourable right now, the best times by kind of decision, a day and night Choghadiya timeline, Rahu Kaal and the other special times, Chandra bala and Tara bala for the devotee, and the day's grah shanti observance. **Ask:** a chat with the guide, answered by the language model from those calculated facts and, when birth details exist, the Kundli. **Rashifal:** sample readings for 12 signs across daily to yearly periods. **Kundli:** the calculated birth chart. Today and Ask need the backend. |
-| Temple page | Tapping the temple on Today opens its own page: the photos and description its trust keeps in the portal, with buttons on to its darshan and its sevas. The Today card shows the temple's cover photo once the trust has added one, and a drawing until then. |
-| Feed | The last section of Today, "From the temples": announcements, festival reminders, the shloka of the day and darshan highlights, written by temple trusts and platform admins in the portal. Devotees only read it. Posts from the platform reach everyone; a temple's posts reach devotees in its city. |
+| Temples and following | A directory of temples to browse and follow, and each temple's own page: its photos and description, a Follow button, its follower count, whether it is live now, and its available pandits. Following a temple is what unlocks its live darshan link, its feed posts, its ritual alerts and its list of pandits; until then each of those shows "Follow this temple to unlock live darshan, alerts and updates". |
+| For pandits | Opened from Settings: a pandit makes a profile (marked verified for now) and asks temples to list them. The temple's trust approves or rejects in the portal. |
+| Feed | The last section of Today, "From the temples": announcements, festival reminders, the shloka of the day and darshan highlights, written by temple trusts and platform admins in the portal. Posts from the platform reach everyone; a temple's posts reach its followers. Someone who follows no temple is shown how to find one. |
 | Tab bar | The phone's own tab bar: on an iPhone the floating glass bar with its sliding selection. Five tabs: Today, Panji, Astrology, Darshan, My Bookings. Settings opens from the gear on the Today header. |
 | Profile and family vault | Optional birth details and up to 6 family members, for one-tap name and gotra on bookings. Kept on the phone; a switch, off by default, also saves them on the server, and turning it off erases the server's copy. |
 | Life needs and rituals | On Today: sevas suggested for five life needs and for coming observances. |
@@ -122,7 +123,8 @@ Nothing is deployed to the cloud yet. See the [Roadmap](#roadmap) for the state 
 | :--- | :--- |
 | `/admin` | Stream approval queue (approve or reject a temple's channel and video) and payment reconciliation alerts. |
 | `/trust` | Daily worklist per temple: accept a paid booking, assign a pandit, mark it completed or missed, and print the pandit day list. |
-| `/trust/temple` | The temple's own page: its name, presiding deity, short line and description in English, Odia and Hindi, and up to 12 photos with captions, one of them the cover. A trust edits its own temple only. |
+| `/trust/profile` | The temple's own page: its name, presiding deity, short line and description in English, Odia and Hindi, its city, up to 12 photos with one as the cover, and a Live darshan card where the trust posts a YouTube link that its followers see as live at once. |
+| `/trust/pandits` | Requests from pandits to be listed at the temple, to approve or reject, and the pandits already approved, who can be removed. |
 | `/trust/feed` | Write, schedule, change and remove posts for the app's feed, with text in English, Odia and Hindi. A trust posts for its own temple; an admin can also post for all temples. |
 | `/trust/rituals` | The temple's daily aarti and live chant times, with names in English, Odia and Hindi and the days they run. Devotees' alerts are planned from these, and re-planned as soon as one changes. |
 
@@ -633,6 +635,9 @@ The full plan is in [`docs/02-roadmap-and-phases.md`](docs/02-roadmap-and-phases
 - **No real video.** The darshan player is a shell. The YouTube player is connected in Phase 4.
 - **No sign-in or roles.** The portal lets anyone open either workspace.
 - **Without the backend, the app and the portal do not share data** and portal changes reset when the page reloads. With it connected, a booking made in the app appears on the trust worklist and portal changes reach the app.
+- **Following is the gate, not a login wall.** Anyone can open a temple's page, see its schedule and book a seva. The video link, the temple's posts, its alerts and its pandit list need a follow. The booking screens still show a temple's pandit for a home ritual without a follow, through the older pandit list.
+- **A live darshan link posted by a trust is shown without admin approval.** The admin's channel approval queue still exists, but a link a trust posts for its own temple goes straight to its followers. Only YouTube links are accepted.
+- **Every pandit is marked verified.** There is no identity check yet; the field is in place for one.
 - **Local notifications cover a day at a time.** The phone sets the next day's alerts each time the app opens or returns to the foreground. An alert planned after the app was last opened is not shown until it is opened again; real push removes this limit.
 - **The sample live darshan plays a demonstration video**, the one from YouTube's own embedded-player documentation, not a temple's stream. Temple channel ids are still placeholders.
 - **Storing a profile on the server is by the devotee's consent only**, recorded with its time. The consent wording has not had a legal review, which is still required before a public launch.

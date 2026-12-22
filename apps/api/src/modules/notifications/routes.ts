@@ -12,7 +12,6 @@ const PrefsBody = z.object({
   lead_minutes: z.number().int().refine((n) => ALERTS.leadMinuteOptions.includes(n)),
   quiet_start: ClockTime.nullable(),
   quiet_end: ClockTime.nullable(),
-  temple_ids: z.array(z.string().min(1)).max(ALERTS.maxTemples),
   locale: z.enum(LOCALES),
   utc_offset_minutes: z.number().int().min(-720).max(840),
   /** The device's push token, once real push is connected. */

@@ -10,5 +10,7 @@
   "watch": "Watch darshan",
   "liveNow": "Live now",
   "more": "Read more",
-  "less": "Show less"
+  "less": "Show less",
+  "followPrompt": "Follow a temple to see its announcements, festival reminders and live darshan here.",
+  "findTemples": "Find temples to follow"
 }

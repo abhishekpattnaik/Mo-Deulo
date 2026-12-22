@@ -15,6 +15,8 @@ interface Options<T> {
   /** Server path, or several whose results are merged by `combine`. */
   paths: string[];
   schema: z.ZodType<T>;
+  /** Send the devotee's sign-in, for data that depends on who is asking (e.g. what they follow). */
+  auth?: boolean;
   /** Builds the dataset from the responses (default: the first response). */
   combine?: (responses: unknown[], current: T) => unknown;
 }
@@ -29,7 +31,7 @@ const cacheKey = (name: string) => `${STORAGE_KEYS.cachePrefix}${name}`;
  * If the server cannot be reached the saved or bundled data simply stays.
  * Data that does not match its schema is ignored, never shown.
  */
-export async function syncDataset<T>({ name, store, paths, schema, combine }: Options<T>): Promise<void> {
+export async function syncDataset<T>({ name, store, paths, schema, combine, auth }: Options<T>): Promise<void> {
   if (!API.enabled) return;
   try {
     const raw = await AsyncStorage.getItem(cacheKey(name));
@@ -39,7 +41,7 @@ export async function syncDataset<T>({ name, store, paths, schema, combine }: Op
     // no usable saved copy
   }
   try {
-    const responses = await Promise.all(paths.map((p) => apiGet<unknown>(p)));
+    const responses = await Promise.all(paths.map((p) => apiGet<unknown>(p, { auth })));
     const combined = combine ? combine(responses.map(dropNulls), store.get()) : dropNulls(responses[0]);
     const parsed = schema.safeParse(combined);
     if (!parsed.success) return;

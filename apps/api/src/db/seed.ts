@@ -119,6 +119,12 @@ export async function seed(log: (msg: string) => void = console.log) {
       [p.id, p.temple_id, j(p.name), j(p.speciality), p.years, p.languages],
     );
   }
+  for (const p of pandits) {
+    await q(
+      "insert into pandit_temple_requests (pandit_id, temple_id, status, decided_at) values ($1, $2, 'approved', now()) on conflict (pandit_id, temple_id) do nothing",
+      [p.id, p.temple_id],
+    );
+  }
   for (const s of sevas) {
     await q(
       `insert into seva_offerings (id, temple_id, kind, name, description, price_paise) values ($1,$2,$3,$4,$5,$6)

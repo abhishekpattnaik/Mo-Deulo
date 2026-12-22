@@ -2,9 +2,10 @@ import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { assertAdmin, assertTempleRole, requireStaff } from "../../core/auth.js";
 import { createPost, deletePost, postTemple, staffList, updatePost } from "../feed/service.js";
-import { ALERTS, FEED, STORAGE, TEMPLE } from "../../config/constants.js";
+import { ALERTS, FEED, LIVE_DARSHAN, STORAGE, TEMPLE } from "../../config/constants.js";
 import { badRequest } from "../../core/errors.js";
-import { addPhoto, getTemple, photoTemple, removePhoto, updatePhoto, updateTemple } from "../temples/service.js";
+import { decideRequest, requestsFor, requestTempleOf, templePandits } from "../pandits/service.js";
+import { addPhoto, endLive, getLive, getTemple, photoTemple, removePhoto, setLive, updatePhoto, updateTemple } from "../temples/service.js";
 import { createRitual, deleteRitual, listRituals, ritualTemple, updateRitual } from "../notifications/rituals.js";
 import { attachProof, bookingTemple, decideStream, markRefunded, reconciliation, streams, transition, worklist, type StaffAction } from "./service.js";
 
@@ -42,7 +43,9 @@ const TempleBody = z.object({
   deity: localized(TEMPLE.nameMaxLength),
   tagline: localized(TEMPLE.nameMaxLength),
   about: localized(TEMPLE.aboutMaxLength).optional(),
+  city_id: z.string().min(1).optional(),
 });
+const LiveBody = z.object({ title: localized(LIVE_DARSHAN.titleMaxLength), url: z.string().trim().min(1).max(500) });
 const PhotoBody = z.object({ content_type: z.string().min(1), data_base64: z.string().min(1), caption: localized(TEMPLE.captionMaxLength).optional() });
 const PhotoChange = z.object({ is_cover: z.literal(true).optional(), caption: localized(TEMPLE.captionMaxLength).nullable().optional() });
 
@@ -136,6 +139,47 @@ export async function staffRoutes(app: FastifyInstance) {
   app.delete<{ Params: { id: string } }>("/staff/temple-photos/:id", async (request) => {
     assertTempleRole(request, await photoTemple(request.params.id), [...TRUST_ROLES]);
     return removePhoto(request.params.id);
+  });
+
+  // ---- Live darshan: the link a trust posts for its followers ----
+  app.get<{ Params: { id: string } }>("/staff/temples/:id/live", async (request) => {
+    assertTempleRole(request, request.params.id, [...TRUST_ROLES]);
+    return { live: await getLive(request.params.id) };
+  });
+
+  app.put<{ Params: { id: string } }>("/staff/temples/:id/live", async (request) => {
+    assertTempleRole(request, request.params.id, [...TRUST_ROLES]);
+    const body = LiveBody.safeParse(request.body);
+    if (!body.success) throw badRequest("A title in English and a YouTube link are required.");
+    return { live: await setLive(request.params.id, body.data) };
+  });
+
+  app.delete<{ Params: { id: string } }>("/staff/temples/:id/live", async (request) => {
+    assertTempleRole(request, request.params.id, [...TRUST_ROLES]);
+    return { live: await endLive(request.params.id) };
+  });
+
+  // ---- Pandits: who serves the temple, and the requests to join it ----
+  /** The temple's approved pandits, for assigning bookings. */
+  app.get<{ Querystring: { temple_id?: string } }>("/staff/pandits", async (request) => {
+    const templeId = request.query.temple_id;
+    if (!templeId) throw badRequest("temple_id is required.");
+    assertTempleRole(request, templeId, [...TRUST_ROLES]);
+    return templePandits(templeId);
+  });
+
+  app.get<{ Querystring: { temple_id?: string } }>("/staff/pandit-requests", async (request) => {
+    const templeId = request.query.temple_id;
+    if (!templeId) throw badRequest("temple_id is required.");
+    assertTempleRole(request, templeId, [...TRUST_ROLES]);
+    return requestsFor(templeId);
+  });
+
+  app.post<{ Params: { id: string } }>("/staff/pandit-requests/:id/decision", async (request) => {
+    const body = DecisionBody.safeParse(request.body);
+    if (!body.success) throw badRequest("status must be approved or rejected.");
+    assertTempleRole(request, await requestTempleOf(request.params.id), [...TRUST_ROLES]);
+    return decideRequest(request.params.id, body.data.status, request.userId!);
   });
 
   // ---- The feed: a trust posts for its temple, an admin may also post for the platform ----

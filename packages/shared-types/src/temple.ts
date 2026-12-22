@@ -20,6 +20,9 @@ export const TempleSchema = z.object({
   lng: z.number().optional(),
   is_flagship: z.boolean().optional(),
   /** The temple's own page, kept by its trust: a description, a cover photo and more photos. */
+  /** How many devotees follow the temple, and how many pandits it has approved. */
+  follower_count: z.number().int().nonnegative().optional(),
+  pandit_count: z.number().int().nonnegative().optional(),
   about: LocalizedTextSchema.optional(),
   cover_url: z.string().optional(),
   photos: z.array(z.object({

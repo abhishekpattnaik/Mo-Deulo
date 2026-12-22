@@ -102,7 +102,8 @@ These restate `CLAUDE.md`. Every item below is planned to fit them.
 | `features/guidance` | `guidance` | On Today: a ritual suggested for a coming observance within 7 days, and five life needs with the sevas the devotee's temple offers. |
 | `features/library` | `library` | Sacred Library list and reader with text size and bookmarks. A few short public-domain sample passages. |
 | `features/routine` | `routine` | Morning Darshan card on Today with a quiet streak. |
-| `features/temples` | `temples` | A real temple's own page: gallery, description, and the way on to its darshan and sevas. Opened from the temple card on Today. |
+| `features/temples` | `temples` | A directory of real temples to follow, and each temple's page: gallery, description, Follow, live status and available pandits. |
+| `features/pandit` | `pandit` | For pandits: their profile and their requests to be listed at temples. Opened from Settings. |
 | `features/feed` | `feed` | "From the temples" on Today: posts written in the portal by trusts and admins. Read-only for devotees; bundled sample posts without the backend. |
 | `features/alerts` | `alerts` | Temple alert choices: on or off (off until the devotee turns them on), followed temples, lead time, quiet hours. Saved on the phone and sent to the server, which plans the alerts; the screen lists the next ones. Opened from Settings. |
 | inside `features/booking` | n/a | One-tap name and gotra from the family vault on the booking form, and a Fulfilment Proof card on completed bookings. |
@@ -236,6 +237,20 @@ Differences from the plan above, and why:
 - **Sessions.** Keychain or keystore on the phone; tab-only, server-ended and idle-limited in the portal.
 - **Voice fallback.** Speech adapters and a real `/v1/assistant/voice` that reports "not switched on"; the app's mic opens keyboard dictation.
 - **Tests.** `pnpm test`, described in `docs/01` section 13.7. No CI pipeline, by decision.
+
+**[BUILT] Follow-based social layer, Phase A: following, follow-gated access and pandit requests** (migrations `009`, `010`)
+- **Following.** One table, `temple_follows` (renamed from the alerts-only `user_temple_follows`). `PUT` and `DELETE /v1/temples/:id/follow`, `GET /v1/me/follows`. `GET /v1/temples` carries follower and pandit counts.
+- **What a follow unlocks,** enforced in the API and again by row-level security:
+  - the temple's **live darshan link**: `GET /v1/temples/:id/darshans` gives everyone the schedule, and the video and link only to followers (others get `locked: true`);
+  - its **feed posts**: `GET /v1/feed` returns the platform's posts plus those of followed temples;
+  - its **ritual alerts**: alerts are planned for followed temples, and following or unfollowing re-plans at once;
+  - its **available pandits**: `GET /v1/temples/:id/pandits`, refused with `FOLLOW_REQUIRED` otherwise.
+- **Live darshan link from the trust.** `PUT` and `DELETE /v1/staff/temples/:id/live`: a YouTube address (watch, youtu.be, live, embed, or a channel's live page) becomes a LIVE entry at once; ending it leaves a replay.
+- **Pandits.** A pandit is a person with an account: `GET` and `PUT /v1/me/pandit` for the profile, with `kyc_status` set to `verified` until a real identity check exists; `POST` and `DELETE /v1/me/pandit/requests` to ask a temple or withdraw. The trust decides through `GET /v1/staff/pandit-requests` and `POST /v1/staff/pandit-requests/:id/decision`. A booking can be assigned only to a pandit the temple has approved, and a booking outlives a pandit's account.
+- **Portal.** `/trust/profile` (was `/trust/temple`) gains the city and the Live darshan card; `/trust/pandits` is new.
+- **App.** Follow state lives in `core/catalog` because several features read it; each feature refetches what a follow unlocks when it changes. New `features/pandit`; `features/temples` gains the directory, the Follow button, live status and the pandit list; Darshan and the feed show a locked or prompt state.
+- **Changes to earlier decisions:** the feed was scoped by city and is now scoped by follow; alerts had their own temple picker (nearest plus up to three) and now simply follow the follows; there is no "nearest temple is always included" rule any more.
+- **Not done (Phase B):** public devotee profiles, following other devotees, devotee posts, likes and reports.
 
 **[BUILT] Temple profile and photos** (`apps/api/src/modules/temples`, migration `008_temple_profile.sql`, portal `/trust/temple`)
 - A trust edits its temple's name, deity, short line and description in three languages (`GET` and `PUT /v1/staff/temples/:id`), and adds, captions, reorders the cover of and removes up to 12 photos (`POST /v1/staff/temples/:id/photos`, `PUT` and `DELETE /v1/staff/temple-photos/:id`). Each call checks the caller's role at that temple.

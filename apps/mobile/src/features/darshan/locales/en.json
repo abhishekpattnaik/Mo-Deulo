@@ -20,5 +20,7 @@
   "todayTitle": "Today's Darshan",
   "noVideo": "No video is connected to this darshan yet.",
   "cannotEmbed": "YouTube does not allow this video to play inside the app.",
-  "openYouTube": "Open on YouTube"
+  "openYouTube": "Open on YouTube",
+  "followToUnlock": "Follow this temple to unlock live darshan, alerts and updates.",
+  "follow": "Follow this temple"
 }

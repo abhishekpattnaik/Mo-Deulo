@@ -7,6 +7,7 @@ import { z } from "zod";
 import { CitySchema, TempleSchema, type City, type Temple } from "@modeula/shared-types";
 import { DEFAULTS, ENDPOINTS } from "@/config";
 import { createStore, derive, syncDataset, useStore } from "@/core/data";
+import { syncFollows } from "./follows";
 
 export const sampleCities: City[] = [
   { id: "bhubaneswar", name: { en: "Bhubaneswar", or: "ଭୁବନେଶ୍ୱର", hi: "भुवनेश्वर" }, state: "Odisha" },
@@ -55,9 +56,10 @@ export const cityById = (id?: string) => (id ? cityIndex().get(id) : undefined);
 export const templeForCity = (cityId: string | null): Temple =>
   index().byCity.get(cityId ?? DEFAULTS.cityId) ?? index().byCity.get(DEFAULTS.cityId) ?? templesStore.get()[0];
 
-/** Refreshes cities and temples from the server (no-op on bundled sample data). */
+/** Refreshes cities, temples and the devotee's follows from the server (bundled or saved data stays if it cannot be reached). */
 export const syncCatalog = () =>
   Promise.all([
+    syncFollows(),
     syncDataset({ name: "cities", store: citiesStore, paths: [ENDPOINTS.cities], schema: z.array(CitySchema).min(1) }),
     syncDataset({ name: "temples", store: templesStore, paths: [ENDPOINTS.temples], schema: z.array(TempleSchema).min(1) }),
   ]);

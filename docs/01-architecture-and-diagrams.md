@@ -514,6 +514,19 @@ Every outside service sits behind an interface in `apps/api/src/providers/`, cho
 
 `pnpm test` (`scripts/test.mjs`) runs `apps/api/src/tests/*.test.ts` with Node's built-in test runner inside the `api` container, so the tests use the same code, database, Redis and Auth as the running stack and need no outside service. Each file creates its own devotees through the Auth admin API and removes everything it created. The language model is replaced by a stand-in where the guide's answer checks are tested, so those tests do not depend on Ollama.
 
+### 13.9 Following, and what it unlocks
+
+A devotee follows temples; the list is `temple_follows`. It is the single gate for four things, each enforced twice: by the API, and by a row-level security policy so a direct database client is held to the same rule.
+
+| Unlocked by a follow | API | In the database |
+| :--- | :--- | :--- |
+| Live darshan video and link | Stripped from the schedule for non-followers | `darshan_schedules` readable by followers only |
+| The temple's feed posts | Left out of the feed | `feed_posts` policy: platform posts, or a followed temple's |
+| Ritual alerts | Planned only for followed temples | `notifications` readable by their owner only |
+| Available pandits | `403 FOLLOW_REQUIRED` | `pandits` not readable by clients at all |
+
+The app keeps the follow list in `core/catalog/follows.ts`, since Darshan, the feed, alerts and the temple pages all depend on it. A tap takes effect at once and is undone if the server refuses.
+
 ### 13.8 A devotee's data and sessions
 
 - **Phone-first, mirrored.** Profile and family, routine days, Library bookmarks and alert choices live on the phone and work offline. `core/data/mirror.ts` sends each to the server after a change and on every sync; the server's copy is brought in only on a phone that has none. Routine days merge by union on the server.

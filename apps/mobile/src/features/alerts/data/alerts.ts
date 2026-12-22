@@ -7,13 +7,14 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { z } from "zod";
 import { UpcomingAlertSchema, type Locale, type UpcomingAlert } from "@modeula/shared-types";
 import { ALERTS, API, ENDPOINTS, STORAGE_KEYS } from "@/config";
-import { templeById, templeForCity } from "@/core/catalog";
+import { onFollowsChanged } from "@/core/catalog";
 import { apiGet, apiPut, createStore, useStore } from "@/core/data";
 import i18n from "@/core/i18n";
 import { notificationsAllowed, setLocalAlerts } from "./device";
 
-export interface AlertPrefs { enabled: boolean; follows: string[]; leadMinutes: number; quiet: boolean }
-const DEFAULT: AlertPrefs = { enabled: ALERTS.defaultEnabled, follows: [], leadMinutes: ALERTS.defaultLeadMinutes, quiet: true };
+/** Which temples the alerts are for is not kept here: it is simply the temples the devotee follows. */
+export interface AlertPrefs { enabled: boolean; leadMinutes: number; quiet: boolean }
+const DEFAULT: AlertPrefs = { enabled: ALERTS.defaultEnabled, leadMinutes: ALERTS.defaultLeadMinutes, quiet: true };
 
 /** Whether the choices on the phone have reached the server. */
 export type SaveState = "idle" | "saving" | "saved" | "failed";
@@ -38,24 +39,22 @@ const load = () =>
   (loading ??= AsyncStorage.getItem(STORAGE_KEYS.alerts)
     .then((raw) => {
       if (!raw) return;
-      prefsStore.set({ ...DEFAULT, ...(JSON.parse(raw) as Partial<AlertPrefs>) });
+      const saved = JSON.parse(raw) as Partial<AlertPrefs>;
+      prefsStore.set({ enabled: saved.enabled ?? DEFAULT.enabled, leadMinutes: saved.leadMinutes ?? DEFAULT.leadMinutes, quiet: saved.quiet ?? DEFAULT.quiet });
       chosen = true;
     })
     .catch(() => {}));
 
 const clock = (hour: number) => `${String(hour).padStart(2, "0")}:00`;
 
-/** What the server needs to plan the alerts. When alerts are off, no temples are sent. */
+/** What the server needs to plan the alerts. The temples come from the devotee's follows, which the server already has. */
 function request() {
   const prefs = prefsStore.get();
-  const nearest = templeForCity(cityId).id;
-  const follows = prefs.follows.filter((id) => id !== nearest && templeById(id)).slice(0, ALERTS.maxFollowedTemples);
   return {
     enabled: prefs.enabled,
     lead_minutes: prefs.leadMinutes,
     quiet_start: prefs.quiet ? clock(ALERTS.quietStartHour) : null,
     quiet_end: prefs.quiet ? clock(ALERTS.quietEndHour) : null,
-    temple_ids: prefs.enabled ? [nearest, ...follows] : [],
     locale: i18n.language as Locale,
     utc_offset_minutes: -new Date().getTimezoneOffset(),
   };
@@ -104,7 +103,7 @@ export async function updateAlertPrefs(patch: Partial<AlertPrefs>) {
   void push();
 }
 
-interface SavedPrefs { enabled: boolean; lead_minutes: number; quiet_start: string | null; temple_ids: string[] }
+interface SavedPrefs { enabled: boolean; lead_minutes: number; quiet_start: string | null }
 
 /** On a phone with no choices of its own (a new install), brings back the ones saved on the server. */
 async function restore() {
@@ -112,11 +111,7 @@ async function restore() {
   try {
     const { prefs } = await apiGet<{ prefs: SavedPrefs | null }>(ENDPOINTS.alertPrefs, { auth: true });
     if (!prefs || chosen) return;
-    const nearest = templeForCity(cityId).id;
-    const next: AlertPrefs = {
-      enabled: prefs.enabled, leadMinutes: prefs.lead_minutes, quiet: prefs.quiet_start !== null,
-      follows: prefs.temple_ids.filter((id) => id !== nearest).slice(0, ALERTS.maxFollowedTemples),
-    };
+    const next: AlertPrefs = { enabled: prefs.enabled, leadMinutes: prefs.lead_minutes, quiet: prefs.quiet_start !== null };
     prefsStore.set(next);
     chosen = true;
     AsyncStorage.setItem(STORAGE_KEYS.alerts, JSON.stringify(next)).catch(() => {});
@@ -132,6 +127,9 @@ export async function syncAlerts(context: { cityId: string }) {
   await restore();
   await push();
 }
+
+// Following or unfollowing a temple changes which alerts are planned, so the plan is fetched again.
+onFollowsChanged(() => { if (cityId) void push(); });
 
 // The alert is written in the devotee's language, so a language change is sent too.
 i18n.on("languageChanged", () => { if (cityId) void push(); });

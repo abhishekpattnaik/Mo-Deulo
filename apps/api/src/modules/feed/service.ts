@@ -29,21 +29,22 @@ const FROM = "from feed_posts p left join darshan_schedules d on d.id = p.darsha
 const LIVE = "p.publish_at <= now() and (p.expires_at is null or p.expires_at > now())";
 
 /**
- * What a devotee sees: live posts from the platform and from the temples of
- * their city, newest first. Only the latest shloka is included, so the feed
- * carries one "shloka of the day" and not a pile of old ones.
+ * What a devotee sees: live posts from the platform, and from the temples
+ * they follow, newest first. Someone who is not signed in or follows no
+ * temple sees the platform's posts only. Only the latest shloka is included,
+ * so the feed carries one "shloka of the day" and not a pile of old ones.
  */
-export const feedFor = async (cityId?: string) =>
+export const feedFor = async (userId?: string) =>
   (await query(
     `select ${COLUMNS} ${FROM}
      where ${LIVE}
-       and (p.temple_id is null or $1::text is null or p.temple_id in (select id from temples where city_id = $1))
+       and (p.temple_id is null or p.temple_id in (select f.temple_id from temple_follows f where f.user_id = $1::uuid))
        and (p.kind <> 'shloka' or p.id = (
          select s.id from feed_posts s where s.kind = 'shloka' and s.publish_at <= now() and (s.expires_at is null or s.expires_at > now())
          order by s.publish_at desc limit 1))
      order by p.publish_at desc
      limit $2`,
-    [cityId ?? null, FEED.pageSize])).rows;
+    [userId ?? null, FEED.pageSize])).rows;
 
 /** Everything posted for one temple (or for the platform when `templeId` is null), including scheduled and expired posts. */
 export const staffList = async (templeId: string | null) =>

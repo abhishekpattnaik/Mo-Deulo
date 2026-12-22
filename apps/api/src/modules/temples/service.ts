@@ -3,13 +3,13 @@
  * read it with the catalogue; the temple's trust edits it in the portal.
  */
 import { randomUUID } from "node:crypto";
-import { STORAGE } from "../../config/constants.js";
+import { LIVE_DARSHAN, STORAGE } from "../../config/constants.js";
 import { query, tx } from "../../core/db.js";
 import { AppError, badRequest, notFound } from "../../core/errors.js";
 import { storage } from "../../providers/storage/index.js";
 
 type Localized = { en: string; or?: string; hi?: string };
-export interface TempleDetails { name: Localized; deity: Localized; tagline: Localized; about?: Localized }
+export interface TempleDetails { name: Localized; deity: Localized; tagline: Localized; about?: Localized; city_id?: string }
 interface PhotoRow { id: string; temple_id: string; path: string; caption: Localized | null; is_cover: boolean }
 
 const withUrl = ({ path, temple_id: _temple, ...photo }: PhotoRow) => ({ ...photo, url: storage.publicUrl(STORAGE.templeBucket, path) });
@@ -22,7 +22,10 @@ const photosOf = async (templeIds: string[]) =>
 /** Every temple with its page, as the app shows it: the cover first among its photos. */
 export async function listTemples() {
   const temples = (await query<{ id: string }>(
-    "select id, city_id, name, deity, tagline, about, image_key, lat, lng, is_flagship from temples order by id")).rows;
+    `select t.id, t.city_id, t.name, t.deity, t.tagline, t.about, t.image_key, t.lat, t.lng, t.is_flagship,
+            (select count(*) from temple_follows f where f.temple_id = t.id)::int as follower_count,
+            (select count(*) from pandit_temple_requests r where r.temple_id = t.id and r.status = 'approved')::int as pandit_count
+     from temples t order by t.id`)).rows;
   const photos = await photosOf(temples.map((t) => t.id));
   return temples.map((temple) => {
     const mine = photos.filter((p) => p.temple_id === temple.id).map(withUrl);
@@ -37,9 +40,10 @@ export async function getTemple(templeId: string) {
 }
 
 export async function updateTemple(templeId: string, details: TempleDetails) {
+  if (details.city_id && !(await query("select 1 from cities where id = $1", [details.city_id])).rowCount) throw badRequest("That city is not known.");
   const { rowCount } = await query(
-    "update temples set name = $2, deity = $3, tagline = $4, about = $5, updated_at = now() where id = $1",
-    [templeId, JSON.stringify(details.name), JSON.stringify(details.deity), JSON.stringify(details.tagline), details.about ? JSON.stringify(details.about) : null],
+    "update temples set name = $2, deity = $3, tagline = $4, about = $5, city_id = coalesce($6, city_id), updated_at = now() where id = $1",
+    [templeId, JSON.stringify(details.name), JSON.stringify(details.deity), JSON.stringify(details.tagline), details.about ? JSON.stringify(details.about) : null, details.city_id ?? null],
   );
   if (!rowCount) throw notFound("That temple");
   return getTemple(templeId);
@@ -96,4 +100,50 @@ export async function removePhoto(photoId: string) {
        where id = (select id from temple_photos where temple_id = $1 order by sort_order, created_at limit 1)`, [templeId]);
   }
   return getTemple(templeId);
+}
+
+// ---- The live darshan link a trust posts ----
+
+const VIDEO_ID = /^[A-Za-z0-9_-]{11}$/;
+
+/** The video id in a YouTube address (watch, youtu.be, live, embed or shorts), or null for a channel's live page. Throws for any other site. */
+export function youTubeVideoId(link: string): string | null {
+  let url: URL;
+  try { url = new URL(link); } catch { throw badRequest("That is not a web address."); }
+  if (url.protocol !== "https:" || !LIVE_DARSHAN.hosts.includes(url.hostname)) throw badRequest("Only a YouTube link can be posted: darshan plays in the official YouTube player.");
+  const parts = url.pathname.split("/").filter(Boolean);
+  const candidate = url.hostname === "youtu.be" ? parts[0]
+    : parts[0] === "watch" ? url.searchParams.get("v")
+    : ["live", "embed", "shorts"].includes(parts[0] ?? "") ? parts[1]
+    : null;
+  return candidate && VIDEO_ID.test(candidate) ? candidate : null;
+}
+
+const liveRow = async (templeId: string) =>
+  (await query(
+    "select id, title, state, current_video_id as youtube_video_id, fallback_url, scheduled_at from darshan_schedules where id = $1",
+    [LIVE_DARSHAN.rowId(templeId)])).rows[0] ?? null;
+
+/** The link the trust has posted, if any. */
+export const getLive = (templeId: string) => liveRow(templeId);
+
+/** Posts a live darshan link: the temple's followers see it as LIVE at once. */
+export async function setLive(templeId: string, input: { title: Localized; url: string }) {
+  const videoId = youTubeVideoId(input.url);
+  await query(
+    `insert into darshan_schedules (id, temple_id, title, state, scheduled_at, current_video_id, fallback_url)
+     values ($1, $2, $3, 'live', now(), $4, $5)
+     on conflict (id) do update set title = excluded.title, state = 'live', scheduled_at = now(),
+       current_video_id = excluded.current_video_id, fallback_url = excluded.fallback_url, updated_at = now()`,
+    [LIVE_DARSHAN.rowId(templeId), templeId, JSON.stringify(input.title), videoId, input.url],
+  );
+  return liveRow(templeId);
+}
+
+/** Ends the live darshan. A stream with a video stays on as a replay; a bare link is removed. */
+export async function endLive(templeId: string) {
+  const id = LIVE_DARSHAN.rowId(templeId);
+  await query("update darshan_schedules set state = 'replay', updated_at = now() where id = $1 and current_video_id is not null", [id]);
+  await query("delete from darshan_schedules where id = $1 and current_video_id is null", [id]);
+  return liveRow(templeId);
 }

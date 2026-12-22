@@ -53,6 +53,29 @@ export const MY_DATA = {
   maxRoutineDays: 3700,
 } as const;
 
+/** Following temples. */
+export const FOLLOWS = {
+  /** Most temples one devotee may follow. */
+  maxTemples: 200,
+} as const;
+
+/** Limits on a pandit's profile and requests. */
+export const PANDIT = {
+  nameMaxLength: 120,
+  bioMaxLength: 1000,
+  messageMaxLength: 400,
+  maxYears: 80,
+} as const;
+
+/** A live darshan link a trust posts from the portal. */
+export const LIVE_DARSHAN = {
+  /** Only YouTube addresses are accepted: darshan plays in the official YouTube player. */
+  hosts: ["youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be"] as readonly string[],
+  /** The id of the schedule row a temple's posted link lives in. */
+  rowId: (templeId: string) => `live-${templeId}`,
+  titleMaxLength: 120,
+} as const;
+
 /** Limits on what a trust enters for its temple's page. */
 export const TEMPLE = {
   nameMaxLength: 120,

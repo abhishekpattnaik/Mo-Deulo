@@ -55,7 +55,9 @@ export async function transition(bookingId: string, action: StaffAction, actorId
 
     let assigned = booking.pandit_id;
     if (action === "assign") {
-      const pandit = (await client.query("select 1 from pandits where id = $1 and temple_id = $2", [panditId, booking.temple_id])).rows[0];
+      // Only a pandit the temple has approved may be given its bookings.
+      const pandit = (await client.query(
+        "select 1 from pandit_temple_requests where pandit_id = $1 and temple_id = $2 and status = 'approved'", [panditId, booking.temple_id])).rows[0];
       if (!pandit) throw new AppError(400, "BAD_PANDIT", "That pandit does not serve this temple.");
       assigned = panditId!;
     }

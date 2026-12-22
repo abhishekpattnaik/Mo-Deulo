@@ -40,6 +40,21 @@ export async function requireUser(request: FastifyRequest, _reply: FastifyReply)
   );
 }
 
+/**
+ * For routes that work without sign-in but show more to a signed-in person:
+ * the caller's id when the request carries a valid token, otherwise undefined.
+ */
+export async function optionalUserId(request: FastifyRequest): Promise<string | undefined> {
+  const header = request.headers.authorization;
+  if (!header?.startsWith("Bearer ")) return undefined;
+  try {
+    const { payload } = await jwtVerify(header.slice(7), secret, { algorithms: ["HS256"], audience: "authenticated" });
+    return typeof payload.sub === "string" ? payload.sub : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 /** Like requireUser, and also requires at least one temple membership. For the portal. */
 export async function requireStaff(request: FastifyRequest, reply: FastifyReply) {
   await requireUser(request, reply);

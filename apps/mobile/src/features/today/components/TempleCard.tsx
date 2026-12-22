@@ -50,6 +50,11 @@ export const TempleCard = React.memo(function TempleCard() {
             <Chip key={c.id} label={loc(c.name)} selected={cityId === c.id} onPress={() => setCity(c.id)} />
           ))}
         </View>
+        {isFeatureEnabled("temples") ? (
+          <PressableScale onPress={() => router.navigate(ROUTES.temples)} accessibilityRole="button">
+            <AppText variant="caption" tone="accent">{t("today.allTemples")}</AppText>
+          </PressableScale>
+        ) : null}
       </View>
     </Card>
   );

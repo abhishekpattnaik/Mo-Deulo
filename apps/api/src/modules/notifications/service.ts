@@ -9,7 +9,6 @@
  */
 import { ALERTS, JOBS, QUEUES, type Locale } from "../../config/constants.js";
 import { asUser, query } from "../../core/db.js";
-import { badRequest } from "../../core/errors.js";
 import { redis } from "../../core/redis.js";
 import { push } from "../../providers/push/index.js";
 import { queue } from "../../queues.js";
@@ -23,12 +22,12 @@ export interface AlertPrefs {
   /** "HH:MM" in the devotee's own time, or null when quiet hours are off. */
   quiet_start: string | null;
   quiet_end: string | null;
-  /** Temples to alert for: the nearest one and any followed ones. */
+  /** The temples the devotee follows: alerts are planned for these. Changed by following and unfollowing, not here. */
   temple_ids: string[];
   locale: Locale;
   utc_offset_minutes: number | null;
 }
-export interface SavePrefsInput extends AlertPrefs { push_token?: string }
+export interface SavePrefsInput extends Omit<AlertPrefs, "temple_ids"> { push_token?: string }
 
 export interface UpcomingAlert {
   id: string;
@@ -48,7 +47,7 @@ export function getPrefs(userId: string): Promise<AlertPrefs | null> {
     const { rows } = await db.query<AlertPrefs>(
       `select p.enabled, p.lead_minutes, to_char(p.quiet_start, 'HH24:MI') as quiet_start, to_char(p.quiet_end, 'HH24:MI') as quiet_end,
               p.locale, p.utc_offset_minutes,
-              coalesce((select array_agg(f.temple_id order by f.temple_id) from user_temple_follows f where f.user_id = p.user_id), '{}') as temple_ids
+              coalesce((select array_agg(f.temple_id order by f.temple_id) from temple_follows f where f.user_id = p.user_id), '{}') as temple_ids
        from user_notification_prefs p where p.user_id = $1`,
       [userId],
     );
@@ -58,10 +57,6 @@ export function getPrefs(userId: string): Promise<AlertPrefs | null> {
 
 /** Saves the devotee's choices and re-plans their alerts straight away. */
 export async function savePrefs(userId: string, input: SavePrefsInput) {
-  const templeIds = [...new Set(input.temple_ids)];
-  const known = await query("select 1 from temples where id = any($1::text[])", [templeIds]);
-  if (known.rowCount !== templeIds.length) throw badRequest("One of the temples is not known.");
-
   await asUser(userId, async (db) => {
     await db.query(
       `insert into user_notification_prefs (user_id, enabled, lead_minutes, quiet_start, quiet_end, locale, utc_offset_minutes, push_token)
@@ -72,11 +67,6 @@ export async function savePrefs(userId: string, input: SavePrefsInput) {
          locale = excluded.locale, utc_offset_minutes = excluded.utc_offset_minutes,
          push_token = coalesce(excluded.push_token, user_notification_prefs.push_token), updated_at = now()`,
       [userId, input.enabled, input.lead_minutes, input.quiet_start, input.quiet_end, input.locale, input.utc_offset_minutes, input.push_token ?? null],
-    );
-    await db.query("delete from user_temple_follows where user_id = $1 and temple_id <> all($2::text[])", [userId, templeIds]);
-    await db.query(
-      "insert into user_temple_follows (user_id, temple_id) select $1::uuid, unnest($2::text[]) on conflict do nothing",
-      [userId, templeIds],
     );
   });
 
@@ -126,7 +116,7 @@ export async function planAlerts(userId?: string) {
     `with desired as (
        select p.user_id, r.id::text || '@' || d.day::text as ref_id, x.send_at
        from user_notification_prefs p
-       join user_temple_follows f on f.user_id = p.user_id
+       join temple_follows f on f.user_id = p.user_id
        join temple_ritual_schedules r on r.temple_id = f.temple_id
        cross join lateral (select (now() at time zone $1)::date + g as day from generate_series(0, $6::int) g) d
        cross join lateral (select ((d.day + r.starts_at_local) at time zone $1) - make_interval(mins => p.lead_minutes) as send_at) x
@@ -205,7 +195,7 @@ export async function sendAlert(id: string, at: number): Promise<SendOutcome> {
      from notifications n
      join user_notification_prefs p on p.user_id = n.user_id and p.enabled
      join temple_ritual_schedules r on r.id::text = split_part(n.ref_id, '@', 1)
-     join user_temple_follows f on f.user_id = n.user_id and f.temple_id = r.temple_id
+     join temple_follows f on f.user_id = n.user_id and f.temple_id = r.temple_id
      join temples t on t.id = r.temple_id
      where n.id = $1 and n.type = $2 and n.sent_at is null`,
     [id, ALERTS.type, ALERTS.timeZone],

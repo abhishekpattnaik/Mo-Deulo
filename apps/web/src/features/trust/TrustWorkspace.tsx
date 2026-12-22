@@ -2,6 +2,7 @@
 
 import { StaffGate } from "@/shared/StaffGate";
 import { FeedPosts } from "./FeedPosts";
+import { PanditRequests } from "./PanditRequests";
 import { RitualTimes } from "./RitualTimes";
 import { TempleProfile } from "./TempleProfile";
 import { TrustWorklist } from "./TrustWorklist";
@@ -24,4 +25,9 @@ export function FeedWorkspace() {
 /** The temple's details and photos, behind the same sign-in. */
 export function TempleWorkspace() {
   return <StaffGate need="trust">{(memberships) => <TempleProfile memberships={memberships} />}</StaffGate>;
+}
+
+/** Pandits who serve the temple, and requests to join it, behind the same sign-in. */
+export function PanditsWorkspace() {
+  return <StaffGate need="trust">{(memberships) => <PanditRequests memberships={memberships} />}</StaffGate>;
 }

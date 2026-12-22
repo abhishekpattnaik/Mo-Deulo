@@ -1,0 +1,33 @@
+{
+  "title": "For pandits",
+  "settingsLink": "For pandits",
+  "intro": "If you are a pandit, make a profile here and ask temples to list you. Each temple's trust decides. Once approved, you are shown to that temple's followers and can be given its bookings.",
+  "needsServer": "A pandit profile is kept on the server. It becomes available when the app is connected to it.",
+  "loading": "Loading your profile…",
+  "loadFailed": "Your profile could not be loaded.",
+  "failed": "That could not be saved. Please try again.",
+  "createTitle": "Create your pandit profile",
+  "editTitle": "Edit your profile",
+  "name": "Your name",
+  "speciality": "What you perform (for example, Grah Pravesh, Rudrabhishek)",
+  "years": "Years of experience",
+  "languages": "Languages you perform in",
+  "bio": "About you (optional)",
+  "save": "Save profile",
+  "cancel": "Cancel",
+  "edit": "Edit profile",
+  "verified": "Verified",
+  "yearsShort_one": "{{count}} year",
+  "yearsShort_other": "{{count}} years",
+  "temples": "Temples",
+  "templesHint": "Ask a temple to list you. You can ask more than one.",
+  "ask": "Ask to join",
+  "askAgain": "Ask again",
+  "withdraw": "Withdraw request",
+  "leave": "Leave this temple",
+  "status": {
+    "pending": "Waiting for the temple",
+    "approved": "Approved",
+    "rejected": "Not accepted"
+  }
+}

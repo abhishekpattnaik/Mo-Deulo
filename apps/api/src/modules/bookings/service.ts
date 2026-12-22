@@ -66,7 +66,8 @@ export async function reserve(userId: string, input: ReserveInput) {
       }
 
       const pandit = isGrah
-        ? (await client.query<{ id: string }>("select id from pandits where temple_id = $1 limit 1", [seva.temple_id])).rows[0]
+        ? (await client.query<{ id: string }>(
+            "select pandit_id as id from pandit_temple_requests where temple_id = $1 and status = 'approved' order by decided_at, pandit_id limit 1", [seva.temple_id])).rows[0]
         : undefined;
       const id = newBookingId();
       const booking = (await client.query(

@@ -15,7 +15,7 @@ You are building **Mo Deula** (`ମୋ ଦେଉଳ` in Odia / `मो देउ
 4. `claude_code_master_spec.md` — Detailed screen-by-screen UX specs, REST API contracts, and edge-case acceptance criteria.
 
 ## Non-Negotiable Engineering Rules
-- **Architecture:** Modular monolith backend (`Node.js + TypeScript + Fastify/NestJS`) with isolated modules (`auth`, `panji`, `darshan`, `bookings`, `payments`, `grah-pravesh`, `notifications`, `admin`, `profile`, `astrology`, `guidance`, `library`, `assistant`, `feed`, `temples`). Do NOT split into microservices.
+- **Architecture:** Modular monolith backend (`Node.js + TypeScript + Fastify/NestJS`) with isolated modules (`auth`, `panji`, `darshan`, `bookings`, `payments`, `grah-pravesh`, `notifications`, `admin`, `profile`, `astrology`, `guidance`, `library`, `assistant`, `feed`, `temples`, `pandits`). Do NOT split into microservices.
 - **Mobile Stack:** `React Native (Expo) + TypeScript` (Android & iOS).
 - **Web Stack (Tiers 1 & 2):** `Next.js (App Router) + TypeScript + Tailwind CSS`.
 - **Database & Infra (Phase 2+):** **Supabase** (PostgreSQL + Auth + Storage + RLS) + **Redis 7** (caching, slot locks, BullMQ queues).

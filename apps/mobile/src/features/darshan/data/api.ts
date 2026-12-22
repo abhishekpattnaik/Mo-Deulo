@@ -5,7 +5,7 @@
 import { z } from "zod";
 import { DarshanSchema, type Darshan } from "@modeula/shared-types";
 import { ENDPOINTS } from "@/config";
-import { getTemples } from "@/core/catalog";
+import { getTemples, onFollowsChanged } from "@/core/catalog";
 import { createStore, derive, syncDataset, useStore } from "@/core/data";
 import { sampleDarshans } from "./darshans";
 
@@ -40,4 +40,9 @@ export const syncDarshan = () =>
     paths: getTemples().map((t) => ENDPOINTS.darshans(t.id)),
     schema: z.array(DarshanSchema),
     combine: (responses) => responses.flat(),
+    // The video and its link are sent only for temples the devotee follows.
+    auth: true,
   });
+
+// Following a temple unlocks its video; unfollowing locks it again.
+onFollowsChanged(() => void syncDarshan());

@@ -1,5 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import { query } from "../../core/db.js";
+import { affiliations } from "../pandits/service.js";
 
 export async function sevaRoutes(app: FastifyInstance) {
   /** GET /v1/sevas : every active seva (small catalogue; clients filter by temple). */
@@ -17,8 +18,8 @@ export async function sevaRoutes(app: FastifyInstance) {
   app.get("/muhurats", async () =>
     (await query("select id, starts_at, ends_at, is_mock from muhurats where starts_at > now() order by starts_at")).rows);
 
-  app.get("/pandits", async () =>
-    (await query("select id, temple_id, name, speciality, years_experience, languages from pandits order by id")).rows);
+  /** The approved pandits, each with the temple that lists them: what the booking screens show. */
+  app.get("/pandits", () => affiliations());
 
   /** GET /v1/life-needs : the five needs, each with the sevas mapped to it. */
   app.get("/life-needs", async () =>

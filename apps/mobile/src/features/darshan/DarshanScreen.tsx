@@ -4,16 +4,17 @@ import { View } from "react-native";
 import { useTranslation } from "react-i18next";
 import type { Darshan } from "@modeula/shared-types";
 import { tokens } from "@modeula/ui-tokens";
-import { templeById, TempleSwitcher, useLocalized, useTempleSelection } from "@/core/catalog";
+import { setFollowing, templeById, TempleSwitcher, useIsFollowing, useLocalized, useTempleSelection } from "@/core/catalog";
 import { formatTime } from "@/core/format";
 import { shadow } from "@/core/theme/shadow";
 import { useTheme } from "@/core/theme/ThemeProvider";
-import { AppText, Card, Gradient, IconTile, MockBadge, PressableScale, Screen, SectionTitle } from "@/core/ui";
+import { AppText, Button, Card, Gradient, IconTile, MockBadge, PressableScale, Screen, SectionTitle } from "@/core/ui";
 import { DarshanBadge } from "./components/DarshanBadge";
 import { DarshanPlayer } from "./components/DarshanPlayer";
 import { getDarshans, useDarshanData } from "./data/api";
 
 const S = tokens.spacing;
+const LOCK_ICON = 32;
 const REMIND_HEIGHT = 48;
 const ICON = 18;
 const R = tokens.radius.button;
@@ -45,6 +46,7 @@ export function DarshanScreen({ openTemple, openedAt }: { openTemple?: string; o
   const { accent } = useTheme();
   const [templeId, setTempleId] = useTempleSelection();
 
+  const following = useIsFollowing(templeId);
   const data = useDarshanData();
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const list = useMemo(() => getDarshans(templeId), [templeId, data]);
@@ -69,7 +71,14 @@ export function DarshanScreen({ openTemple, openedAt }: { openTemple?: string; o
 
       <TempleSwitcher templeId={templeId} onChange={changeTemple} />
 
-      {!selected ? (
+      {!following ? (
+        // Live darshan is for the temple's followers. The schedule below stays visible.
+        <Card variant="warm" style={{ gap: S.sm, alignItems: "center" }}>
+          <Ionicons name="lock-closed" size={LOCK_ICON} color={accent.accent_primary} />
+          <AppText style={{ textAlign: "center" }}>{t("darshan.followToUnlock")}</AppText>
+          <Button label={t("darshan.follow")} onPress={() => void setFollowing(templeId, true)} />
+        </Card>
+      ) : !selected ? (
         <AppText tone="secondary">{t("darshan.noDarshan")}</AppText>
       ) : (
         <>

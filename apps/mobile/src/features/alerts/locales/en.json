@@ -3,9 +3,8 @@
   "settingsLink": "Temple alerts",
   "enable": "Alerts before aarti and live chants",
   "notSent": "Sample build: your choices are saved on this phone, but no alerts are sent yet.",
-  "follow": "Temples to follow",
-  "followHint": "Choose up to {{n}}. Your nearest temple is always included.",
-  "nearest": "Nearest temple: {{temple}}",
+  "follow": "Temples you follow",
+  "followHint": "Alerts are for the temples you follow.",
   "lead": "Remind me",
   "minutes": "{{n}} min before",
   "quiet": "Quiet hours",
@@ -17,5 +16,7 @@
   "upcomingItem": "{{ritual}} · {{temple}}",
   "upcomingTimes": "Alert {{alert}} · starts {{start}}",
   "sampleTimes": "Sample timings, not the temple's real schedule.",
-  "denied": "Notifications are turned off for this app in your phone's settings, so alerts cannot be shown. Turn them on there to receive alerts."
+  "denied": "Notifications are turned off for this app in your phone's settings, so alerts cannot be shown. Turn them on there to receive alerts.",
+  "followNone": "You do not follow any temple yet, so there is nothing to alert you about.",
+  "chooseTemples": "Choose temples"
 }
