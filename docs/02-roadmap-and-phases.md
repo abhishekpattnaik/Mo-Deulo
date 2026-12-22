@@ -1,12 +1,100 @@
 # Mo Deula (`ମୋ ଦେଉଳ`) — Phased Build Roadmap
 
-## Phase 1: Complete Clickable App (Hardcoded Mock Data Only)
+> **Revision 2.** This revision folds in the finalized product additions (profile and family vault, Rashifal and Kundli, life-need cards, tithi-linked rituals, voice assistant, Sacred Library, temple pre-event notifications, YouTube channel polling, and the retention and trust features). It is additive: nothing already built is redesigned. New work is marked **[NEW]**. Schemas and flows are in `docs/01-architecture-and-diagrams.md`.
+
+## Status at a glance
+
+| Phase | Goal | Status |
+| :--- | :--- | :--- |
+| 1 | Complete clickable app on sample data | Built; device testing pending |
+| 1B | **[NEW]** Product additions on sample data (interface only) | Planned; awaiting approval |
+| 2 | Local backend: Supabase, Redis, Fastify API | Not started |
+| 3 | Real payments, slot locking, settlement | Not started |
+| 4 | Live YouTube darshan and notifications | Not started |
+| 5 | Cloud pilot with two temples in Odisha | Not started |
+| 6 | Post-pilot expansion | Not started |
+
+## Rules every phase follows
+
+These restate `CLAUDE.md`. Every item below is planned to fit them.
+
+- **No hardcoded values.** Behaviour constants go in `apps/mobile/src/config/` (portal: `apps/web/src/config.ts`). Design values go in `packages/ui-tokens/tokens.json`. Interface text goes in locale files for `or`, `hi` and `en`.
+- **Isolated features.** Each new capability is its own folder under `apps/mobile/src/features/` and never imports another feature.
+- **One registry, one flag each.** New features are listed in `apps/mobile/src/registry.ts` and gated by a flag in `config/features.ts`. Switching a flag off must need no other change.
+- **Lucky Colour safety.** `freezeTheme={true}` stays on UPI checkout, payment receipts, refund and error states, and the YouTube Darshan player. New screens that show money, receipts or errors follow the same rule.
+- **`pnpm lint` passes** before any step is called finished.
+
+## Branding
+
+- **Identity:** a pearl-white **Shankha** (conch) at the centre of an antique-brass **Chakra** (wheel). There is no lotus in the identity.
+- **Assets in the app:** icon, Android adaptive icon layers, favicon and the in-app mark are generated from that artwork (`apps/mobile/assets/`), and exposed through `core/ui/Logo`.
+- **Startup animation:** the 9:16 (720 × 1280) logo video plays once per cold start. It is controlled by `STARTUP` in `apps/mobile/src/config/app.ts` and the `startupAnimation` flag in `config/features.ts`, and lives in `features/startup`. The native splash is blank in the video's background colour so the video takes over without a jump.
+- **Footer:** receipts and share cards end with `Booked via Mo Deula (ମୋ ଦେଉଳ)`; non-booking share cards (Tithi, Lucky Colour, Festival) use `Mo Deula (ମୋ ଦେଉଳ)`. Both strings live in `APP` in config.
+
+---
+
+## Phase 1: Complete Clickable App (Hardcoded Mock Data Only) — built
+
 **Goal:** Preview the full Mo Deula experience on phone/simulator with zero backend, zero Docker, and zero external accounts.
 - Scaffold monorepo: `apps/mobile` (Expo + TypeScript), `apps/web` (Next.js + Tailwind), `packages/shared-types`, `packages/ui-tokens`.
-- Create `src/mocks/` with realistic JSON for 2 Odisha temples (*Lingaraj Temple, Bhubaneswar* & *Cuttack Chandi Temple*), 30 days of Panji data, all 5 Darshan states, pandit profiles (*Grah Pravesh*), and booking history.
-- Build all mobile screens: `Today`, `Panji`, `Darshan`, `Book Seva / Grah Pravesh`, `My Bookings`, `Settings`, and a 2D **`Create Your Temple`** playground prototype using `@shopify/react-native-skia`.
-- Build Web Portal stub (`apps/web`): Tier 1 Admin queue & Tier 2 Trust printable worklist UI.
+- Sample data for 2 Odisha temples (*Lingaraj Temple, Bhubaneswar* & *Cuttack Chandi Temple*), 30 days of Panji data, all 5 Darshan states, pandit profiles (*Grah Pravesh*), and booking history. Each feature keeps its own sample data in its `data/` folder.
+- Mobile screens: `Today`, `Panji`, `Darshan`, `Book Seva / Grah Pravesh`, `My Bookings`, `Settings`.
+- **My Mandir** (was the 2D *Create Your Temple* playground): a 3D home mandir built with three.js and React Three Fiber on Expo GL. Shelves, tap-to-place items, framed photos from the photo library, on-demand rendering. The original plan named a 2D Skia canvas; that was replaced and Skia is no longer a dependency.
+- Web Portal stub (`apps/web`): Tier 1 Admin queue & Tier 2 Trust printable worklist UI.
+- Structure: central `config/`, shared `core/`, isolated `features/`, one `registry.ts`, and a convention check run by `pnpm lint`.
 - **Exit Criteria:** Switch Odia/Hindi/English mid-checkout without losing data, toggle Lucky Colour theme, swipe smoothly through every screen.
+
+## Phase 1B: Product Additions on Sample Data (interface only) **[NEW]**
+
+**Goal:** Add the interface for every finalized product decision on bundled sample data, with no backend and no change to Phase 1 behaviour. Each item is a new feature folder behind its own flag, so any of them can be switched off.
+
+### 1B.1 Profile and Family Sankalp Vault — `features/profile`
+- Optional birth details: date of birth, time of birth, place of birth. Every field can be skipped.
+- Current location: device location (latitude and longitude, coarse is enough) **or** a manual city, which already exists as the city preference. The manual city always overrides the device location.
+- Derived values shown on the profile: Rashi, Nakshatra, Lagna, local sunrise and sunset. In this phase they come from sample data; real calculation arrives in Phase 6.
+- **Family vault:** 4 to 6 family members, each with name, gotra, rashi, nakshatra, and a birthday or tithi. The limit is a config value.
+- **One-tap autofill:** booking forms and readings can be filled from a family member. See "Cross-feature wiring" below for how this works without features importing each other.
+- Stored on the device only in this phase. Screens state plainly that the details are optional and what they are used for.
+
+### 1B.2 Rashifal and Kundli — `features/rashifal`
+- A segmented control on the Panji screen: **Panji | Rashifal | Kundli**. The segments are contributed through the registry; the Panji feature does not import the Rashifal feature.
+- A compact **"Your Day · [Rashi]"** card on Today, contributed as a Today card.
+- Rashifal for all 12 Vedic signs across **Daily, Weekly, Monthly and Yearly** periods, each with:
+  - four score bars: Career/Finance, Family, Health/Peace, Spiritual Focus;
+  - Lucky Colour, Lucky Number and a Muhurat.
+- **Kundli** segment: an interface shell with a sample chart and a clear "add your birth details" state. Real charts arrive in Phase 6.
+- Wording is calm and never fear-mongering. Every piece of sample content is marked as sample data.
+- The Rashifal lucky colour is displayed as a swatch. It does **not** re-theme the app; the app theme stays governed by the Lucky Colour rule (see Open decisions).
+
+### 1B.3 Life-Need Cards and Tithi-Linked Rituals — `features/guidance`
+- **Life-need cards:** Financial Stability, Career/Study, Health/Peace, Dosha/Protection, Home & Milestones. Each maps to transparent temple or pandit seva cards showing what is done, by whom, and the price.
+- **Tithi-linked rituals:** upcoming Panji days (Ekadashi, Pradosh, Amavasya, Purnima, Sankashti, Shani, Ratha Yatra, Kartika Masa) map to recommended rituals. A recommendation appears automatically **7 days ahead**; the lead time is a config value.
+- Recommendation cards link to the booking flow by route. Prices are always shown before the devotee taps through.
+
+### 1B.4 Voice-Enabled Assistant — `features/assistant`
+- A floating mic and chat button that opens a Reanimated bottom sheet.
+- Inside the sheet: a voice waveform, a text input, and tappable action chips that navigate to screens.
+- Works in `or`, `hi` and `en`.
+- **This phase is mock question-and-answer only.** No microphone audio leaves the device and no model is called.
+
+### 1B.5 Sacred Library (`ଗ୍ରନ୍ଥାଳୟ`) — `features/library`
+- A multilingual text reader for the *Bhagavad Gita*, *Odia Bhagabata*, *Hanuman Chalisa*, *Stotras*, *Aartis* and *Vrat Kathas*.
+- Font-size control, bookmarks, and offline reading of bookmarked texts.
+- **"Read Vrat Katha"** links from Panji festival cards, wired through the registry.
+- Content model is ready for audio from day one: `audio_url` and `transcript_segments` (`{ start_ms, end_ms, text }`). Audio playback and highlighting arrive in Phase 6.
+- Only sample excerpts ship in this phase. Full texts need a rights check first (see Open decisions).
+
+### 1B.6 Retention and Trust
+- **Morning Darshan Mode** — `features/routine`: a one-tap daily routine card on Today, with a quiet streak. The streak is shown gently and never as a loss.
+- **Share cards** — `features/share`: one-tap cards for Tithi, Lucky Colour and Festival, sent through the phone's share sheet (which includes WhatsApp), with the `Mo Deula (ମୋ ଦେଉଳ)` footer. No WhatsApp Business account is needed for this.
+- **Transparent Fulfilment Proof:** a card on My Bookings showing a verified timestamp, priest and temple name, a receipt PDF link, and an optional clip or photo. This is an addition inside the existing `features/booking`, on sample data. It is a receipt surface, so it renders under `freezeTheme`.
+
+### 1B.7 Darshan and notification interface
+- A **followed temples** picker (1 to 3 flagship temples plus the nearest one) and a **notification preferences** screen: lead time of 5, 10 or 15 minutes (default 10), and quiet hours. Preferences are stored on the device; no notification is sent in this phase.
+
+**Exit Criteria for 1B:** every Phase 1 exit criterion still passes; each new feature can be switched off by its flag with no other change; `pnpm lint` passes; all new text exists in `or`, `hi` and `en`; nothing in the 3D mandir, existing screens, animations, theme tokens or routes is altered.
+
+---
 
 ## Phase 2: Docker Compose & Local Backend Infrastructure
 **Goal:** Replace mock data with real local APIs on your Mac Mini.
@@ -16,12 +104,24 @@
 - Seed Phase 1 mock JSON into PostgreSQL and swap mobile/web hooks to real REST endpoints.
 - Wire Supabase Storage buckets for pronunciation voice notes (`.m4a`/`.opus`) and PDF receipts.
 
+**[NEW] Additions**
+- **Profile tables:** `user_profiles` and `family_members`, with RLS so a user can read and write only their own rows. Birth details and location are personal data: collect them only with explicit consent, keep them out of logs, and support deletion on request.
+- **Content tables:** `rashifal_entries`, `life_needs`, `life_need_sevas`, `tithi_ritual_recommendations`, `library_works`, `library_sections`, `library_bookmarks`.
+- **Offline-first caching:** the app keeps 30 days of Panji and every bookmarked Library text available without a connection, refreshing in the background. The 30-day window is a config value.
+- New API modules: `profile`, `astrology` (Rashifal content now, calculation later), `guidance`, `library`. These join the existing module list; `CLAUDE.md` needs a one-line update to name them (see Open decisions).
+- Seed the Phase 1B sample data into these tables.
+
 ## Phase 3: Real Payments, Slot Locking & Settlement Logic
 **Goal:** Production-safe paid bookings with zero double-bookings or duplicate refunds.
 - Implement Redis TTL + Postgres `SELECT ... FOR UPDATE` last-slot locking.
 - Integrate Razorpay UPI (Test Mode first) with server-side order creation and idempotent webhook verification (`idempotency_key`).
 - Enforce separate `payment_status` and `fulfilment_status` state machines.
 - Build payout reconciliation ledger with actor/reason/timestamp audit logs.
+
+**[NEW] Additions**
+- **Sankalp from the family vault:** a booking stores a snapshot of the chosen family member's name and gotra, so later edits to the vault never change a past booking.
+- **Fulfilment proof:** the trust or pandit records completion with a verified timestamp and optional photo or clip (Supabase Storage). The devotee sees it on My Bookings alongside the receipt PDF.
+- **Life-need and tithi recommendations** book through the same reserve-then-pay flow. No separate payment path.
 
 ## Phase 4: Live YouTube Darshan & Notifications
 **Goal:** Verified live broadcasts and deduplicated reminders.
@@ -30,15 +130,104 @@
 - Handle IFrame player errors `100`, `101`, `150`, and `153` with clean fallback links.
 - Connect Firebase Cloud Messaging (FCM) with `(user_id, ref_id, notif_type)` deduplication.
 
+**[NEW] YouTube channel polling rules**
+- Store the **`channel_id`**, not only single `video_id`s. A finished live stream becomes a static replay, so a stored video ID goes stale; the channel is what stays valid.
+- For each approved channel the worker asks the YouTube Data API v3 for the channel's current and upcoming live broadcasts, and records the active `video_id` against the schedule.
+- State changes follow the existing machine: `UPCOMING → LIVE → REPLAY → UNAVAILABLE`, with `AWAITING_BROADCAST` when the scheduled time passes and the channel is not yet live.
+- **`/live` fallback:** when the API is stale or over quota, the app clears the Live badge, keeps the schedule, and offers a link to the channel's own live page so the devotee can still reach the stream on YouTube.
+- **Pilot channels (Odisha):** *Jay Jagannath TV*, *Maa Cuttack Chandi*, and *OTV* festival streams. Channel IDs are entered through the Admin approval queue; none is hardcoded. Each must be approved, and must permit embedding, before it appears.
+- IFrame compliance is unchanged: official player only, tap-to-play, native controls, minimum 200 × 200, no audio-only, no download, no background playback.
+
+**[NEW] Nearest and famous temple pre-event notifications**
+- New tables: `temple_ritual_schedules` and `user_notification_prefs` (plus `user_temple_follows`).
+- A **nightly BullMQ job** reads the next day's *Aarti* and *Live Chant* times and schedules FCM pushes **5, 10 or 15 minutes before** (default 10), for:
+  - the user's **nearest** temple, matched by location or manual city; and
+  - **1 to 3 followed flagship temples** (for example Jagannath Puri, Lingaraj, Cuttack Chandi).
+- **Quiet hours** are enforced per user: a push that falls inside them is dropped, not delayed.
+- Each push **deep-links straight to Darshan** for that temple.
+- **Deduplication:** a Redis key of `(user_id, temple_id, ritual_type, date)` guarantees at most one push per ritual per day, even when a temple is both nearest and followed.
+
 ## Phase 5: Cloud Pilot Launch (Odisha — 2 Temples)
 **Goal:** Go live with real devotees and partner temples.
 - Deploy to **Supabase Cloud** (Pro tier when live), **Upstash Redis**, **Vercel** (web), and **Render / Railway / Fly.io** (API).
 - Build signed Android AAB via **Expo EAS Build** and publish to Google Play Console.
 - Load licensed Odia Panji data, switch Razorpay to Live KYC keys, add YouTube Terms & Google Privacy disclosures in Settings, and connect **Sentry**.
 
+**[NEW] Additions**
+- Load reviewed Rashifal content and the cleared Library texts.
+- Add privacy disclosures for birth details, location and family members, with a way to export and delete them.
+- Confirm the pilot YouTube channels with their owners.
+- Native-speaker review of all Odia and Hindi text, including the new features.
+
 ## Phase 6: Post-Pilot Expansion
 **Goal:** Scale retention and revenue after pilot validation.
-- Connect **Create Your Temple** Skia canvas to a cloud AI image-generation backend (never heavy on-device ML).
+- Connect **My Mandir** to a cloud backend that turns a photo into a 3D idol (never heavy on-device ML). This replaces the earlier plan of AI image generation for a 2D canvas.
 - Roll out **Grah Pravesh** home-ritual dispatch with muhurat lookup and independent Tier 3 pandit scheduling.
 - Add RAG-backed multilingual **LLM Assistant** grounded strictly in PostgreSQL with citations & human handoff.
 - Add WhatsApp Business API staff alerts and shareable public festival/darshan/Lucky Colour cards.
+
+**[NEW] Additions**
+- **Janam Kundli, Dasha and Transits:** backend ephemeris calculation using the sidereal zodiac with the **Lahiri ayanamsa**. Calculation runs on the server only. The ephemeris library's licence must be checked before it is chosen.
+- **Voice assistant backend:** Fastify `POST /assistant/voice`, wired to **Sarvam AI** for speech-to-text (`saaras:v4`) and text-to-speech (`Bulbul`), with answers grounded in PostgreSQL through retrieval. The assistant must never invent a date or a price: both come only from database rows, and it says so when it has no answer. Model names are as specified at planning time and must be checked against Sarvam's current API when this is built.
+- **Library audio:** playback with synced transcript highlighting, using the `audio_url` and `transcript_segments` fields already in the schema.
+- **Rashifal from real transits**, replacing editorial content where a calculated reading is available.
+
+---
+
+## Module map for the new features
+
+Every new feature follows the layout already used in `apps/mobile/src/features/`: `data/`, `components/`, `screens/` (or one screen file), `locales/` for `or`, `hi`, `en`, and an `index.ts` that exports its module for the registry.
+
+| Feature folder | Flag in `config/features.ts` | What it gives the registry | Config file | Entry point |
+| :--- | :--- | :--- | :--- | :--- |
+| `features/profile` | `profile` | Provider for profile and family vault; a sankalp source | `config/profile.ts` | Reached from Settings |
+| `features/rashifal` | `rashifal` | Today card; two Panji segments (Rashifal, Kundli) | `config/rashifal.ts` | Panji segmented control |
+| `features/guidance` | `guidance` | Today cards (life needs, upcoming ritual) | `config/guidance.ts` | Today |
+| `features/assistant` | `assistant` | A floating overlay | `config/assistant.ts` | Floating button |
+| `features/library` | `library` | Today shortcut; a Vrat Katha link source | `config/library.ts` | Today shortcut, own route |
+| `features/routine` | `routine` | Today card (Morning Darshan Mode) | `config/routine.ts` | Today |
+| `features/share` | `share` | A share action other screens can call through the registry | `config/share.ts` | Share buttons |
+
+New design values (score-bar colours, sheet and waveform colours, reader paper tones, share-card backgrounds) go in `tokens.json`. New routes go in `config/routes.ts`. The bottom tab bar does not change.
+
+## Cross-feature wiring
+
+Several additions need one feature's data inside another feature's screen. Features still never import each other. The app shell passes the dependency in, exactly as it already passes the Panji lucky colour into the theme.
+
+| Need | How it is wired |
+| :--- | :--- |
+| Booking form autofills from the family vault | `profile` registers a **sankalp source**; the shell hands it to the booking screens as a prop. With `profile` off, the form is filled by hand as today. |
+| Rashifal and Kundli appear inside Panji | `rashifal` registers **Panji segments**; the Panji route renders the segmented control from the registry. With `rashifal` off, Panji looks as it does today. |
+| "Read Vrat Katha" on Panji festival cards | `library` registers a **katha link source** keyed by festival; the Panji card shows the link only when one is returned. |
+| Recommendations lead to booking | `guidance` navigates by `ROUTES`; it never imports `booking`. |
+| Share buttons on Tithi, Lucky Colour and Festival | `share` registers a **share action**; screens call it through the shell. |
+| Assistant chips navigate to screens | Chips carry `ROUTES` values only. |
+
+This requires extending the `FeatureModule` type in `core/feature.ts` with the new optional contributions. That is the only change to existing shared code, and it is backwards compatible.
+
+## Decisions made
+
+These were open questions in the first draft of this revision. They are now settled.
+
+| # | Question | Decision |
+| :--- | :--- | :--- |
+| 1 | Backend module list in `CLAUDE.md` | Updated to add `profile`, `astrology`, `guidance`, `library` and `assistant`. |
+| 2 | "*Create Your Temple* drags" wording in `CLAUDE.md` | Updated to describe the 3D My Mandir: orbit and pinch gestures, tap-to-place, drawn on demand. |
+| 3 | Darshan state names | Keep the five built states (`upcoming`, `awaiting_broadcast`, `live`, `replay`, `unavailable`). "Live now" is a display label for `live`. |
+| 4 | Which lucky colour themes the app | Keep the existing rule: the Panji entry when a city or rashi is selected, otherwise the weekday palette. The Rashifal lucky colour is shown as a swatch only. |
+| 5 | The Friday palette name | Renamed from "Lotus Pink / Rose" to "Rose" in `tokens.json`, the three locale files and the README. The colour values are unchanged. |
+| 6 | Library and Rashifal content for Phase 1B | Use mock or public-domain sample content only. |
+| 7 | Sarvam model names and YouTube channel IDs | Keep as documented placeholders until verified. |
+
+## Gates
+
+Work that must be finished before the stage named, whatever else is ready.
+
+| Gate | Must be done before | What it covers |
+| :--- | :--- | :--- |
+| **Hands-on device test** | Starting Phase 1B | Exercise every existing screen by hand on a phone: swipes, the booking flow end to end, language switching mid-checkout, and the 3D mandir (rotate, zoom, place an item, add a shelf, add a photo). |
+| **Privacy and consent** | Phase 2 stores birth details, location or family details on Supabase | Explicit consent wording, retention, export and deletion, and a legal review. |
+| **Embed permission** | Phase 4 shows a third-party channel | Confirm with each owner that *Jay Jagannath TV*, *Maa Cuttack Chandi* and *OTV* allow embedding, and enter their real channel IDs through the approval queue. |
+| **Content rights and sourcing** | Public launch (Phase 5) | Per-work rights check for every Library text, translation and recording; a named source and reviewer for Rashifal content in three languages. |
+| **Native-speaker review** | Public launch (Phase 5) | All Odia and Hindi text, including the new features. |
+| **Model and licence check** | Phase 6 builds the voice backend or Kundli | Verify Sarvam's current model IDs and pricing, and the ephemeris library's licence. |
