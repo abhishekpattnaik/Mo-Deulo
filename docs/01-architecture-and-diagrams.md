@@ -1,6 +1,6 @@
 # Mo Deula (`ମୋ ଦେଉଳ`) — Architecture, Diagrams & Flows
 
-> **Revision 2.** Sections 1 to 6 describe the original design and are unchanged except for two corrections (the 3D mandir replaced the Skia canvas, and the module list grew). Sections 7 to 12 are additions for the finalized product decisions. Build order is in `docs/02-roadmap-and-phases.md`.
+> **Revision 3.** Sections 1 to 6 describe the original design. Sections 7 to 12 (revision 2) cover the finalized product additions. Sections 13 and 14 (revision 3) define the all-Docker local stack and the pluggable AI providers, and section 8 is updated to match. Build order is in `docs/02-roadmap-and-phases.md`.
 
 ## 1. Tech Stack Summary
 
@@ -17,7 +17,9 @@
 | **Notifications** | Firebase Cloud Messaging (FCM) | Push alerts for devotees; optional WhatsApp Business API bridge post-pilot |
 | **Location** *(rev 2)* | Device location, or manual city | Nearest temple, local sunrise and sunset; manual city always overrides |
 | **Astrology engine** *(rev 2, Phase 6)* | Server-side ephemeris, sidereal zodiac, Lahiri ayanamsa | Janam Kundli, Dasha, Transits; never calculated on the device |
-| **Voice assistant** *(rev 2, Phase 6)* | Sarvam AI (`saaras:v4` speech-to-text, `Bulbul` text-to-speech) + PostgreSQL retrieval | Voice and text answers in Odia, Hindi and English, grounded in database rows |
+| **Assistant reasoning** *(rev 3)* | Pluggable LLM provider: local Llama on the host in development; local or cloud model in production | Chat and other AI tasks, always grounded in PostgreSQL rows. Provider, endpoint and model come from environment config |
+| **Voice input and output** *(rev 3, Phase 6)* | Separate speech-to-text and text-to-speech adapters (Sarvam AI `saaras:v4` and `Bulbul` as the planned first provider) | Voice in Odia, Hindi and English. Independent of which model does the reasoning |
+| **Local development stack** *(rev 3)* | Docker only: Supabase local stack, Redis 7, API and worker containers | No cloud account or paid server is needed in Phase 2. See section 13 |
 | **Sharing** *(rev 2)* | Phone share sheet | One-tap Tithi, Lucky Colour and Festival cards, including to WhatsApp |
 
 ## 2. System Architecture Diagram
@@ -275,7 +277,9 @@ Nightly BullMQ cron (once per day, per region)
 - **Quiet hours** are compared in the user's local time.
 - This sits beside the existing booking reminders, which keep their own `(user_id, ref_id, notif_type)` key.
 
-## 8. Voice Assistant Flow (revision 2)
+## 8. Assistant Flow (revision 3)
+
+Reasoning (the language model) and voice (speech in and out) are separate, swappable parts. Section 14 defines the adapters.
 
 ```text
 Phase 1B (interface only)
@@ -283,22 +287,33 @@ Phase 1B (interface only)
   + action chips that navigate (Panji, Darshan, Book a seva, Library, ...)
   No audio leaves the device. No model is called.
 
-Phase 6 (real)
-  Devotee speaks or types
+Phase 2 (text chat, local model)
+  Devotee types a question
     │
-    ├─► POST /assistant/voice   (audio or text, locale: or | hi | en)
-    │     ├─► Sarvam AI speech-to-text (saaras:v4)        [audio only]
-    │     ├─► Retrieve from PostgreSQL: panji_entries, seva_offerings,
-    │     │   darshan_schedules, temple_ritual_schedules, library_sections
-    │     ├─► Compose an answer ONLY from retrieved rows, with citations
-    │     │     ├─► dates and prices are copied from rows, never generated
-    │     │     └─► nothing retrieved → say so, offer human handoff
-    │     ├─► Sarvam AI text-to-speech (Bulbul)
-    │     └─► Return { text, audio_url, citations, action_chips }
+    ├─► POST /v1/assistant/chat   (text, locale: or | hi | en)
+    │     ├─► 1. Understand: LLM provider classifies the question and
+    │     │        extracts what is being asked (which temple, which date)
+    │     ├─► 2. Look up: typed PostgreSQL queries fetch the facts
+    │     │        panji_entries, darshan_schedules, seva_offerings,
+    │     │        bookings (the asker's own only), temple_ritual_schedules
+    │     ├─► 3. Compose: the SERVER words the answer from fixed templates
+    │     │        in the devotee's language (the model writes no answer text)
+    │     ├─► 4. Render: the server inserts dates, times, prices and
+    │     │        statuses from the rows, and attaches citations
+    │     ├─► 5. Verify: holds by construction, since every value in the
+    │     │        answer came from a row
+    │     └─► Return { text, citations, action_chips }
     │
-    └─► Sheet shows the text, plays the audio, and renders action chips
-        that carry route values only
+    └─► Nothing found, low confidence, or provider unreachable
+          → "I don't have that information" + human handoff. Never a guess.
+
+Phase 6 (voice added around the same core)
+  audio in ─► speech-to-text adapter ─► [steps 1 to 5 above] ─► text-to-speech adapter ─► audio out
+  POST /v1/assistant/voice
 ```
+
+- The same five steps run whichever model is plugged in. As built, the model is used for step 1 only: it decides what is being asked. A weak model can pick the wrong topic, but it cannot invent a date or a price, because it never writes the answer.
+- A devotee's own bookings are looked up with their identity, under the same row-level security as the rest of the API.
 
 ## 9. Astrology Data Flow (revision 2)
 
@@ -368,4 +383,198 @@ App start / foreground
 - **Identity:** a pearl-white Shankha at the centre of an antique-brass Chakra. No lotus.
 - **Startup animation:** a 9:16 video played once per cold start by `features/startup`, configured by `STARTUP` in `config/app.ts` and gated by the `startupAnimation` flag. The native splash is a blank screen in the video's background colour.
 - **Theme safety:** brand artwork keeps its own colours and is never lucky-tinted. `freezeTheme` remains on UPI checkout, payment receipts, refund and error states, the YouTube Darshan player, and now the Fulfilment Proof card.
+
+## 13. Local Development Stack: all Docker (revision 3, as built)
+
+Development runs entirely on one machine. Every backend service is a container defined in **one file, `docker/docker-compose.dev.yml`**. No cloud account and no paid server is used. The Supabase CLI is not used.
+
+### 13.1 Containers
+
+| Service | Image | What it is | Always on |
+| :--- | :--- | :--- | :---: |
+| `db` | `supabase/postgres` | PostgreSQL with Supabase's roles and row-level security | ✓ |
+| `auth` | `supabase/gotrue` | Supabase Auth: sign-in and access tokens. Anonymous sign-in is enabled | ✓ |
+| `rest` | `postgrest/postgrest` | Supabase's REST layer over the database, under the same RLS | ✓ |
+| `storage` | `supabase/storage-api` | Supabase Storage for receipts, voice notes and proof media | ✓ |
+| `redis` | `redis:7-alpine` | Cache, slot locks, BullMQ queues | ✓ |
+| `api` | built from `apps/api/Dockerfile.dev` | Fastify API. Runs migrations and seeds on start | ✓ |
+| `worker` | same image as `api` | BullMQ worker: expires unpaid holds, tops up sample data, polls live video | ✓ |
+| `meta`, `studio` | `supabase/postgres-meta`, `supabase/studio` | Database browser | only with `--profile studio` |
+
+- The **local Llama server is the one thing outside Docker**. It runs on the host so it can use the machine's GPU, which containers on a Mac cannot.
+- Supabase's API gateway, realtime, edge functions, image proxy, analytics and connection pooler are **not** run: nothing in the app uses them yet, and leaving them out keeps the stack small. Each Supabase service is therefore reached on its own port.
+- Database initialisation scripts are in `docker/db/init/`, adapted from Supabase's self-hosting setup.
+
+### 13.2 Service diagram
+
+```text
+ Phone (Expo Go)                 Browser (portal)            Browser (Studio, optional)
+   |        |                          |                              |
+   |        | sign-in                  |                              |
+   |        v                          v                              v
+   |   AUTH_PORT 54321           API_PORT 4000                 STUDIO_PORT 54323
+   v
+ API_PORT 4000
++----------------------------------- HOST MACHINE -----------------------------------+
+|                                                                                    |
+|  +---------------------- docker/docker-compose.dev.yml ------------------------+   |
+|  |  network: modeula                                                           |   |
+|  |                                                                             |   |
+|  |   +--------+      +---------+        +--------+       +---------+           |   |
+|  |   |  api   |----->|   db    |<-------|  auth  |       |  redis  |           |   |
+|  |   | :4000  |      |  :5432  |<---+   | :9999  |       |  :6379  |           |   |
+|  |   +---+----+      +----+----+    |   +--------+       +----+----+           |   |
+|  |       |                ^         |                         ^                |   |
+|  |       |                |         +---+--------+            |                |   |
+|  |       |           +----+----+        |  rest  |            |                |   |
+|  |       +---------->| worker  |        | :3000  |            |                |   |
+|  |       |           | (no     |        +--------+            |                |   |
+|  |       |           |  port)  |        +---------+           |                |   |
+|  |       |           +----+----+        | storage |           |                |   |
+|  |       |                |             |  :5000  |           |                |   |
+|  |       +----------------+-------------+---------+-----------+                |   |
+|  |       |                |      api and worker use db, redis, auth, storage   |   |
+|  +-------|----------------|----------------------------------------------------+   |
+|          |                |                                                        |
+|          +----------------+--> host.docker.internal:11434                          |
+|                                Local Llama server (Ollama, on the host)            |
++------------------------------------------------------------------------------------+
+```
+
+### 13.3 Networking and ports
+
+| Service | Inside the Docker network | Published on the host | Who uses the host port |
+| :--- | :--- | :--- | :--- |
+| `api` | `http://api:4000` | `API_PORT` (4000) | Phone and portal |
+| `auth` | `http://auth:9999` | `AUTH_PORT` (54321) | Phone, for sign-in |
+| `db` | `db:5432` | `DB_PORT` (54322) | Database tools on the host |
+| `studio` (optional) | n/a | `STUDIO_PORT` (54323) | Browser |
+| `rest` | `http://rest:3000` | `REST_PORT` (54324) | Optional direct Supabase clients |
+| `storage` | `http://storage:5000` | `STORAGE_PORT` (54325) | Uploads and downloads |
+| `redis` | `redis://redis:6379` | `REDIS_PORT` (6379) | Debugging only |
+| `worker` | no port | none | n/a |
+| Llama (host) | `http://host.docker.internal:11434` | n/a | `api` and `worker` |
+
+- Containers reach each other by **service name**. Only the Llama server is reached through `host.docker.internal`; the compose file also sets `extra_hosts` so that works on Linux.
+- A phone on the same Wi-Fi needs the machine's LAN address in the public URLs. `pnpm dev:env --force --lan` writes it into `.env`.
+- Nothing is exposed to the internet.
+
+### 13.4 Commands and start order
+
+```text
+pnpm dev:env            create .env with generated secrets (once)
+pnpm dev:stack          build and start everything
+pnpm dev:stack:studio   also start the database browser
+pnpm dev:stack:logs     follow the api and worker logs
+pnpm dev:stack:down     stop; data is kept
+pnpm dev:stack:reset    stop and delete all data
+
+Start order (handled by health checks in the compose file):
+  db, redis  →  auth, rest, storage  →  api (runs migrations, then seeds)  →  worker
+```
+
+- Migrations are plain SQL files in `apps/api/db/migrations/`, applied once each in name order.
+- The Llama server is started separately on the host. If it is not running, the assistant reports itself unavailable and everything else works.
+
+### 13.5 Environment keys
+
+One `.env` file at the repository root is the single source for every URL, port, secret and model name. It is in `.gitignore`; `.env.example` is committed and documents every key. `pnpm dev:env` creates `.env` with freshly generated secrets. The compose file passes it to `api` and `worker`, and adds the in-network addresses. The API reads the environment in exactly one place, `apps/api/src/config/env.ts`, which validates every key at start-up and stops with a message naming any that is missing.
+
+| Group | Keys |
+| :--- | :--- |
+| Ports | `API_PORT`, `DB_PORT`, `AUTH_PORT`, `REST_PORT`, `STORAGE_PORT`, `STUDIO_PORT`, `REDIS_PORT` |
+| Public addresses (for devices) | `API_PUBLIC_URL`, `SUPABASE_AUTH_PUBLIC_URL`, `SUPABASE_REST_PUBLIC_URL`, `SUPABASE_STORAGE_PUBLIC_URL` |
+| Secrets (generated) | `POSTGRES_PASSWORD`, `JWT_SECRET`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `PG_META_CRYPTO_KEY`, plus `JWT_EXPIRY` |
+| In-network addresses (set by the compose file) | `DATABASE_URL`, `REDIS_URL`, `SUPABASE_AUTH_URL`, `SUPABASE_STORAGE_URL` |
+| Payments | `PAYMENT_PROVIDER` (`mock` or `razorpay`), `RAZORPAY_*`, `BOOKING_HOLD_MINUTES` |
+| Assistant reasoning | `ASSISTANT_ENABLED`, `LLM_PROVIDER`, `LLM_BASE_URL`, `LLM_MODEL`, `LLM_API_KEY`, `LLM_TIMEOUT_MS`, `LLM_MAX_OUTPUT_TOKENS`, `LLM_TEMPERATURE` |
+| Embeddings | `EMBEDDING_PROVIDER`, `EMBEDDING_BASE_URL`, `EMBEDDING_MODEL` |
+| Voice | `STT_PROVIDER`, `TTS_PROVIDER` and their `_MODEL`, `_API_KEY`, `_BASE_URL` |
+| Live video | `YOUTUBE_PROVIDER` (`mock` or `youtube`), `YOUTUBE_API_KEY`, `YOUTUBE_POLL_SECONDS` |
+| Push | `PUSH_PROVIDER` (`log` or `fcm`), `FCM_SERVICE_ACCOUNT_JSON` |
+| Sample data | `SEED_SAMPLE_DATA` |
+
+### 13.6 Swappable providers
+
+Every outside service sits behind an interface in `apps/api/src/providers/`, chosen by one `.env` key. Development uses the first option in each row.
+
+| Concern | Key | Development | Later |
+| :--- | :--- | :--- | :--- |
+| Payments | `PAYMENT_PROVIDER` | `mock`: every payment succeeds, no money moves | `razorpay`: placeholder file with the steps to implement |
+| Reasoning model | `LLM_PROVIDER` | `ollama`: local Llama on the host | `openai_compatible`: llama.cpp or a cloud API |
+| Live video | `YOUTUBE_PROVIDER` | `mock`: seeded darshan states stay as they are | `youtube`: placeholder for the Data API |
+| Push | `PUSH_PROVIDER` | `log`: writes the notification to the log | `fcm`: placeholder for Firebase |
+
+## 14. Pluggable AI Providers (revision 3)
+
+### 14.1 Four independent adapters
+
+```text
+                         assistant module (business logic)
+                understand → look up → compose → render → verify
+                      |                  |                   |
+          +-----------+        +---------+---------+         +-----------+
+          v                    v                   v                     v
+ +------------------+  +----------------+  +----------------+  +------------------+
+ | LlmProvider      |  | Embedding-     |  | SpeechToText-  |  | TextToSpeech-    |
+ | (reasoning/chat) |  | Provider       |  | Provider       |  | Provider         |
+ +--------+---------+  +-------+--------+  +-------+--------+  +--------+---------+
+          |                    |                   |                    |
+   picked by            picked by           picked by            picked by
+   LLM_PROVIDER         EMBEDDING_PROVIDER  STT_PROVIDER         TTS_PROVIDER
+          |                    |                   |                    |
+  +-------+--------+   +-------+-------+   +-------+-------+    +-------+-------+
+  | ollama         |   | ollama        |   | none          |    | none          |
+  | openai_        |   | openai_       |   | sarvam        |    | sarvam        |
+  |   compatible   |   |   compatible  |   | (others later)|    | (others later)|
+  | (cloud later)  |   | (cloud later) |   +---------------+    +---------------+
+  +----------------+   +---------------+
+```
+
+Each adapter is one small file implementing one interface. The business logic imports the interface only, never a specific provider.
+
+| Interface | What it does | Shape (illustrative) |
+| :--- | :--- | :--- |
+| `LlmProvider` | Turns messages into text, optionally as structured JSON | `complete({ messages, jsonSchema?, maxTokens, temperature }) → { text }` |
+| `EmbeddingProvider` | Turns text into vectors for Library search | `embed(texts[]) → number[][]` |
+| `SpeechToTextProvider` | Audio in, text out | `transcribe({ audio, locale }) → { text }` |
+| `TextToSpeechProvider` | Text in, audio out | `speak({ text, locale }) → { audioUrl }` |
+
+### 14.2 Provider by environment
+
+| Stage | Reasoning | Embeddings | Voice |
+| :--- | :--- | :--- | :--- |
+| Phase 2, local development and testing | Local Llama on the host (`ollama`, or `openai_compatible` for a llama.cpp server), reached at `host.docker.internal` | Local, same server | `none` (text only) |
+| Phase 5 pilot | Decided at the time: self-hosted Llama or a cloud API, by changing `.env` | Same choice | `none`, or the Phase 6 adapter if ready |
+| Phase 6 | As above | As above | `sarvam`, or an alternative behind the same interface |
+
+- An **`openai_compatible`** adapter covers any server that speaks that request format, which includes Ollama, llama.cpp and several cloud services. This is what keeps the swap to production a configuration change.
+- Switching provider never touches the five-step flow, the database queries, or the mobile app.
+
+### 14.3 The strict grounding rule
+
+This applies to every provider, local or cloud, and is enforced in code, not left to the prompt.
+
+| Rule | How it is enforced |
+| :--- | :--- |
+| Facts come only from PostgreSQL | Panji dates, darshan status, seva prices and booking statuses are fetched by typed queries. The model is never asked to recall them. |
+| The model does not write values | It refers to facts by id. The server inserts the date, time, price or status from the row when rendering the answer. |
+| Stray values are rejected | A final check scans the answer for dates, times and amounts. Any that did not come from a retrieved row cause the answer to be discarded. |
+| No answer beats a wrong answer | When nothing is found, the model is unsure, or the provider is down or slow, the reply is a fixed "I don't have that information" message with a human handoff. |
+| Every answer is traceable | Each reply carries citations to the rows used. Questions, retrieved row ids and the outcome are logged, without personal details. |
+| Personal data stays private | A devotee's bookings are queried with their own identity under row-level security. Birth and family details are not sent to a cloud provider without the Phase 2 privacy gate being cleared. |
+
+### 14.4 Other AI tasks
+
+Content summarisation, transcript clean-up and similar jobs use the same `LlmProvider`, with these limits:
+
+- They run as BullMQ jobs in the `worker` container, never inside a devotee's request.
+- Their output is a **draft**. A person reviews it in the portal before it is published. Nothing a model writes about scripture, rituals or Rashifal is shown to devotees unreviewed.
+- Each task names its own model through config, so a small fast model can do clean-up while a larger one handles chat.
+
+### 14.5 Known limits of a local model
+
+- Small local models are often weak in Odia, and to a lesser extent Hindi. Because the server renders the facts and the fallback is a fixed message, a weak model produces clumsy wording, not wrong dates or prices. Wording quality in all three languages must be checked before the pilot.
+- A local model on a development machine is slow compared with a cloud API. `LLM_TIMEOUT_MS` bounds the wait.
+- If the Llama server is not running, the assistant reports itself unavailable and every other part of the API works normally.
 

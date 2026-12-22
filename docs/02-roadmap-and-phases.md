@@ -1,6 +1,6 @@
 # Mo Deula (`ମୋ ଦେଉଳ`) — Phased Build Roadmap
 
-> **Revision 2.** This revision folds in the finalized product additions (profile and family vault, Rashifal and Kundli, life-need cards, tithi-linked rituals, voice assistant, Sacred Library, temple pre-event notifications, YouTube channel polling, and the retention and trust features). It is additive: nothing already built is redesigned. New work is marked **[NEW]**. Schemas and flows are in `docs/01-architecture-and-diagrams.md`.
+> **Revision 3.** Revision 2 folded in the finalized product additions (marked **[NEW]**). Revision 3 fixes the local infrastructure and AI strategy (marked **[REV 3]**): every Phase 2 backend service runs in Docker with no cloud account, and the assistant uses a pluggable model provider, starting with a local Llama. Both revisions are additive: nothing already built is redesigned. Schemas, the service diagram, ports, environment keys and the provider design are in `docs/01-architecture-and-diagrams.md`.
 
 ## Status at a glance
 
@@ -104,19 +104,49 @@ These restate `CLAUDE.md`. Every item below is planned to fit them.
 - Seed Phase 1 mock JSON into PostgreSQL and swap mobile/web hooks to real REST endpoints.
 - Wire Supabase Storage buckets for pronunciation voice notes (`.m4a`/`.opus`) and PDF receipts.
 
+**[REV 3] All-Docker local stack — built**
+- **Every backend service runs in Docker, from one file: `docker/docker-compose.dev.yml`.** No cloud account, no paid server, and no Supabase CLI.
+- Containers: `db` (Supabase PostgreSQL), `auth` (Supabase Auth), `rest` (PostgREST), `storage` (Supabase Storage), `redis`, `api` (Fastify) and `worker` (BullMQ). The database browser (`meta`, `studio`) starts only with `--profile studio`.
+- The local Llama server is the one thing outside Docker; containers reach it at `host.docker.internal`.
+- **One `.env` file** at the repository root holds every URL, port, secret and model name. `pnpm dev:env` generates it; `.env.example` is committed. The API validates it in one module at start-up.
+- `apps/api` is a new workspace package holding the Fastify modular monolith. The worker is the same codebase started with a different command.
+- Commands: `pnpm dev:env`, `pnpm dev:stack`, `pnpm dev:stack:logs`, `pnpm dev:stack:down`, `pnpm dev:stack:reset`.
+
+**[REV 3] What the API does today — built and tested with real requests**
+- Reference data: cities, temples, sevas, slots, muhurats, pandits, Panji, darshan schedules, life needs.
+- Sign-in: Supabase anonymous sign-in. The API verifies the token and creates the user row.
+- Bookings: reserve with a Redis lock and `SELECT ... FOR UPDATE`, a 10-minute hold, pay, list and read. The worker fails unpaid holds and returns their places.
+- Row-level security on every table, applied to the API's own queries on user-owned rows as well as to direct Supabase clients.
+- All revision 2 tables exist in the schema (profile, family, Rashifal, Library, notifications, recommendations), ready for their endpoints.
+
+**[REV 3] Local assistant, text only — built**
+- `POST /v1/assistant/chat` answers in `or`, `hi` and `en` using the **Llama server installed on the host**, through an `LlmProvider` interface with `ollama` and `openai_compatible` adapters.
+- **Strict grounding, by construction:** the model only decides what is being asked. Facts come from typed PostgreSQL queries and the server writes the answer from fixed templates, so the model never writes a date or a price. Unknown questions get a fixed "I don't have that information" reply; an unreachable model gets a fixed "not available" reply.
+- Not yet done: the mobile assistant sheet (Phase 1B) and connecting it to this endpoint.
+
+**Still to do in Phase 2**
+- Switch the mobile app and the portal from bundled sample data to the API.
+- Endpoints for profile, family vault, Rashifal, Library, notification preferences and the portal's worklist and approval queue.
+- Storage buckets for receipts and proof media.
+- 30-day offline caching in the app.
+
 **[NEW] Additions**
 - **Profile tables:** `user_profiles` and `family_members`, with RLS so a user can read and write only their own rows. Birth details and location are personal data: collect them only with explicit consent, keep them out of logs, and support deletion on request.
 - **Content tables:** `rashifal_entries`, `life_needs`, `life_need_sevas`, `tithi_ritual_recommendations`, `library_works`, `library_sections`, `library_bookmarks`.
 - **Offline-first caching:** the app keeps 30 days of Panji and every bookmarked Library text available without a connection, refreshing in the background. The 30-day window is a config value.
-- New API modules: `profile`, `astrology` (Rashifal content now, calculation later), `guidance`, `library`. These join the existing module list; `CLAUDE.md` needs a one-line update to name them (see Open decisions).
+- New API modules: `profile`, `astrology` (Rashifal content now, calculation later), `guidance`, `library`. These are now named in `CLAUDE.md`.
 - Seed the Phase 1B sample data into these tables.
 
 ## Phase 3: Real Payments, Slot Locking & Settlement Logic
 **Goal:** Production-safe paid bookings with zero double-bookings or duplicate refunds.
-- Implement Redis TTL + Postgres `SELECT ... FOR UPDATE` last-slot locking.
-- Integrate Razorpay UPI (Test Mode first) with server-side order creation and idempotent webhook verification (`idempotency_key`).
-- Enforce separate `payment_status` and `fulfilment_status` state machines.
-- Build payout reconciliation ledger with actor/reason/timestamp audit logs.
+
+> **Decision (revision 3): real payments are deferred.** Payments stay mocked for now: every payment succeeds and no money moves (`PAYMENT_PROVIDER=mock`). A placeholder adapter, `apps/api/src/providers/payments/razorpay.ts`, lists the steps to implement later. Booking logic talks only to the `PaymentProvider` interface, so adding Razorpay will not change it.
+
+- **Built:** Redis TTL lock + Postgres `SELECT ... FOR UPDATE` last-slot locking.
+- **Built:** separate `payment_status` and `fulfilment_status` state machines, enforced by database constraints.
+- **Built:** idempotent settlement. Applying the same payment result twice changes nothing, and a webhook route is wired for the provider to use.
+- **Built:** the late-debit path. A payment that arrives after the hold has ended becomes `refund_pending`.
+- **Deferred:** Razorpay UPI (order creation, signature and webhook verification), refunds, and the payout reconciliation ledger with actor/reason/timestamp audit logs.
 
 **[NEW] Additions**
 - **Sankalp from the family vault:** a booking stores a snapshot of the chosen family member's name and gotra, so later edits to the vault never change a past booking.
@@ -168,7 +198,9 @@ These restate `CLAUDE.md`. Every item below is planned to fit them.
 
 **[NEW] Additions**
 - **Janam Kundli, Dasha and Transits:** backend ephemeris calculation using the sidereal zodiac with the **Lahiri ayanamsa**. Calculation runs on the server only. The ephemeris library's licence must be checked before it is chosen.
-- **Voice assistant backend:** Fastify `POST /assistant/voice`, wired to **Sarvam AI** for speech-to-text (`saaras:v4`) and text-to-speech (`Bulbul`), with answers grounded in PostgreSQL through retrieval. The assistant must never invent a date or a price: both come only from database rows, and it says so when it has no answer. Model names are as specified at planning time and must be checked against Sarvam's current API when this is built.
+- **Voice for the assistant:** add `POST /v1/assistant/voice` around the Phase 2 chat core. Speech-to-text and text-to-speech sit behind their own adapters (`SpeechToTextProvider`, `TextToSpeechProvider`), separate from the reasoning model, so a local Llama can keep doing the reasoning while voice is handled elsewhere. **Sarvam AI** (`saaras:v4` speech-to-text, `Bulbul` text-to-speech) is the planned first voice provider; the names must be checked against Sarvam's current API when this is built, and an alternative can be swapped in by configuration.
+- **Production model choice [REV 3]:** decide between a self-hosted Llama and a cloud API for reasoning. Because of the provider interface this is a change to `.env`, not to business logic. The strict grounding rule applies to whichever is chosen.
+- **Other AI tasks [REV 3]:** content summarisation and transcript clean-up run as background jobs through the same provider, and produce drafts that a person reviews before anything is published.
 - **Library audio:** playback with synced transcript highlighting, using the `audio_url` and `transcript_segments` fields already in the schema.
 - **Rashifal from real transits**, replacing editorial content where a calculated reading is available.
 
@@ -218,6 +250,10 @@ These were open questions in the first draft of this revision. They are now sett
 | 5 | The Friday palette name | Renamed from "Lotus Pink / Rose" to "Rose" in `tokens.json`, the three locale files and the README. The colour values are unchanged. |
 | 6 | Library and Rashifal content for Phase 1B | Use mock or public-domain sample content only. |
 | 7 | Sarvam model names and YouTube channel IDs | Keep as documented placeholders until verified. |
+| 8 | Where Phase 2 backend services run | All in Docker on the development machine: Supabase containers started by `supabase start`; `redis`, `api` and `worker` by `docker-compose.yml`. No cloud account or paid server. |
+| 9 | Which model the assistant uses | A pluggable provider chosen by `.env`. Local Llama on the host for Phase 2 and testing; production choice made in Phase 5 or 6 without changing business logic. |
+| 10 | How answers are kept truthful | Strict grounding in PostgreSQL for every provider: facts from typed queries, values inserted by the server, stray dates or prices rejected, fixed fallback when unsure. |
+| 11 | Voice versus reasoning | Speech-to-text and text-to-speech are separate adapters from the reasoning model. Text chat arrives in Phase 2; voice in Phase 6. |
 
 ## Gates
 
@@ -231,3 +267,14 @@ Work that must be finished before the stage named, whatever else is ready.
 | **Content rights and sourcing** | Public launch (Phase 5) | Per-work rights check for every Library text, translation and recording; a named source and reviewer for Rashifal content in three languages. |
 | **Native-speaker review** | Public launch (Phase 5) | All Odia and Hindi text, including the new features. |
 | **Model and licence check** | Phase 6 builds the voice backend or Kundli | Verify Sarvam's current model IDs and pricing, and the ephemeris library's licence. |
+| **Local model language check** | The assistant is shown to pilot users (Phase 5) | Test the chosen model's Odia, Hindi and English wording on real questions. Small local models are often weak in Odia. |
+| **Cloud provider privacy check** | Any cloud model receives a devotee's question | Confirm what is sent, that birth and family details are excluded, and that the Phase 2 privacy gate is cleared. |
+
+## Phase 2 choices, as built [REV 3]
+
+1. **Supabase ownership:** all services are in one compose file, `docker/docker-compose.dev.yml`. The Supabase CLI is not used.
+2. **Llama server:** Ollama on the host, port 11434, model `gemma3:4b` (set in `.env`; `qwen2:7b` is also installed).
+3. **API port:** 4000.
+4. **Assistant:** text chat is in Phase 2 and working. Voice remains in Phase 6.
+5. **Payments:** mocked, always successful, with a placeholder for Razorpay.
+

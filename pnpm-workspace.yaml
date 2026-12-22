@@ -3,5 +3,9 @@ packages:
   - "packages/*"
 
 allowBuilds:
+  # tsx (used to run the API) needs esbuild's platform binary.
+  esbuild: true
+  # Optional speed-up for BullMQ; the pure-JS fallback is fine.
+  msgpackr-extract: false
   sharp: false
   unrs-resolver: false

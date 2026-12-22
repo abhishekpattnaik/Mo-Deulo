@@ -124,10 +124,10 @@ Phase 1 still needs a hands-on pass on a physical phone before it is signed off.
 | Shared contracts | Zod schemas in `packages/shared-types` | Yes |
 | Design tokens | `packages/ui-tokens/tokens.json` | Yes |
 | Monorepo | pnpm workspaces, Turborepo | Yes |
-| Backend API | Node.js, TypeScript, Fastify (modular monolith) | Phase 2 |
-| Database, auth, storage | Supabase (PostgreSQL, Auth, Storage, row-level security) | Phase 2 |
-| Cache and queues | Redis 7, BullMQ | Phase 2 and 3 |
-| Payments | Razorpay UPI with verified webhooks | Phase 3 |
+| Backend API | Node.js, TypeScript, Fastify (modular monolith) | Yes (`apps/api`); the apps are not connected to it yet |
+| Database, auth, storage | Supabase (PostgreSQL, Auth, Storage, row-level security) | Yes, in Docker for development |
+| Cache and queues | Redis 7, BullMQ | Yes, in Docker for development |
+| Payments | Mock provider (always succeeds); Razorpay placeholder | Mock only; real payments deferred |
 | Video | YouTube Data API v3 and the official IFrame Player | Phase 4 |
 | Notifications | Firebase Cloud Messaging | Phase 4 |
 
@@ -146,6 +146,22 @@ pnpm lint         # Structure rules for the app, ESLint for the portal
 pnpm build:web    # Production build of the portal
 ```
 
+### Backend (Docker, development)
+
+Every backend service runs in Docker from one file, `docker/docker-compose.dev.yml`. You need Docker Desktop running. No cloud account is needed.
+
+```bash
+pnpm dev:env            # once: create .env with generated secrets
+pnpm dev:stack          # build and start the database, Auth, Storage, Redis, API and worker
+pnpm dev:stack:logs     # follow the API and worker logs
+pnpm dev:stack:down     # stop (data is kept)
+```
+
+- The API is at `http://localhost:4000` (`/health` shows the state of each dependency).
+- Payments are mocked: every payment succeeds and no money moves.
+- The assistant uses a Llama server on your machine (Ollama, `ollama serve`). If it isn't running, only the assistant is unavailable.
+- The mobile app and the portal still use bundled sample data; connecting them to the API is the next step.
+
 The mobile app runs in **Expo Go**; no development build is needed yet. Expo Go always shows its own icon and splash screen, so the Mo Deula app icon and native splash only appear in a real build.
 
 ## Repository layout
@@ -154,6 +170,8 @@ The mobile app runs in **Expo Go**; no development build is needed yet. Expo Go 
 .
 ├── CLAUDE.md                     Engineering rules for this project
 ├── docs/                         Architecture, roadmap, README images
+├── docker/                       docker-compose.dev.yml and database init scripts
+├── .env.example                  Every environment key, documented
 ├── apps/
 │   ├── mobile/
 │   │   ├── assets/               Logo, icons, startup animation
@@ -177,6 +195,9 @@ The mobile app runs in **Expo Go**; no development build is needed yet. Expo Go 
 │   │       │   └── startup/      Startup animation
 │   │       ├── registry.ts       The one file that lists the features
 │   │       └── app/              Route files: thin wrappers around feature screens
+│   ├── api/                      Fastify API and BullMQ worker
+│   │   ├── db/migrations/        SQL schema and row-level security
+│   │   └── src/                  config, core, modules, providers
 │   └── web/
 │       └── src/
 │           ├── config.ts         Portal settings

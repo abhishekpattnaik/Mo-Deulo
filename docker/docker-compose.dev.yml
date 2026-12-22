@@ -1,0 +1,219 @@
+# Mo Deula: development stack. Everything the backend needs, in Docker.
+#
+#   pnpm dev:env          create .env with generated secrets (once)
+#   pnpm dev:stack        build and start everything
+#   pnpm dev:stack:logs   follow the API and worker logs
+#   pnpm dev:stack:down   stop (data is kept in named volumes)
+#
+# Development only: passwords and keys come from the root .env file, which is
+# never committed. The local Llama server is the one thing NOT in Docker; it
+# runs on the host so it can use the machine's GPU, and containers reach it at
+# host.docker.internal.
+name: modeula-dev
+
+x-app: &app
+  build:
+    context: ..
+    dockerfile: apps/api/Dockerfile.dev
+  env_file: ../.env
+  environment:
+    # Addresses inside the Docker network. Everything else comes from .env.
+    DATABASE_URL: postgres://postgres:${POSTGRES_PASSWORD}@db:5432/postgres
+    REDIS_URL: redis://redis:6379
+    SUPABASE_AUTH_URL: http://auth:9999
+    SUPABASE_STORAGE_URL: http://storage:5000
+  extra_hosts:
+    - "host.docker.internal:host-gateway" # lets Linux reach the host the way Docker Desktop does
+  volumes:
+    # Source is mounted so edits reload without rebuilding the image.
+    - ../apps/api/src:/repo/apps/api/src:ro
+    - ../apps/api/db:/repo/apps/api/db:ro
+    - ../packages/shared-types/src:/repo/packages/shared-types/src:ro
+  networks: [modeula]
+  restart: unless-stopped
+
+services:
+  # ---- Supabase: PostgreSQL (with RLS roles), Auth, PostgREST, Storage ----
+  db:
+    image: supabase/postgres:17.6.1.136
+    environment:
+      POSTGRES_HOST: /var/run/postgresql
+      PGPORT: 5432
+      POSTGRES_PORT: 5432
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: postgres
+      POSTGRES_DB: postgres
+      JWT_EXP: ${JWT_EXPIRY}
+    command: ["postgres", "-c", "config_file=/etc/postgresql/postgresql.conf", "-c", "log_min_messages=fatal"]
+    volumes:
+      - ./db/init/roles.sql:/docker-entrypoint-initdb.d/init-scripts/99-roles.sql:ro
+      - ./db/init/jwt.sql:/docker-entrypoint-initdb.d/init-scripts/99-jwt.sql:ro
+      - ./db/init/privileges.sql:/docker-entrypoint-initdb.d/migrations/99-privileges.sql:ro
+      - db-data:/var/lib/postgresql/data
+      - db-config:/etc/postgresql-custom
+    ports: ["${DB_PORT}:5432"]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-h", "localhost"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks: [modeula]
+    restart: unless-stopped
+
+  auth:
+    image: supabase/gotrue:v2.200.0
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      GOTRUE_API_HOST: 0.0.0.0
+      GOTRUE_API_PORT: 9999
+      API_EXTERNAL_URL: ${SUPABASE_AUTH_PUBLIC_URL}
+      GOTRUE_SITE_URL: ${SUPABASE_AUTH_PUBLIC_URL}
+      GOTRUE_DB_DRIVER: postgres
+      GOTRUE_DB_DATABASE_URL: postgres://supabase_auth_admin:${POSTGRES_PASSWORD}@db:5432/postgres
+      GOTRUE_JWT_ADMIN_ROLES: service_role
+      GOTRUE_JWT_AUD: authenticated
+      GOTRUE_JWT_DEFAULT_GROUP_NAME: authenticated
+      GOTRUE_JWT_EXP: ${JWT_EXPIRY}
+      GOTRUE_JWT_SECRET: ${JWT_SECRET}
+      GOTRUE_JWT_ISSUER: ${SUPABASE_AUTH_PUBLIC_URL}
+      GOTRUE_DISABLE_SIGNUP: "false"
+      # Devotees start as anonymous users; phone sign-in is added before the pilot.
+      GOTRUE_EXTERNAL_ANONYMOUS_USERS_ENABLED: "true"
+      GOTRUE_EXTERNAL_EMAIL_ENABLED: "true"
+      GOTRUE_MAILER_AUTOCONFIRM: "true"
+      GOTRUE_EXTERNAL_PHONE_ENABLED: "false"
+    ports: ["${AUTH_PORT}:9999"]
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:9999/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks: [modeula]
+    restart: unless-stopped
+
+  rest:
+    image: postgrest/postgrest:v14.18
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      PGRST_DB_URI: postgres://authenticator:${POSTGRES_PASSWORD}@db:5432/postgres
+      PGRST_DB_SCHEMAS: public
+      PGRST_DB_ANON_ROLE: anon
+      PGRST_JWT_SECRET: ${JWT_SECRET}
+      PGRST_APP_SETTINGS_JWT_EXP: ${JWT_EXPIRY}
+    command: ["postgrest"]
+    ports: ["${REST_PORT}:3000"]
+    networks: [modeula]
+    restart: unless-stopped
+
+  storage:
+    image: supabase/storage-api:v1.112.8
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      ANON_KEY: ${SUPABASE_ANON_KEY}
+      SERVICE_KEY: ${SUPABASE_SERVICE_ROLE_KEY}
+      AUTH_JWT_SECRET: ${JWT_SECRET}
+      DATABASE_URL: postgres://supabase_storage_admin:${POSTGRES_PASSWORD}@db:5432/postgres
+      STORAGE_PUBLIC_URL: ${SUPABASE_STORAGE_PUBLIC_URL}
+      FILE_SIZE_LIMIT: 52428800
+      STORAGE_BACKEND: file
+      FILE_STORAGE_BACKEND_PATH: /var/lib/storage
+      GLOBAL_S3_BUCKET: stub
+      TENANT_ID: stub
+      REGION: stub
+      ENABLE_IMAGE_TRANSFORMATION: "false"
+    volumes:
+      - storage-data:/var/lib/storage
+    ports: ["${STORAGE_PORT}:5000"]
+    networks: [modeula]
+    restart: unless-stopped
+
+  # ---- Optional database browser:  --profile studio ----
+  meta:
+    profiles: [studio]
+    image: supabase/postgres-meta:v1.1.1
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      PG_META_PORT: 8080
+      PG_META_DB_HOST: db
+      PG_META_DB_PORT: 5432
+      PG_META_DB_NAME: postgres
+      PG_META_DB_USER: postgres
+      PG_META_DB_PASSWORD: ${POSTGRES_PASSWORD}
+      CRYPTO_KEY: ${PG_META_CRYPTO_KEY}
+    networks: [modeula]
+
+  studio:
+    profiles: [studio]
+    image: supabase/studio:2026.12.21-sha-0ceff90
+    depends_on: [meta]
+    environment:
+      HOSTNAME: "0.0.0.0"
+      STUDIO_PG_META_URL: http://meta:8080
+      POSTGRES_HOST: db
+      POSTGRES_PORT: 5432
+      POSTGRES_DB: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_USER_READ_WRITE: postgres
+      PG_META_CRYPTO_KEY: ${PG_META_CRYPTO_KEY}
+      DEFAULT_ORGANIZATION_NAME: Mo Deula
+      DEFAULT_PROJECT_NAME: Mo Deula (dev)
+      SUPABASE_URL: http://rest:3000
+      SUPABASE_PUBLIC_URL: ${SUPABASE_REST_PUBLIC_URL}
+      SUPABASE_ANON_KEY: ${SUPABASE_ANON_KEY}
+      SUPABASE_SERVICE_KEY: ${SUPABASE_SERVICE_ROLE_KEY}
+      AUTH_JWT_SECRET: ${JWT_SECRET}
+      ENABLED_FEATURES_LOGS_ALL: "false"
+    ports: ["${STUDIO_PORT}:3000"]
+    networks: [modeula]
+
+  # ---- Cache, slot locks and job queues ----
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis-data:/data
+    ports: ["${REDIS_PORT}:6379"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks: [modeula]
+    restart: unless-stopped
+
+  # ---- Ours: Fastify API and the BullMQ worker (same image, different command) ----
+  api:
+    <<: *app
+    command: ["pnpm", "--filter", "@modeula/api", "dev"]
+    depends_on:
+      db: { condition: service_healthy }
+      redis: { condition: service_healthy }
+      auth: { condition: service_healthy }
+    ports: ["${API_PORT}:${API_PORT}"]
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://127.0.0.1:${API_PORT}/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+  worker:
+    <<: *app
+    command: ["pnpm", "--filter", "@modeula/api", "dev:worker"]
+    depends_on:
+      api: { condition: service_healthy } # the API runs migrations and seeds first
+      redis: { condition: service_healthy }
+
+networks:
+  modeula:
+
+volumes:
+  db-data:
+  db-config:
+  storage-data:
+  redis-data:
