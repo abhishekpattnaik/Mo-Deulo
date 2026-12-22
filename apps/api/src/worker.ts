@@ -1,6 +1,6 @@
 /** Background jobs: same codebase as the API, started with a different command. */
 import { Worker } from "bullmq";
-import { ALERTS, BOOKING, JOBS, QUEUES } from "./config/constants.js";
+import { ALERTS, BOOKING, JOBS, QUEUES, YOUTUBE } from "./config/constants.js";
 import { env } from "./config/env.js";
 import { query } from "./core/db.js";
 import { createRedis } from "./core/redis.js";
@@ -29,9 +29,10 @@ const jobs: Record<string, () => Promise<unknown>> = {
     for (const source of rows) {
       const status = await youtube.channelStatus(source.channel_id);
       if (!status) continue; // unknown: keep the last known state
+      // The channel's own live page is kept as the fallback, for when the video cannot be shown in the app.
       await query(
-        "update darshan_schedules set state = $2, current_video_id = $3, updated_at = now() where youtube_source_id = $1",
-        [source.id, status.state, status.videoId ?? null],
+        "update darshan_schedules set state = $2, current_video_id = $3, fallback_url = $4, updated_at = now() where youtube_source_id = $1",
+        [source.id, status.state, status.videoId ?? null, YOUTUBE.channelLiveUrl(source.channel_id)],
       );
     }
   },

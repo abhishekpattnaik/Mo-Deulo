@@ -5,7 +5,7 @@ import { View } from "react-native";
 import { useTranslation } from "react-i18next";
 import type { FeedKind, FeedPost } from "@modeula/shared-types";
 import { tokens } from "@modeula/ui-tokens";
-import { FEED, ROUTES } from "@/config";
+import { DARSHAN, FEED, ROUTES } from "@/config";
 import { templeById, useLocalized } from "@/core/catalog";
 import type { IconName } from "@/core/feature";
 import { parseIsoDate, useDateFormat } from "@/core/format";
@@ -70,7 +70,7 @@ const PostCard = React.memo(function PostCard({ post }: { post: FeedPost }) {
           <AppText variant="caption" tone="accent">{t(open ? "feed.less" : "feed.more")}</AppText>
         </PressableScale>
       ) : null}
-      {post.kind === "darshan" ? <Button label={t("feed.watch")} variant="secondary" onPress={() => router.navigate(ROUTES.darshan)} /> : null}
+      {post.kind === "darshan" ? <Button label={t("feed.watch")} variant="secondary" onPress={() => router.navigate({ pathname: ROUTES.darshan, params: post.temple_id ? { [DARSHAN.templeParam]: post.temple_id, [DARSHAN.openedAtParam]: String(Date.now()) } : {} })} /> : null}
     </Card>
   );
 });

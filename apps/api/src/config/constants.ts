@@ -24,8 +24,23 @@ export const SAMPLE = {
   slotCapacity: 5,
   /** India Standard Time offset, used to build sample timestamps. */
   timeZoneOffsetMinutes: 330,
+  /**
+   * The video shown for the sample live and replay darshans, so the player can
+   * be tried before any temple channel is approved. It is the demonstration
+   * video from YouTube's own embedded-player documentation, not temple content.
+   */
+  demoVideoId: "M7lc1UVf-VE",
   /** Marks Panji rows calculated by the astrology engine (as opposed to licensed or sample rows). */
   calculatedPanjiSource: "calculated-v1",
+} as const;
+
+/** YouTube addresses used by the live-video adapter. */
+export const YOUTUBE = {
+  searchUrl: "https://www.googleapis.com/youtube/v3/search",
+  /** A channel's own live page: where a devotee is sent when the video cannot be shown in the app. */
+  channelLiveUrl: (channelId: string) => `https://www.youtube.com/channel/${encodeURIComponent(channelId)}/live`,
+  watchUrl: (videoId: string) => `https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}`,
+  timeoutMs: 8000,
 } as const;
 
 export const QUEUES = {

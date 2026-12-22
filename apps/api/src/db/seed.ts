@@ -4,7 +4,7 @@
  * Rolling data (Panji days and bookable slots) is topped up so there is always
  * a window ahead of today.
  */
-import { SAMPLE } from "../config/constants.js";
+import { SAMPLE, YOUTUBE } from "../config/constants.js";
 import { env } from "../config/env.js";
 import { pool } from "../core/db.js";
 import { panjiForDay } from "../modules/astrology/engine.js";
@@ -172,9 +172,13 @@ export async function seed(log: (msg: string) => void = console.log) {
 
   for (const d of darshans) {
     await q(
-      `insert into darshan_schedules (id, temple_id, title, state, scheduled_at) values ($1,$2,$3,$4,$5)
-       on conflict (id) do update set scheduled_at = excluded.scheduled_at`,
-      [d.id, d.temple_id, j(d.title), d.state, d.at ? istAt(0, d.at[0], d.at[1]) : null],
+      // The sample live and replay darshans carry the demonstration video; a video set later is kept.
+      `insert into darshan_schedules (id, temple_id, title, state, scheduled_at, current_video_id, fallback_url) values ($1,$2,$3,$4,$5,$6,$7)
+       on conflict (id) do update set scheduled_at = excluded.scheduled_at,
+         current_video_id = coalesce(darshan_schedules.current_video_id, excluded.current_video_id),
+         fallback_url = coalesce(darshan_schedules.fallback_url, excluded.fallback_url)`,
+      [d.id, d.temple_id, j(d.title), d.state, d.at ? istAt(0, d.at[0], d.at[1]) : null,
+       ...(d.state === "live" || d.state === "replay" ? [SAMPLE.demoVideoId, YOUTUBE.watchUrl(SAMPLE.demoVideoId)] : [null, null])],
     );
   }
 

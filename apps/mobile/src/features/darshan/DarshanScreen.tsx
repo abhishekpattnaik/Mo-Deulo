@@ -1,10 +1,10 @@
 import { Ionicons } from "@expo/vector-icons";
-import React, { useCallback, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { View } from "react-native";
 import { useTranslation } from "react-i18next";
 import type { Darshan } from "@modeula/shared-types";
 import { tokens } from "@modeula/ui-tokens";
-import { TempleSwitcher, useLocalized, useTempleSelection } from "@/core/catalog";
+import { templeById, TempleSwitcher, useLocalized, useTempleSelection } from "@/core/catalog";
 import { formatTime } from "@/core/format";
 import { shadow } from "@/core/theme/shadow";
 import { useTheme } from "@/core/theme/ThemeProvider";
@@ -39,7 +39,8 @@ const ScheduleRow = React.memo(function ScheduleRow({ darshan, active, onSelect 
   );
 });
 
-export function DarshanScreen() {
+/** `openTemple` names a temple to show: set when Darshan is opened from a feed post or an alert. */
+export function DarshanScreen({ openTemple, openedAt }: { openTemple?: string; openedAt?: string }) {
   const { t } = useTranslation();
   const { accent } = useTheme();
   const [templeId, setTempleId] = useTempleSelection();
@@ -55,6 +56,8 @@ export function DarshanScreen() {
   const reminded = selected ? !!reminders[selected.id] : false;
 
   const changeTemple = useCallback((id: string) => { setTempleId(id); setSelectedId(null); }, [setTempleId]);
+  // `openedAt` differs on every opening, so asking for the same temple a second time still switches to it.
+  useEffect(() => { if (openTemple && templeById(openTemple)) changeTemple(openTemple); }, [openTemple, openedAt, changeTemple]);
 
   return (
     <Screen>
