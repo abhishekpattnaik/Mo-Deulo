@@ -53,6 +53,20 @@ export const MY_DATA = {
   maxRoutineDays: 3700,
 } as const;
 
+/** The devotee social layer. */
+export const SOCIAL = {
+  displayNameMaxLength: 60,
+  bioMaxLength: 300,
+  postMaxLength: 1000,
+  reasonMaxLength: 300,
+  /** Most posts one devotee may make in a day. */
+  maxPostsPerDay: 30,
+  /** A post with this many open reports is hidden from everyone but its author until an admin reviews it. */
+  autoHideReports: 3,
+  /** Most posts returned for a profile or added to a feed, and most people returned by a search. */
+  pageSize: 30,
+} as const;
+
 /** Following temples. */
 export const FOLLOWS = {
   /** Most temples one devotee may follow. */
@@ -90,7 +104,10 @@ export const STORAGE = {
   /** Public bucket for the photos on a temple's own page. */
   templeBucket: "temple-photos",
   /** Buckets whose files anyone may read by address. Every other bucket is private. */
-  publicBuckets: ["temple-photos"] as readonly string[],
+  publicBuckets: ["temple-photos", "avatars", "post-images"] as readonly string[],
+  /** Public buckets for a devotee's avatar and for the image on a post. */
+  avatarBucket: "avatars",
+  postImageBucket: "post-images",
   /** Most photos a temple may keep on its page. */
   maxTemplePhotos: 12,
   /** How long a link to a private file works. */

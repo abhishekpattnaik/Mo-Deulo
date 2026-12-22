@@ -5,6 +5,7 @@ import { createPost, deletePost, postTemple, staffList, updatePost } from "../fe
 import { ALERTS, FEED, LIVE_DARSHAN, STORAGE, TEMPLE } from "../../config/constants.js";
 import { badRequest } from "../../core/errors.js";
 import { decideRequest, requestsFor, requestTempleOf, templePandits } from "../pandits/service.js";
+import { decideReports, reportQueue } from "../social/service.js";
 import { addPhoto, endLive, getLive, getTemple, photoTemple, removePhoto, setLive, updatePhoto, updateTemple } from "../temples/service.js";
 import { createRitual, deleteRitual, listRituals, ritualTemple, updateRitual } from "../notifications/rituals.js";
 import { attachProof, bookingTemple, decideStream, markRefunded, reconciliation, streams, transition, worklist, type StaffAction } from "./service.js";
@@ -224,6 +225,16 @@ export async function staffRoutes(app: FastifyInstance) {
     const body = DecisionBody.safeParse(request.body);
     if (!body.success) throw badRequest("status must be approved or rejected.");
     return decideStream(request.params.id, body.data.status, request.userId!);
+  });
+
+  /** Devotee posts that have been reported, for an admin to remove or leave up. */
+  app.get("/staff/reports", async (request) => { assertAdmin(request); return reportQueue(); });
+
+  app.post<{ Params: { id: string } }>("/staff/reports/:id/decision", async (request) => {
+    assertAdmin(request);
+    const body = z.object({ action: z.enum(["remove", "dismiss"]) }).safeParse(request.body);
+    if (!body.success) throw badRequest("action must be remove or dismiss.");
+    return decideReports(request.params.id, body.data.action, request.userId!);
   });
 
   app.get("/staff/reconciliation", async (request) => { assertAdmin(request); return reconciliation(); });

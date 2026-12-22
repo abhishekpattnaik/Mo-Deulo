@@ -22,13 +22,14 @@ import { profileFeature } from "@/features/profile";
 import { rashifalFeature } from "@/features/rashifal";
 import { routineFeature } from "@/features/routine";
 import { settingsFeature } from "@/features/settings";
+import { socialFeature } from "@/features/social";
 import { templeFeature } from "@/features/temple";
 import { templesFeature } from "@/features/temples";
 import { todayFeature } from "@/features/today";
 
 const ALL: FeatureModule[] = [
   todayFeature, panjiFeature, darshanFeature, bookingFeature, templeFeature, settingsFeature,
-  assistantFeature, profileFeature, rashifalFeature, guidanceFeature, libraryFeature, routineFeature, alertsFeature, feedFeature, templesFeature, panditFeature,
+  assistantFeature, profileFeature, rashifalFeature, guidanceFeature, libraryFeature, routineFeature, alertsFeature, feedFeature, templesFeature, panditFeature, socialFeature,
 ];
 
 /** Features switched on in config. Today is the home screen and is always on. */

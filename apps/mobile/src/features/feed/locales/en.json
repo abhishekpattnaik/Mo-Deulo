@@ -1,5 +1,5 @@
 {
-  "title": "From the temples",
+  "title": "Feed",
   "kinds": {
     "announcement": "Announcement",
     "festival": "Festival",
@@ -12,5 +12,18 @@
   "more": "Read more",
   "less": "Show less",
   "followPrompt": "Follow a temple to see its announcements, festival reminders and live darshan here.",
-  "findTemples": "Find temples to follow"
+  "findTemples": "Find temples to follow",
+  "seeAll": "See the whole feed",
+  "openFeed": "Open the feed and share something",
+  "screenTitle": "Feed",
+  "composerPlaceholder": "Share a thought, a darshan, a festival greeting…",
+  "post": "Post",
+  "addPhoto": "Add a photo",
+  "removePhoto": "Remove photo",
+  "postFailed": "Your post could not be sent. Please try again.",
+  "needsProfile": "Make a public profile to post and to be followed by other devotees.",
+  "createProfile": "Create my public profile",
+  "findPeople": "Find devotees to follow",
+  "empty": "Nothing here yet. Follow temples and devotees to fill your feed.",
+  "needsServer": "Posts from devotees need the server. They appear when the app is connected to it."
 }

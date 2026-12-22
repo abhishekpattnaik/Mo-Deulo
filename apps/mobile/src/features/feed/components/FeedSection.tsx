@@ -3,11 +3,12 @@ import { useRouter } from "expo-router";
 import React, { useState } from "react";
 import { View } from "react-native";
 import { useTranslation } from "react-i18next";
-import type { FeedKind, FeedPost } from "@modeula/shared-types";
+import type { FeedItem, FeedKind, TempleFeedPost } from "@modeula/shared-types";
 import { tokens } from "@modeula/ui-tokens";
 import { DARSHAN, FEED, ROUTES } from "@/config";
 import { templeById, useFollowedTemples, useLocalized } from "@/core/catalog";
 import type { IconName } from "@/core/feature";
+import { DevoteePostCard } from "@/core/social";
 import { parseIsoDate, useDateFormat } from "@/core/format";
 import { useTheme } from "@/core/theme/ThemeProvider";
 import { AppText, Button, Card, FadeIn, MockBadge, PressableScale, SectionTitle, StatusPill } from "@/core/ui";
@@ -20,7 +21,7 @@ const ICON = 18;
 const ICONS: Record<FeedKind, IconName> = { announcement: "megaphone", festival: "calendar", shloka: "book", darshan: "videocam" };
 
 /** Who a post is from and what kind it is, with a round icon. */
-function Byline({ post }: { post: FeedPost }) {
+function Byline({ post }: { post: TempleFeedPost }) {
   const { t } = useTranslation();
   const loc = useLocalized();
   const { accent } = useTheme();
@@ -39,7 +40,7 @@ function Byline({ post }: { post: FeedPost }) {
   );
 }
 
-const PostCard = React.memo(function PostCard({ post }: { post: FeedPost }) {
+const TemplePostCard = React.memo(function TemplePostCard({ post }: { post: TempleFeedPost }) {
   const { t } = useTranslation();
   const loc = useLocalized();
   const router = useRouter();
@@ -75,16 +76,21 @@ const PostCard = React.memo(function PostCard({ post }: { post: FeedPost }) {
   );
 });
 
-/** The feed on Today: posts from the temples, newest first. Shows nothing when there are no posts. */
+/** One entry of the feed, drawn by where it came from. */
+export const FeedEntry = React.memo(function FeedEntry({ item }: { item: FeedItem }) {
+  return item.type === "devotee" ? <DevoteePostCard post={item} /> : <TemplePostCard post={item} />;
+});
+
+/** The feed on Today: the newest posts from followed temples and devotees, with the way to the whole feed. */
 export function FeedSection() {
   const { t } = useTranslation();
   const router = useRouter();
-  const posts = useFeed().slice(0, FEED.todayLimit);
+  const all = useFeed();
+  const posts = all.slice(0, FEED.todayLimit);
   const followsNone = useFollowedTemples().length === 0;
-  if (posts.length === 0 && !followsNone) return null;
   return (
     <View style={{ gap: S.sm }}>
-      <SectionTitle title={t("feed.title")} right={posts.some((p) => p.is_mock) ? <MockBadge /> : undefined} />
+      <SectionTitle title={t("feed.title")} right={posts.some((p) => p.type === "temple" && p.is_mock) ? <MockBadge /> : undefined} />
       {followsNone ? (
         // A temple's posts reach only its followers, so someone who follows none is shown how to start.
         <Card variant="warm" style={{ gap: S.sm }}>
@@ -92,7 +98,8 @@ export function FeedSection() {
           <Button label={t("feed.findTemples")} variant="secondary" onPress={() => router.navigate(ROUTES.temples)} />
         </Card>
       ) : null}
-      {posts.map((post, i) => <FadeIn key={post.id} index={i}><PostCard post={post} /></FadeIn>)}
+      {posts.map((item, i) => <FadeIn key={item.id} index={i}><FeedEntry item={item} /></FadeIn>)}
+      <Button label={t(all.length > posts.length ? "feed.seeAll" : "feed.openFeed")} variant="secondary" onPress={() => router.navigate(ROUTES.feed)} />
     </View>
   );
 }

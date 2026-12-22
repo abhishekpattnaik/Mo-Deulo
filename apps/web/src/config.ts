@@ -66,7 +66,7 @@ export const WORKSPACES = [
     nav: "Admin",
     tier: "Tier 1",
     title: "Platform Admin",
-    body: "Approve temple YouTube channels and videos before they appear in the app, and clear payment reconciliation alerts.",
+    body: "Approve temple YouTube channels and videos before they appear in the app, clear payment reconciliation alerts, and review devotee posts that have been reported.",
     gradient: "feature_darshan",
   },
   {
@@ -124,6 +124,8 @@ export const ENDPOINTS = {
   worklist: (templeId: string, date: string) => `/staff/worklist?temple_id=${encodeURIComponent(templeId)}&date=${date}`,
   fulfilment: (bookingId: string) => `/staff/bookings/${encodeURIComponent(bookingId)}/fulfilment`,
   proof: (bookingId: string) => `/staff/bookings/${encodeURIComponent(bookingId)}/proof`,
+  reports: "/staff/reports",
+  reportDecision: (postId: string) => `/staff/reports/${encodeURIComponent(postId)}/decision`,
   streams: "/staff/streams",
   streamDecision: (id: string) => `/staff/streams/${encodeURIComponent(id)}/decision`,
   reconciliation: "/staff/reconciliation",

@@ -18,6 +18,12 @@ export const ROUTES = {
   templePage: "/temples/[templeId]",
   /** Every temple, to browse and follow. */
   temples: "/temples",
+  /** The whole feed, with the box to write a post. */
+  feed: "/feed",
+  /** The devotee's own public profile, other devotees, and one devotee's page. */
+  myPublicProfile: "/social/me",
+  people: "/people",
+  person: "/people/[userId]",
   /** For pandits: their profile and their requests to temples. */
   pandit: "/pandit",
   profile: "/profile",

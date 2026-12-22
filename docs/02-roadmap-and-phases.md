@@ -103,8 +103,9 @@ These restate `CLAUDE.md`. Every item below is planned to fit them.
 | `features/library` | `library` | Sacred Library list and reader with text size and bookmarks. A few short public-domain sample passages. |
 | `features/routine` | `routine` | Morning Darshan card on Today with a quiet streak. |
 | `features/temples` | `temples` | A directory of real temples to follow, and each temple's page: gallery, description, Follow, live status and available pandits. |
+| `features/social` | `social` | Devotees' public profiles and following each other: My public profile, the people directory, a devotee's page. Opened from Settings. |
 | `features/pandit` | `pandit` | For pandits: their profile and their requests to be listed at temples. Opened from Settings. |
-| `features/feed` | `feed` | "From the temples" on Today: posts written in the portal by trusts and admins. Read-only for devotees; bundled sample posts without the backend. |
+| `features/feed` | `feed` | One feed of posts from followed temples and followed devotees: the last section of Today, and its own screen with the box to post. |
 | `features/alerts` | `alerts` | Temple alert choices: on or off (off until the devotee turns them on), followed temples, lead time, quiet hours. Saved on the phone and sent to the server, which plans the alerts; the screen lists the next ones. Opened from Settings. |
 | inside `features/booking` | n/a | One-tap name and gotra from the family vault on the booking form, and a Fulfilment Proof card on completed bookings. |
 | `core/share.ts` | n/a | Text share cards (Panji day, Lucky Colour, Rashifal) through the phone's share sheet. |
@@ -238,6 +239,17 @@ Differences from the plan above, and why:
 - **Voice fallback.** Speech adapters and a real `/v1/assistant/voice` that reports "not switched on"; the app's mic opens keyboard dictation.
 - **Tests.** `pnpm test`, described in `docs/01` section 13.7. No CI pipeline, by decision.
 
+**[BUILT] Follow-based social layer, Phase B: devotee profiles, peer following, posts and moderation** (migration `011_social.sql`, `apps/api/src/modules/social`)
+- **Privacy boundary.** What a devotee shows to others lives only in `public_profiles` (display name, bio, city, avatar). Birth details, the family vault, Kundli data and bookings stay in their own owner-only tables, and nothing in the social module reads or joins them. A test plants a recognisable value in every private table and asserts that none appears in any public response, and that another devotee's database session reads none of those tables.
+- **Profiles.** `GET`, `PUT` and `DELETE /v1/me/social`, `PUT` and `DELETE /v1/me/social/avatar`. A devotee has no public page until they make one; removing it deletes their posts and follows.
+- **People.** `GET /v1/people?q=` (by name, never listing the searcher), `GET /v1/people/:id` (profile, counts, posts), `PUT` and `DELETE /v1/people/:id/follow`, `GET /v1/me/following`. Counts are public; who follows whom, and which temples someone follows, are not.
+- **Posts.** `POST /v1/posts` (text and an optional image, public profile required, at most 30 a day), `DELETE /v1/posts/:id` (author only), `PUT` and `DELETE /v1/posts/:id/like`, `POST /v1/posts/:id/report` (once per devotee per post, never one's own).
+- **One feed.** `GET /v1/feed` now returns temple and platform posts (`type: "temple"`) together with the devotee's own posts and those of devotees they follow (`type: "devotee"`), newest first.
+- **Moderation.** Three open reports hide a post from everyone but its author. An admin reviews `GET /v1/staff/reports` in the portal and removes the post or dismisses the reports (`POST /v1/staff/reports/:id/decision`). The queue counts reporters and never names them.
+- **App.** `core/social` holds what the feed and the social screens share (the devotee's own profile, who they follow, post actions, the post card). `features/social` has My public profile, the people directory and a devotee's page; `features/feed` shows the one feed and the box to post.
+- **Change to an earlier decision:** devotee posts were ruled out to avoid moderation; they are now in, with reporting and the admin queue.
+- **Not done:** comments, blocking, likes on temple posts, automatic screening of text or images, notifications for a new follower or like, and phone-number sign-in (a public profile is tied to an anonymous device session today).
+
 **[BUILT] Follow-based social layer, Phase A: following, follow-gated access and pandit requests** (migrations `009`, `010`)
 - **Following.** One table, `temple_follows` (renamed from the alerts-only `user_temple_follows`). `PUT` and `DELETE /v1/temples/:id/follow`, `GET /v1/me/follows`. `GET /v1/temples` carries follower and pandit counts.
 - **What a follow unlocks,** enforced in the API and again by row-level security:
@@ -250,7 +262,6 @@ Differences from the plan above, and why:
 - **Portal.** `/trust/profile` (was `/trust/temple`) gains the city and the Live darshan card; `/trust/pandits` is new.
 - **App.** Follow state lives in `core/catalog` because several features read it; each feature refetches what a follow unlocks when it changes. New `features/pandit`; `features/temples` gains the directory, the Follow button, live status and the pandit list; Darshan and the feed show a locked or prompt state.
 - **Changes to earlier decisions:** the feed was scoped by city and is now scoped by follow; alerts had their own temple picker (nearest plus up to three) and now simply follow the follows; there is no "nearest temple is always included" rule any more.
-- **Not done (Phase B):** public devotee profiles, following other devotees, devotee posts, likes and reports.
 
 **[BUILT] Temple profile and photos** (`apps/api/src/modules/temples`, migration `008_temple_profile.sql`, portal `/trust/temple`)
 - A trust edits its temple's name, deity, short line and description in three languages (`GET` and `PUT /v1/staff/temples/:id`), and adds, captions, reorders the cover of and removes up to 12 photos (`POST /v1/staff/temples/:id/photos`, `PUT` and `DELETE /v1/staff/temple-photos/:id`). Each call checks the caller's role at that temple.

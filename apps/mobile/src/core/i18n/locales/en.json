@@ -75,5 +75,20 @@
     "makara": "Makara (Capricorn)",
     "kumbha": "Kumbha (Aquarius)",
     "meena": "Meena (Pisces)"
+  },
+  "social": {
+    "like": "Like",
+    "liked": "Liked",
+    "report": "Report",
+    "delete": "Delete",
+    "reportTitle": "Report this post?",
+    "reportBody": "It will be sent to the Mo Deula team to review. The author is not told who reported it.",
+    "reported": "Reported. Thank you.",
+    "deleteTitle": "Delete this post?",
+    "deleteBody": "It will be removed for everyone.",
+    "cancel": "Cancel",
+    "failed": "That did not go through. Please try again.",
+    "follow": "Follow",
+    "following": "Following"
   }
 }

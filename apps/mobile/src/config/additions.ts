@@ -110,3 +110,16 @@ export const PANDIT = {
   bioMaxLength: 1000,
   maxYears: 80,
 } as const;
+
+/** The devotee social layer. The limits match the server's. */
+export const SOCIAL = {
+  displayNameMaxLength: 60,
+  bioMaxLength: 300,
+  postMaxLength: 1000,
+  /** JPEG quality of a photo picked for a post or an avatar: small enough to send quickly. */
+  imageQuality: 0.5,
+  avatarSize: 40,
+  avatarLargeSize: 84,
+  /** Width to height of the image on a post. */
+  postImageAspectRatio: 4 / 3,
+} as const;

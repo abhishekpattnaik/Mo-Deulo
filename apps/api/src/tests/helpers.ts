@@ -86,6 +86,12 @@ export async function cleanUp() {
     await pool.query("delete from bookings where user_id = $1", [id]);
   }
   for (const id of created) {
+    // Avatars and post images the tests uploaded are removed from storage too.
+    const avatars = await pool.query<{ path: string }>("select avatar_path as path from public_profiles where user_id = $1 and avatar_path is not null", [id]);
+    const images = await pool.query<{ path: string }>("select image_path as path from user_posts where user_id = $1 and image_path is not null", [id]);
+    for (const [bucket, rows] of [[STORAGE.avatarBucket, avatars.rows], [STORAGE.postImageBucket, images.rows]] as const) {
+      for (const { path } of rows) await fetch(`${env.SUPABASE_STORAGE_URL}/object/${bucket}/${path}`, { method: "DELETE", headers: { authorization: adminHeaders.authorization } });
+    }
     await pool.query("delete from users where id = $1", [id]);
     await fetch(`${AUTH}/admin/users/${id}`, { method: "DELETE", headers: adminHeaders });
   }

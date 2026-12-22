@@ -527,6 +527,25 @@ A devotee follows temples; the list is `temple_follows`. It is the single gate f
 
 The app keeps the follow list in `core/catalog/follows.ts`, since Darshan, the feed, alerts and the temple pages all depend on it. A tap takes effect at once and is undone if the server refuses.
 
+### 13.10 The devotee social layer and its privacy boundary
+
+```text
+PRIVATE, owner-only (row-level security)        PUBLIC to signed-in devotees
+  user_profiles      birth details                 public_profiles   name, bio, city, avatar
+  family_members     family vault, gotra           user_posts        text, optional image
+  kundli_charts                                    post_likes
+  bookings, payments, fulfilment_events          Counted, never listed
+  routine_log, user_library_bookmarks              user_follows      who follows whom
+  user_notification_prefs, notifications           temple_follows    which temples
+                                                 Reporter only, and the admin through the API
+                                                   post_reports
+```
+
+- The social module (`apps/api/src/modules/social`) reads the right-hand tables only. One constant, `PUBLIC_PROFILE`, lists every field of a public profile.
+- Images for posts and avatars go to public storage buckets; fulfilment proofs stay private.
+- A post is hidden from everyone but its author while it has three open reports, and for everyone once an admin removes it.
+- In the app, `core/social` holds the state the feed and the social screens share, so neither feature imports the other.
+
 ### 13.8 A devotee's data and sessions
 
 - **Phone-first, mirrored.** Profile and family, routine days, Library bookmarks and alert choices live on the phone and work offline. `core/data/mirror.ts` sends each to the server after a change and on every sync; the server's copy is brought in only on a phone that has none. Routine days merge by union on the server.
