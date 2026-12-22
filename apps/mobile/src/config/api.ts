@@ -45,6 +45,7 @@ export const ENDPOINTS = {
   alertPrefs: "/notifications/prefs",
   feed: (cityId: string) => `/feed?city_id=${encodeURIComponent(cityId)}`,
   dayGuide: "/astrology/day",
+  transits: "/astrology/transits",
   astroAsk: "/astrology/ask",
 } as const;
 

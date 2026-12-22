@@ -120,5 +120,36 @@
     "unavailable": "The guide is not available right now. Please try again later.",
     "disclaimer": "Answers are written by an AI model from today's calculated Panji. They are guidance, not a pandit's advice. Nothing you ask is saved.",
     "disclaimerChart": "Answers are written by an AI model from today's calculated Panji and your Kundli. Your birth details are sent for each answer and are not saved. This is guidance, not a pandit's advice."
+  },
+  "grahas": {
+    "sun": "Surya (Sun)",
+    "moon": "Chandra (Moon)",
+    "mars": "Mangal (Mars)",
+    "mercury": "Budh (Mercury)",
+    "jupiter": "Guru (Jupiter)",
+    "venus": "Shukra (Venus)",
+    "saturn": "Shani (Saturn)",
+    "rahu": "Rahu",
+    "ketu": "Ketu"
+  },
+  "dasha": {
+    "title": "Vimshottari Dasha",
+    "maha": "Mahadasha",
+    "antar": "Antardasha",
+    "until": "until {{date}}",
+    "all": "All periods",
+    "note": "Counted from the Moon's nakshatra at your birth. The period running now is highlighted."
+  },
+  "transit": {
+    "title": "Transits today",
+    "house": "House {{n}} from your rashi",
+    "retro": "Retrograde",
+    "noSadeSati": "Sade Sati is not running for your rashi.",
+    "note": "Where the grahas are now, counted from your rashi.",
+    "sadeSati": {
+      "rising": "Sade Sati: rising phase. Shani is in the 12th from your rashi.",
+      "peak": "Sade Sati: peak phase. Shani is in your rashi.",
+      "setting": "Sade Sati: setting phase. Shani is in the 2nd from your rashi."
+    }
   }
 }

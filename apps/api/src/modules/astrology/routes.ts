@@ -6,6 +6,7 @@ import { query } from "../../core/db.js";
 import { AppError, badRequest, notFound } from "../../core/errors.js";
 import { LlmUnavailableError } from "../../providers/llm/index.js";
 import { ask } from "./ask.js";
+import { dashaFor, transits } from "./dasha.js";
 import { dayGuide } from "./dayGuide.js";
 import { chartFor } from "./engine.js";
 import { RASHI_KEYS } from "./names.js";
@@ -49,7 +50,18 @@ export async function astrologyRoutes(app: FastifyInstance) {
     const { date, time, lat, lng, utc_offset_minutes } = body.data;
     const moment = new Date(Date.parse(`${date}T${time}:00Z`) - utc_offset_minutes * 60_000);
     if (Number.isNaN(moment.getTime())) throw badRequest("That date is not valid.");
-    return chartFor(moment, lat, lng);
+    // The Dasha is counted from the same birth moment, so it travels with the chart.
+    return { ...chartFor(moment, lat, lng), dasha: dashaFor(moment) };
+  });
+
+  /**
+   * POST /v1/astrology/transits : where the grahas are now, counted from a
+   * rashi and a lagna when they are sent. Stateless.
+   */
+  app.post("/astrology/transits", async (request) => {
+    const body = z.object({ rashi: z.enum(RASHI_KEYS).optional(), lagna: z.enum(RASHI_KEYS).optional() }).safeParse(request.body ?? {});
+    if (!body.success) throw badRequest("rashi and lagna, when sent, must be rashi keys.");
+    return transits(new Date(), body.data);
   });
 
   /**

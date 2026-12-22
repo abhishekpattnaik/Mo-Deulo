@@ -134,26 +134,31 @@ export interface Chart {
   planets: { key: string; sign: (typeof RASHI_KEYS)[number]; house: number; degree: number }[];
 }
 
-/** A birth chart (Janam Kundli) for a moment and place. Calculated, never stored. */
-export function chartFor(moment: Date, lat: number, lng: number): Chart {
+/** The sidereal longitude, in degrees, of each of the nine grahas at a moment. Rahu is the mean node and Ketu is opposite it. */
+export function grahaLongitudes(moment: Date): { key: string; lon: number }[] {
   const tropical = (body: Astronomy.Body) =>
     body === Astronomy.Body.Sun ? sunTropical(moment)
     : body === Astronomy.Body.Moon ? moonTropical(moment)
     : Astronomy.Ecliptic(Astronomy.GeoVector(body, moment, true)).elon;
+  const rahu = sidereal(rahuTropical(moment), moment);
+  return [
+    ...GRAHAS.map(([key, body]) => ({ key, lon: sidereal(tropical(body), moment) })),
+    { key: "rahu", lon: rahu },
+    { key: "ketu", lon: norm(rahu + 180) },
+  ];
+}
 
+/** The Moon's sidereal longitude at a moment: what the rashi, the nakshatra and the Dasha are counted from. */
+export const moonSiderealAt = (moment: Date) => sidereal(moonTropical(moment), moment);
+
+/** A birth chart (Janam Kundli) for a moment and place. Calculated, never stored. */
+export function chartFor(moment: Date, lat: number, lng: number): Chart {
   const lagnaLon = ascendantSidereal(moment, lat, lng);
   const lagnaSign = Math.floor(lagnaLon / SIGN_SPAN);
-  const place = (key: string, lon: number) => {
+  const planets = grahaLongitudes(moment).map(({ key, lon }) => {
     const sign = Math.floor(lon / SIGN_SPAN);
     return { key, sign: RASHI_KEYS[sign]!, house: ((sign - lagnaSign + 12) % 12) + 1, degree: Math.round((lon % SIGN_SPAN) * 100) / 100 };
-  };
-
-  const rahu = sidereal(rahuTropical(moment), moment);
-  const planets = [
-    ...GRAHAS.map(([key, body]) => place(key, sidereal(tropical(body), moment))),
-    place("rahu", rahu),
-    place("ketu", norm(rahu + 180)),
-  ];
+  });
   const moonSid = sidereal(moonTropical(moment), moment);
   return {
     ayanamsa: Math.round(ayanamsa(moment) * 10_000) / 10_000,

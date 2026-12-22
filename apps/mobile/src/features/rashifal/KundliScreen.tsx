@@ -11,6 +11,7 @@ import { birthDetails, type BirthRequest } from "@/core/contracts";
 import { apiPost, useStore } from "@/core/data";
 import { usePrefs } from "@/core/prefs/PrefsProvider";
 import { AppText, Button, Card, MockBadge, SummaryRow, useBottomSpace } from "@/core/ui";
+import { DashaCard, TransitsCard, type Dasha } from "./components/DashaTransits";
 
 const S = tokens.spacing;
 const SIZE = 300;
@@ -29,6 +30,7 @@ const HOUSES: [number, number][] = [
 ];
 
 interface Chart {
+  dasha?: Dasha;
   rashi: string;
   nakshatra: LocalizedText;
   lagna: string;
@@ -123,6 +125,8 @@ export function KundliScreen() {
             ? <AppText variant="caption" tone="success" style={{ textAlign: "center" }}>{t("rashifal.rashiSet")}</AppText>
             : <Button label={t("rashifal.useRashi")} variant="secondary" onPress={() => setRashi(chart.rashi)} />}
           <AppText variant="caption" tone="muted">{t("rashifal.legend")}</AppText>
+          {chart.dasha ? <DashaCard dasha={chart.dasha} /> : null}
+          <TransitsCard rashi={chart.rashi} lagna={chart.lagna} />
           <AppText variant="caption" tone="muted">{t("rashifal.calculatedNote")}</AppText>
         </>
       ) : !API.enabled ? (

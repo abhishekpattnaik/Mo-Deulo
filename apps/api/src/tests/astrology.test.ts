@@ -90,3 +90,58 @@ test("a Kundli places the lagna and the grahas consistently", () => {
   assert.equal(chart.planets.find((p) => p.key === "moon")!.sign, chart.rashi, "the rashi is the Moon's sign");
   for (const p of chart.planets) assert.ok(p.house >= 1 && p.house <= 12 && p.degree >= 0 && p.degree < 30);
 });
+
+const YEAR_MS = 365.25 * 86_400_000;
+const years = (p: { start: string; end: string }) => (Date.parse(p.end) - Date.parse(p.start)) / YEAR_MS;
+
+test("Vimshottari Dasha starts from the birth nakshatra's lord and runs 120 years in order", async () => {
+  const { vimshottari, DASHA_LORDS } = await import("../modules/astrology/dasha.js");
+  const birth = new Date("2000-01-01T00:00:00Z");
+
+  // The Moon at the very start of Ashwini: Ketu's period begins at birth, whole.
+  const ashwini = vimshottari(birth, 0, new Date("2010-01-01T00:00:00Z"));
+  assert.deepEqual(ashwini.mahadashas.map((m) => m.lord), DASHA_LORDS.map(([lord]) => lord));
+  assert.equal(ashwini.balance_years, 7);
+  assert.equal(ashwini.mahadashas[0]!.start, birth.toISOString());
+  assert.ok(Math.abs(ashwini.mahadashas.reduce((sum, m) => sum + years(m), 0) - 120) < 1e-6);
+  ashwini.mahadashas.forEach((m, i) => assert.ok(Math.abs(years(m) - DASHA_LORDS[i]![1]) < 1e-6));
+
+  // Ten years on: Ketu's seven are over, so Venus runs, and within it Venus's own sub-period (the first 3⅓ years).
+  assert.equal(ashwini.current!.mahadasha.lord, "venus");
+  assert.equal(ashwini.current!.antardasha!.lord, "venus");
+  assert.equal(ashwini.current!.antardashas.length, 9);
+  assert.equal(ashwini.current!.antardashas[0]!.lord, "venus");
+  assert.ok(Math.abs(ashwini.current!.antardashas.reduce((sum, a) => sum + years(a), 0) - 20) < 1e-6, "the sub-periods fill the period exactly");
+  assert.ok(Math.abs(years(ashwini.current!.antardashas[0]!) - (20 * 20) / 120) < 1e-6);
+
+  // Rohini (the fourth nakshatra) belongs to the Moon; halfway through it, half of the Moon's ten years remain.
+  const span = 360 / 27;
+  const rohini = vimshottari(birth, 3 * span + span / 2);
+  assert.equal(rohini.mahadashas[0]!.lord, "moon");
+  assert.equal(rohini.balance_years, 5);
+  assert.equal(rohini.mahadashas[1]!.lord, "mars");
+});
+
+test("transits place the grahas, mark the nodes retrograde and find Sade Sati", async () => {
+  const { transits } = await import("../modules/astrology/dasha.js");
+  const moment = new Date("2026-12-22T06:00:00Z");
+  const sky = transits(moment);
+  const graha = (key: string) => sky.grahas.find((g) => g.key === key)!;
+  assert.equal(sky.grahas.length, 9);
+  assert.equal(graha("saturn").sign, "meena", "Saturn is in sidereal Pisces through 2026");
+  assert.equal(graha("sun").retrograde, false);
+  assert.equal(graha("moon").retrograde, false);
+  assert.equal(graha("rahu").retrograde, true);
+  assert.equal(graha("ketu").retrograde, true);
+  assert.equal(graha("sun").house_from_rashi, null, "no houses without a rashi");
+  assert.equal(sky.sade_sati, null);
+
+  // Saturn in Meena: peak for Meena, rising for Mesha (Saturn in its twelfth), setting for Kumbha, nothing for Karka.
+  assert.equal(transits(moment, { rashi: "meena" }).sade_sati, "peak");
+  assert.equal(transits(moment, { rashi: "mesha" }).sade_sati, "rising");
+  assert.equal(transits(moment, { rashi: "kumbha" }).sade_sati, "setting");
+  assert.equal(transits(moment, { rashi: "karka" }).sade_sati, null);
+  const fromMesha = transits(moment, { rashi: "mesha", lagna: "meena" }).grahas.find((g) => g.key === "saturn")!;
+  assert.equal(fromMesha.house_from_rashi, 12);
+  assert.equal(fromMesha.house_from_lagna, 1);
+});
