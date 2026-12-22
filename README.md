@@ -485,7 +485,7 @@ Each day has a lucky colour. It changes four values only: the primary accent, th
 | Tuesday | Saffron | `#C85A17` |
 | Wednesday | Emerald Green | `#15803D` |
 | Thursday | Turmeric Yellow | `#A16207` |
-| Friday | Lotus Pink / Rose | `#BE185D` |
+| Friday | Rose | `#BE185D` |
 | Saturday | Royal Indigo / Blue | `#1D4ED8` |
 
 **Which colour wins.** If the devotee has chosen a city and that day's Panji entry names a lucky colour, the Panji colour is used. Otherwise the app falls back to the weekday colour above.
