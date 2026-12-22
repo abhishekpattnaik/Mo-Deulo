@@ -1,12 +1,13 @@
 import React, { useState } from "react";
-import { View } from "react-native";
+import { Switch, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { tokens } from "@modeula/ui-tokens";
-import { BIRTH_PLACES, PROFILE } from "@/config";
+import { API, BIRTH_PLACES, PROFILE } from "@/config";
 import { RASHI_KEYS } from "@/core/catalog";
 import { usePrefs } from "@/core/prefs/PrefsProvider";
+import { useTheme } from "@/core/theme/ThemeProvider";
 import { AppText, Button, Card, Chip, Field, IconButton, Notice, Screen, ScreenHeader, SectionTitle } from "@/core/ui";
-import { removeMember, saveMember, updateBirth, useProfile, type FamilyMember } from "./data/profile";
+import { removeMember, saveMember, setServerStorage, updateBirth, useProfile, type FamilyMember } from "./data/profile";
 
 const S = tokens.spacing;
 const wrap = { flexDirection: "row", flexWrap: "wrap", gap: S.sm } as const;
@@ -47,6 +48,7 @@ function MemberForm({ initial, onDone }: { initial: FamilyMember; onDone: () => 
 
 export function ProfileScreen() {
   const { t } = useTranslation();
+  const { colors, accent } = useTheme();
   const profile = useProfile();
   const { rashi, setRashi } = usePrefs();
   const [editing, setEditing] = useState<FamilyMember | null>(null);
@@ -55,6 +57,24 @@ export function ProfileScreen() {
   return (
     <Screen header={<ScreenHeader title={t("profile.title")} />}>
       <Notice tone="info" text={t("profile.privacy")} />
+
+      {API.enabled ? (
+        // Storing birth and family details on the server is the devotee's own choice, off until they turn it on.
+        <Card style={{ gap: S.sm }}>
+          <SectionTitle
+            title={t("profile.server.title")}
+            right={
+              <Switch
+                value={profile.server === "on"}
+                onValueChange={setServerStorage}
+                trackColor={{ true: accent.accent_primary, false: colors.border_default }}
+                accessibilityLabel={t("profile.server.title")}
+              />
+            }
+          />
+          <AppText variant="caption" tone="secondary">{t(profile.server === "on" ? "profile.server.on" : "profile.server.off")}</AppText>
+        </Card>
+      ) : null}
 
       <Card style={{ gap: S.sm }}>
         <SectionTitle title={t("profile.birth")} />

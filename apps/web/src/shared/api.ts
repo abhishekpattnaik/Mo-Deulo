@@ -14,10 +14,17 @@ export interface Session { access_token: string; refresh_token: string; expires_
 const listeners = new Set<() => void>();
 let cached: Session | null | undefined;
 
+/*
+ * The session is kept in sessionStorage: it belongs to this browser tab and
+ * is gone when the tab or the browser closes, so a sign-in is never left
+ * behind on a shared computer. Earlier builds kept it in localStorage; any
+ * copy found there is removed.
+ */
 function read(): Session | null {
   if (cached !== undefined) return cached;
   try {
-    const raw = window.localStorage.getItem(API.sessionKey);
+    window.localStorage.removeItem(API.sessionKey);
+    const raw = window.sessionStorage.getItem(API.sessionKey);
     cached = raw ? (JSON.parse(raw) as Session) : null;
   } catch {
     cached = null;
@@ -27,8 +34,12 @@ function read(): Session | null {
 
 function write(session: Session | null) {
   cached = session;
-  if (session) window.localStorage.setItem(API.sessionKey, JSON.stringify(session));
-  else window.localStorage.removeItem(API.sessionKey);
+  try {
+    if (session) window.sessionStorage.setItem(API.sessionKey, JSON.stringify(session));
+    else window.sessionStorage.removeItem(API.sessionKey);
+  } catch {
+    // storage unavailable: the session lasts until the page is reloaded
+  }
   listeners.forEach((l) => l());
 }
 
@@ -65,7 +76,18 @@ export async function signIn(email: string, password: string) {
   write(toSession(await request(`${API.authUrl}${AUTH_ENDPOINTS.signIn}`, { method: "POST", headers: authHeaders, body: JSON.stringify({ email, password }) }), email));
 }
 
-export const signOut = () => write(null);
+/**
+ * Signs out here and on the server. The browser's copy is cleared at once;
+ * the server is then told to end the session, so its refresh token can no
+ * longer be used even if it was copied.
+ */
+export function signOut() {
+  const session = read();
+  write(null);
+  if (session) {
+    void fetch(`${API.authUrl}${AUTH_ENDPOINTS.signOut}`, { method: "POST", headers: { ...authHeaders, authorization: `Bearer ${session.access_token}` } }).catch(() => {});
+  }
+}
 
 async function accessToken(): Promise<string> {
   let session = read();

@@ -43,6 +43,16 @@ export const YOUTUBE = {
   timeoutMs: 8000,
 } as const;
 
+/** Limits on the data a devotee keeps on the server. */
+export const MY_DATA = {
+  nameMaxLength: 120,
+  maxFamilyMembers: 12,
+  maxBookmarks: 500,
+  bookmarkMaxLength: 200,
+  /** About ten years of daily entries. */
+  maxRoutineDays: 3700,
+} as const;
+
 /** Files kept in storage. */
 export const STORAGE = {
   /** Private bucket for the photo a temple attaches to a completed ritual. */

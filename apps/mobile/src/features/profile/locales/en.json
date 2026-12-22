@@ -1,6 +1,6 @@
 {
   "title": "Profile & family",
-  "privacy": "Everything here is optional and stays on this phone. It is used to fill booking forms and to personalise readings.",
+  "privacy": "Everything here is optional. It is used to fill booking forms and to personalise readings, and it stays on this phone unless you choose otherwise below.",
   "birth": "Birth details",
   "dob": "Date of birth",
   "dobHint": "YYYY-MM-DD",
@@ -27,5 +27,10 @@
   "errName": "Please enter a name.",
   "settingsLink": "Profile & family",
   "self": "Me",
-  "placeHint": "Choose the nearest city. It is used to calculate your Kundli; the details are sent for the calculation and are not stored on the server."
+  "placeHint": "Choose the nearest city. It is used to calculate your Kundli; the details are sent for the calculation and are not stored on the server.",
+  "server": {
+    "title": "Also save on our server",
+    "off": "Off: your details stay on this phone only. Turn this on to keep your birth details and family vault on the Mo Deula server as well, so they are not lost with the phone.",
+    "on": "On: your birth details and family vault are saved on the Mo Deula server. Turn this off at any time and the server's copy is erased; the copy on this phone stays."
+  }
 }

@@ -1,5 +1,5 @@
-import AsyncStorage from "@react-native-async-storage/async-storage";
-import { API, AUTH_ENDPOINTS, STORAGE_KEYS } from "@/config";
+import { API, AUTH_ENDPOINTS } from "@/config";
+import { readSession, writeSession } from "./session";
 
 /** A failed server call. `code` is the server's stable error code, or NETWORK when it could not be reached. */
 export class ApiError extends Error {
@@ -38,7 +38,7 @@ const authHeaders = { "content-type": "application/json", apikey: API.anonKey };
 async function save(raw: unknown): Promise<Session> {
   const data = raw as { access_token: string; refresh_token: string; expires_in: number };
   session = { access_token: data.access_token, refresh_token: data.refresh_token, expires_at: Date.now() + data.expires_in * 1000 };
-  await AsyncStorage.setItem(STORAGE_KEYS.session, JSON.stringify(session)).catch(() => {});
+  await writeSession(JSON.stringify(session));
   return session;
 }
 
@@ -49,7 +49,7 @@ async function save(raw: unknown): Promise<Session> {
  */
 async function accessToken(): Promise<string> {
   if (!session) {
-    loading ??= AsyncStorage.getItem(STORAGE_KEYS.session).then((raw) => (raw ? (JSON.parse(raw) as Session) : null)).catch(() => null);
+    loading ??= readSession().then((raw) => (raw ? (JSON.parse(raw) as Session) : null)).catch(() => null);
     session = await loading;
   }
   if (session && session.expires_at - Date.now() > API.tokenRefreshSkewMs) return session.access_token;
@@ -83,10 +83,11 @@ export async function apiGet<T>(path: string, options: Options = {}): Promise<T>
   return (await request(`${API.baseUrl}${path}`, { headers }, options.timeoutMs ?? API.timeoutMs)) as T;
 }
 
-async function send<T>(method: "POST" | "PUT", path: string, body: unknown, options: Options): Promise<T> {
-  const headers: Record<string, string> = { "content-type": "application/json" };
+async function send<T>(method: "POST" | "PUT" | "DELETE", path: string, body: unknown, options: Options): Promise<T> {
+  // A content type is sent only with a body: the server rejects an empty JSON body.
+  const headers: Record<string, string> = body === undefined ? {} : { "content-type": "application/json" };
   if (options.auth) headers.authorization = `Bearer ${await accessToken()}`;
-  return (await request(`${API.baseUrl}${path}`, { method, headers, body: JSON.stringify(body) }, options.timeoutMs ?? API.timeoutMs)) as T;
+  return (await request(`${API.baseUrl}${path}`, { method, headers, ...(body === undefined ? {} : { body: JSON.stringify(body) }) }, options.timeoutMs ?? API.timeoutMs)) as T;
 }
 
 /** POST JSON to a server path. */
@@ -94,6 +95,9 @@ export const apiPost = <T>(path: string, body: unknown, options: Options = {}) =
 
 /** PUT JSON to a server path: replaces what is saved there. */
 export const apiPut = <T>(path: string, body: unknown, options: Options = {}) => send<T>("PUT", path, body, options);
+
+/** DELETE a server path. */
+export const apiDelete = <T>(path: string, options: Options = {}) => send<T>("DELETE", path, undefined, options);
 
 /** Removes null fields, so server rows match schemas that use "absent" for missing values. */
 export function dropNulls<T>(value: T): T {

@@ -16,5 +16,7 @@ export const UpcomingAlertSchema = z.object({
   send_at: IsoDateTimeSchema,
   /** True when the ritual time is a sample, not the temple's own schedule. */
   is_mock: z.boolean(),
+  /** The alert as it will read, in the devotee's saved language. */
+  text: z.object({ title: z.string(), body: z.string() }).optional(),
 });
 export type UpcomingAlert = z.infer<typeof UpcomingAlertSchema>;

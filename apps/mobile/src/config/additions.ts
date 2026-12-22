@@ -79,6 +79,8 @@ export const ALERTS = {
   quietEndHour: 6,
   /** Alerts are off until the devotee turns them on. */
   defaultEnabled: false,
+  /** Key under which a notification carries its temple, so a tap can open Darshan there. */
+  templeDataKey: "temple",
 } as const;
 
 /** The Astrology tab: the day's guidance and the guide's chat. */

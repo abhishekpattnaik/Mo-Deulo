@@ -1,6 +1,6 @@
 import { ROUTES } from "@/config";
 import type { FeatureModule } from "@/core/feature";
-import { loadLibrary } from "./data/reading";
+import { syncLibrary } from "./data/reading";
 import { locales } from "./locales";
 
 export { LibraryScreen } from "./LibraryScreen";
@@ -11,5 +11,6 @@ export const libraryFeature: FeatureModule = {
   locales,
   quickAction: { labelKey: "library.shortTitle", icon: "library", gradient: "feature_library", route: ROUTES.library },
   // Publishes which observances have a Vrat Katha, for Panji's "Read Vrat Katha" links.
-  sync: () => loadLibrary(),
+  // Also keeps the bookmarks mirrored on the server.
+  sync: () => syncLibrary(),
 };

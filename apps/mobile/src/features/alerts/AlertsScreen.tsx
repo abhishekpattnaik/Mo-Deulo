@@ -8,7 +8,7 @@ import { formatTime, useDateFormat } from "@/core/format";
 import { usePrefs } from "@/core/prefs/PrefsProvider";
 import { useTheme } from "@/core/theme/ThemeProvider";
 import { AppText, Card, Chip, MockBadge, Notice, Screen, ScreenHeader, SectionTitle } from "@/core/ui";
-import { updateAlertPrefs as update, useAlertPrefs, useAlertSaveState, useUpcomingAlerts } from "./data/alerts";
+import { updateAlertPrefs as update, useAlertPrefs, useAlertSaveState, useAlertsAllowed, useUpcomingAlerts } from "./data/alerts";
 
 const S = tokens.spacing;
 const wrap = { flexDirection: "row", flexWrap: "wrap", gap: S.sm } as const;
@@ -28,6 +28,7 @@ export function AlertsScreen() {
   const prefs = useAlertPrefs();
   const upcoming = useUpcomingAlerts();
   const failed = useAlertSaveState() === "failed";
+  const allowed = useAlertsAllowed();
 
   const toggleFollow = (id: string) => {
     if (prefs.follows.includes(id)) update({ follows: prefs.follows.filter((x) => x !== id) });
@@ -40,6 +41,7 @@ export function AlertsScreen() {
       {failed
         ? <Notice tone="error" text={t("alerts.saveFailed")} />
         : <Notice tone="info" text={t(API.enabled ? "alerts.saved" : "alerts.notSent")} />}
+      {API.enabled && prefs.enabled && !allowed ? <Notice tone="error" text={t("alerts.denied")} /> : null}
 
       <Card style={{ gap: S.sm }}>
         <SectionTitle

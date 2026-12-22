@@ -34,6 +34,9 @@ test("a trust's change to a ritual reaches a follower's alerts at once", async (
   const [planned] = await upcoming(me.token);
   assert.ok(planned, "the new ritual is planned for the follower");
   assert.equal(Date.parse(planned.starts_at) - Date.parse(planned.send_at), 10 * 60_000, "the alert is due the lead time before the ritual");
+  // The alert carries its wording, so the phone can show it as a notification without a push service.
+  assert.match((planned as unknown as { text: { title: string; body: string } }).text.title, new RegExp(`${TEST} ritual · Lingaraj Temple`));
+  assert.match((planned as unknown as { text: { body: string } }).text.body, /Starts in 10 min/);
 
   // Moved an hour later: the alert moves with it.
   await api("PUT", `/staff/rituals/${made.body.id}`, { token: trust, body: ritualAt(150) });

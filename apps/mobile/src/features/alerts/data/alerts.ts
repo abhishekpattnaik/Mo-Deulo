@@ -8,8 +8,9 @@ import { z } from "zod";
 import { UpcomingAlertSchema, type Locale, type UpcomingAlert } from "@modeula/shared-types";
 import { ALERTS, API, ENDPOINTS, STORAGE_KEYS } from "@/config";
 import { templeById, templeForCity } from "@/core/catalog";
-import { apiPut, createStore, useStore } from "@/core/data";
+import { apiGet, apiPut, createStore, useStore } from "@/core/data";
 import i18n from "@/core/i18n";
+import { notificationsAllowed, setLocalAlerts } from "./device";
 
 export interface AlertPrefs { enabled: boolean; follows: string[]; leadMinutes: number; quiet: boolean }
 const DEFAULT: AlertPrefs = { enabled: ALERTS.defaultEnabled, follows: [], leadMinutes: ALERTS.defaultLeadMinutes, quiet: true };
@@ -20,10 +21,13 @@ export type SaveState = "idle" | "saving" | "saved" | "failed";
 const prefsStore = createStore<AlertPrefs>(DEFAULT);
 const upcomingStore = createStore<UpcomingAlert[]>([]);
 const saveStore = createStore<SaveState>("idle");
+/** False when alerts are on but the phone does not allow notifications. */
+const allowedStore = createStore(true);
 
 export const useAlertPrefs = () => useStore(prefsStore);
 export const useUpcomingAlerts = () => useStore(upcomingStore);
 export const useAlertSaveState = () => useStore(saveStore);
+export const useAlertsAllowed = () => useStore(allowedStore);
 
 /** True once the devotee has changed a choice on this phone: only then is anything sent. */
 let chosen = false;
@@ -75,8 +79,11 @@ function push(): Promise<void> {
       saveStore.set("saving");
       try {
         const parsed = Response.safeParse(await apiPut<unknown>(ENDPOINTS.alertPrefs, request(), { auth: true }));
-        upcomingStore.set(parsed.success ? parsed.data.upcoming : []);
+        const plan = parsed.success ? parsed.data.upcoming : [];
+        upcomingStore.set(plan);
         saveStore.set("saved");
+        // The plan is set on this phone as local notifications, replacing any set before.
+        allowedStore.set(await setLocalAlerts(plan));
       } catch {
         saveStore.set("failed"); // sent again on the next sync
       }
@@ -89,16 +96,40 @@ function push(): Promise<void> {
 export async function updateAlertPrefs(patch: Partial<AlertPrefs>) {
   await load();
   const next = { ...prefsStore.get(), ...patch };
+  // Turning alerts on is the moment to ask the phone's permission to show them.
+  if (patch.enabled) allowedStore.set(await notificationsAllowed(true));
   prefsStore.set(next);
   chosen = true;
   AsyncStorage.setItem(STORAGE_KEYS.alerts, JSON.stringify(next)).catch(() => {});
   void push();
 }
 
+interface SavedPrefs { enabled: boolean; lead_minutes: number; quiet_start: string | null; temple_ids: string[] }
+
+/** On a phone with no choices of its own (a new install), brings back the ones saved on the server. */
+async function restore() {
+  if (!API.enabled || chosen) return;
+  try {
+    const { prefs } = await apiGet<{ prefs: SavedPrefs | null }>(ENDPOINTS.alertPrefs, { auth: true });
+    if (!prefs || chosen) return;
+    const nearest = templeForCity(cityId).id;
+    const next: AlertPrefs = {
+      enabled: prefs.enabled, leadMinutes: prefs.lead_minutes, quiet: prefs.quiet_start !== null,
+      follows: prefs.temple_ids.filter((id) => id !== nearest).slice(0, ALERTS.maxFollowedTemples),
+    };
+    prefsStore.set(next);
+    chosen = true;
+    AsyncStorage.setItem(STORAGE_KEYS.alerts, JSON.stringify(next)).catch(() => {});
+  } catch {
+    // offline: nothing to restore from yet
+  }
+}
+
 /** Called by the shell on start, on city change and on return to the app. */
 export async function syncAlerts(context: { cityId: string }) {
   cityId = context.cityId;
   await load();
+  await restore();
   await push();
 }
 

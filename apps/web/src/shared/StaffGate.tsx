@@ -70,6 +70,16 @@ export function StaffGate({ need, children }: { need: "admin" | "trust"; childre
     return () => { cancelled = true; };
   }, [token]);
 
+  // Signs out a portal that nobody has touched for a while.
+  useEffect(() => {
+    if (!token) return;
+    let timer = window.setTimeout(signOut, API.idleSignOutMs);
+    const touched = () => { window.clearTimeout(timer); timer = window.setTimeout(signOut, API.idleSignOutMs); };
+    const events = ["pointerdown", "keydown", "scroll"] as const;
+    events.forEach((name) => window.addEventListener(name, touched, { passive: true }));
+    return () => { window.clearTimeout(timer); events.forEach((name) => window.removeEventListener(name, touched)); };
+  }, [token]);
+
   const current = result?.token === token ? result : null;
   const memberships = current?.memberships ?? null;
   const error = current?.error ?? null;

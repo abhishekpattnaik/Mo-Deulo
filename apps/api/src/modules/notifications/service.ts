@@ -38,6 +38,8 @@ export interface UpcomingAlert {
   starts_at: string;
   send_at: string;
   is_mock: boolean;
+  /** The alert as it will read, in the devotee's saved language. */
+  text: { title: string; body: string };
 }
 
 /** The devotee's saved alert choices, or null if they have never saved any. */
@@ -85,17 +87,26 @@ export async function savePrefs(userId: string, input: SavePrefsInput) {
 /** The devotee's alerts that are planned and not yet sent, soonest first. */
 export function upcoming(userId: string): Promise<UpcomingAlert[]> {
   return asUser(userId, async (db) => {
-    const { rows } = await db.query<UpcomingAlert>(
+    const { rows } = await db.query<Omit<UpcomingAlert, "text"> & { temple_name: Localized; locale: Locale; lead_minutes: number }>(
       `select n.id, r.temple_id, r.ritual_type, r.title, r.is_mock, n.scheduled_at as send_at,
-              ((split_part(n.ref_id, '@', 2)::date + r.starts_at_local) at time zone $2) as starts_at
+              ((split_part(n.ref_id, '@', 2)::date + r.starts_at_local) at time zone $2) as starts_at,
+              t.name as temple_name, p.locale, p.lead_minutes
        from notifications n
        join temple_ritual_schedules r on r.id::text = split_part(n.ref_id, '@', 1)
+       join temples t on t.id = r.temple_id
+       join user_notification_prefs p on p.user_id = n.user_id
        where n.user_id = $1 and n.type = $3 and n.sent_at is null and n.scheduled_at > now()
        order by n.scheduled_at
        limit $4`,
       [userId, ALERTS.timeZone, ALERTS.type, ALERTS.upcomingLimit],
     );
-    return rows;
+    // The same wording the worker sends, so a notification shown by the phone reads exactly as a pushed one would.
+    return rows.map(({ temple_name, locale, lead_minutes, ...alert }) => ({
+      ...alert,
+      text: alertText(locale, {
+        ritual: alert.title[locale] ?? alert.title.en, temple: temple_name[locale] ?? temple_name.en, minutes: lead_minutes, sample: alert.is_mock,
+      }),
+    }));
   });
 }
 

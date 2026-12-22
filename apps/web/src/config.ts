@@ -96,8 +96,10 @@ export const API = {
   baseUrl: `${apiUrl}/v1`,
   authUrl,
   anonKey,
-  /** Browser storage key for the signed-in session. */
+  /** Browser storage key for the signed-in session. It lives in this tab only and ends when the tab closes. */
   sessionKey: "modeula.portal.session.v1",
+  /** A portal left untouched for this long signs itself out: it is often open on a shared office computer. */
+  idleSignOutMs: 30 * 60_000,
   /** Renew the sign-in token this long before it expires. */
   tokenRefreshSkewMs: 60_000,
   /** Days of worklist offered, starting today. */
@@ -130,5 +132,7 @@ export const ENDPOINTS = {
 export const AUTH_ENDPOINTS = {
   signIn: "/token?grant_type=password",
   refresh: "/token?grant_type=refresh_token",
+  /** Ends the session on the server, so its refresh token stops working. */
+  signOut: "/logout?scope=local",
 } as const;
 
