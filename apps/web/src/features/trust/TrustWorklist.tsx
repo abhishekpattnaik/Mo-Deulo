@@ -30,6 +30,8 @@ interface Row {
   amount_paise: number;
   fulfilment_status: FulfilmentStatus;
   pandit_id?: string | null;
+  /** True once a proof photo is attached to the completed ritual. */
+  has_proof?: boolean;
 }
 type Action = "accept" | "assign" | "unassign" | "complete" | "miss";
 interface Option { id: string; name: string }
@@ -45,10 +47,12 @@ interface ViewProps {
   onTemple: (id: string) => void;
   onDay: (day: string) => void;
   onAction: (bookingId: string, action: Action, panditId?: string) => void;
+  /** Attaches a photo to a completed ritual as its proof. */
+  onProof: (bookingId: string, file: File) => void;
 }
 
 /** The worklist table and its print layout. It only displays what it is given. */
-function WorklistView({ temples, days, templeId, day, rows, pandits, message, onTemple, onDay, onAction }: ViewProps) {
+function WorklistView({ temples, days, templeId, day, rows, pandits, message, onTemple, onDay, onAction, onProof }: ViewProps) {
   const panditName = (id?: string | null) => pandits.find((p) => p.id === id)?.name ?? "";
   const total = rows.reduce((sum, r) => sum + r.amount_paise, 0);
   const templeName = temples.find((t) => t.id === templeId)?.name ?? templeId;
@@ -117,6 +121,7 @@ function WorklistView({ temples, days, templeId, day, rows, pandits, message, on
                   <td className={td}>
                     <span className="print:hidden"><StatusPill label={FULFILMENT_LABEL[r.fulfilment_status]} tone={TONE[r.fulfilment_status]} /></span>
                     <span className="hidden print:inline">{FULFILMENT_LABEL[r.fulfilment_status]}</span>
+                    {r.has_proof && <span className="ml-1 print:hidden"><StatusPill label="Photo added" tone="success" /></span>}
                   </td>
                   <td className={td}>
                     {r.fulfilment_status === "awaiting_trust" || closed ? (
@@ -146,6 +151,17 @@ function WorklistView({ temples, days, templeId, day, rows, pandits, message, on
                           <button className={`${btn} border-accent bg-accent text-on-dark`} onClick={() => onAction(r.booking_id, "complete")}>Mark completed</button>
                           <button className={`${btn} border-line bg-surface`} onClick={() => onAction(r.booking_id, "miss")}>Mark missed</button>
                         </>
+                      )}
+                      {r.fulfilment_status === "completed" && (
+                        // The devotee sees this photo with the receipt, as proof the ritual was performed.
+                        <label className={`${btn} flex cursor-pointer items-center border-line bg-surface`}>
+                          {r.has_proof ? "Replace photo" : "Add proof photo"}
+                          <input
+                            type="file" accept="image/*" className="sr-only"
+                            aria-label={`Proof photo for ${r.booking_id}`}
+                            onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ""; if (file) onProof(r.booking_id, file); }}
+                          />
+                        </label>
                       )}
                     </div>
                   </td>
@@ -192,6 +208,7 @@ function SampleWorklist() {
         setRows((list) => list.map((r) => (r.booking_id === id
           ? { ...r, fulfilment_status: NEXT[action], pandit_id: action === "assign" ? panditId : action === "unassign" ? undefined : r.pandit_id }
           : r)))}
+      onProof={(id) => setRows((list) => list.map((r) => (r.booking_id === id ? { ...r, has_proof: true } : r)))}
     />
   );
 }
@@ -203,6 +220,20 @@ function upcomingDays(count: number): string[] {
 }
 
 type Localized = { en: string };
+
+/**
+ * Shrinks a photo in the browser and returns it as base64 JPEG. Phone photos
+ * are several megabytes; the devotee only needs to see the ritual clearly.
+ */
+async function toJpegBase64(file: File): Promise<string> {
+  const image = await createImageBitmap(file);
+  const scale = Math.min(1, API.proofMaxEdge / Math.max(image.width, image.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(image.width * scale);
+  canvas.height = Math.round(image.height * scale);
+  canvas.getContext("2d")!.drawImage(image, 0, 0, canvas.width, canvas.height);
+  return canvas.toDataURL("image/jpeg", API.proofQuality).split(",")[1] ?? "";
+}
 
 /** Server data: every change is a request, and the server enforces temple access and the ritual track. */
 function ServerWorklist({ memberships }: { memberships: Membership[] }) {
@@ -244,6 +275,14 @@ function ServerWorklist({ memberships }: { memberships: Membership[] }) {
       .catch((e: unknown) => { fail(e); load(); });
   };
 
+  const attach = (bookingId: string, file: File) => {
+    setMessage(null);
+    toJpegBase64(file)
+      .then((data) => apiPost<Omit<Row, "seva"> & { seva: Localized }>(ENDPOINTS.proof(bookingId), { content_type: "image/jpeg", data_base64: data }))
+      .then((updated) => setRows((list) => list.map((r) => (r.booking_id === bookingId ? { ...updated, seva: updated.seva.en } : r))))
+      .catch((e: unknown) => setMessage(e instanceof ApiError ? e.message : "That file could not be read as a photo."));
+  };
+
   return (
     <WorklistView
       temples={temples}
@@ -256,6 +295,7 @@ function ServerWorklist({ memberships }: { memberships: Membership[] }) {
       onTemple={setTempleId}
       onDay={setDay}
       onAction={act}
+      onProof={attach}
     />
   );
 }

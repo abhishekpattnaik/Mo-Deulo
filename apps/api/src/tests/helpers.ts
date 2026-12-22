@@ -5,6 +5,7 @@
  * when its file finishes.
  */
 import { randomUUID } from "node:crypto";
+import { STORAGE } from "../config/constants.js";
 import { env } from "../config/env.js";
 import { pool } from "../core/db.js";
 
@@ -65,6 +66,12 @@ export async function cleanUp() {
   await pool.query("delete from temple_ritual_schedules where title ->> 'en' like $1", [`${TEST}%`]);
   await pool.query("delete from feed_posts where title ->> 'en' like $1", [`${TEST}%`]);
   for (const id of created) {
+    // Proof photos the tests uploaded are removed from storage too.
+    const proofs = await pool.query<{ path: string }>(
+      "select e.proof_media_url as path from fulfilment_events e join bookings b on b.id = e.booking_id where b.user_id = $1 and e.proof_media_url is not null", [id]);
+    for (const { path } of proofs.rows) {
+      await fetch(`${env.SUPABASE_STORAGE_URL}/object/${STORAGE.proofBucket}/${path}`, { method: "DELETE", headers: { authorization: adminHeaders.authorization } });
+    }
     await pool.query("delete from fulfilment_events where booking_id in (select id from bookings where user_id = $1)", [id]);
     await pool.query("delete from payments where booking_id in (select id from bookings where user_id = $1)", [id]);
     await pool.query("delete from bookings where user_id = $1", [id]);

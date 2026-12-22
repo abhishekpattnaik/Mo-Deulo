@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { Image } from "react-native";
 import { useTranslation } from "react-i18next";
 import type { Booking } from "@modeula/shared-types";
 import { tokens } from "@modeula/ui-tokens";
@@ -9,6 +10,7 @@ import { isMockBooking } from "../data/history";
 import { panditById, panditForTemple } from "../data/sevas";
 
 const S = tokens.spacing;
+const PHOTO_ASPECT = 4 / 3;
 
 /**
  * Transparent fulfilment proof for a completed ritual: when it was verified,
@@ -20,6 +22,9 @@ export const ProofCard = React.memo(function ProofCard({ booking }: { booking: B
   const loc = useLocalized();
   const fmt = useDateFormat();
   const [notice, setNotice] = useState(false);
+  const [broken, setBroken] = useState(false);
+  // A short-lived link to the temple's photo of the ritual, when one was attached.
+  const photo = booking.proof?.media_url;
   if (booking.fulfilment_status !== "completed") return null;
   const temple = templeById(booking.temple_id);
   const pandit = panditById(booking.pandit_id) ?? panditForTemple(booking.temple_id);
@@ -33,7 +38,17 @@ export const ProofCard = React.memo(function ProofCard({ booking }: { booking: B
         <SummaryRow label={t("booking.proof.performedBy")} value={booking.proof?.pandit_name ?? loc(pandit!.name)} />
       )}
       {temple && <SummaryRow label={t("booking.proof.at")} value={loc(temple.name)} />}
-      <SummaryRow label={t("booking.proof.media")} value={t("booking.proof.mediaNone")} />
+      {photo && !broken ? (
+        <Image
+          source={{ uri: photo }}
+          onError={() => setBroken(true)}
+          accessibilityLabel={t("booking.proof.media")}
+          resizeMode="cover"
+          style={{ width: "100%", aspectRatio: PHOTO_ASPECT, borderRadius: tokens.radius.button, backgroundColor: tokens.colors.bg_subtle }}
+        />
+      ) : (
+        <SummaryRow label={t("booking.proof.media")} value={t(photo ? "booking.proof.mediaFailed" : "booking.proof.mediaNone")} />
+      )}
       <Button label={t("booking.proof.receipt")} variant="secondary" onPress={() => setNotice(true)} />
       {notice && <AppText variant="caption" tone="secondary">{t("booking.proof.receiptMock")}</AppText>}
       {isMockBooking(booking.id) && <AppText variant="caption" tone="muted">{t("booking.proof.sampleNote")}</AppText>}

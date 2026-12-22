@@ -16,6 +16,8 @@ const schema = z.object({
   REDIS_URL: z.string().min(1),
   SUPABASE_AUTH_URL: z.string().url(),
   SUPABASE_STORAGE_URL: z.string().url(),
+  /** The storage address a phone on the same network can reach: links to files are built from it. */
+  SUPABASE_STORAGE_PUBLIC_URL: z.string().url(),
   JWT_SECRET: z.string().min(32),
   SUPABASE_SERVICE_ROLE_KEY: z.string().min(1),
 

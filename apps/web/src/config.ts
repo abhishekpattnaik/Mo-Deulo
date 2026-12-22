@@ -102,12 +102,16 @@ export const API = {
   tokenRefreshSkewMs: 60_000,
   /** Days of worklist offered, starting today. */
   worklistDays: 7,
+  /** A proof photo is shrunk in the browser to this longest edge and JPEG quality before it is sent. */
+  proofMaxEdge: 1600,
+  proofQuality: 0.85,
 } as const;
 
 export const ENDPOINTS = {
   me: "/staff/me",
   worklist: (templeId: string, date: string) => `/staff/worklist?temple_id=${encodeURIComponent(templeId)}&date=${date}`,
   fulfilment: (bookingId: string) => `/staff/bookings/${encodeURIComponent(bookingId)}/fulfilment`,
+  proof: (bookingId: string) => `/staff/bookings/${encodeURIComponent(bookingId)}/proof`,
   streams: "/staff/streams",
   streamDecision: (id: string) => `/staff/streams/${encodeURIComponent(id)}/decision`,
   reconciliation: "/staff/reconciliation",

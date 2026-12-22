@@ -103,6 +103,7 @@
     "receiptMock": "Sample build: the receipt PDF arrives with the backend storage step.",
     "media": "Photo or clip",
     "mediaNone": "None attached",
-    "sampleNote": "Sample proof."
+    "sampleNote": "Sample proof.",
+    "mediaFailed": "The photo could not be loaded. Pull down to refresh."
   }
 }

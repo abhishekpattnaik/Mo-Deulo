@@ -2,10 +2,10 @@ import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { assertAdmin, assertTempleRole, requireStaff } from "../../core/auth.js";
 import { createPost, deletePost, postTemple, staffList, updatePost } from "../feed/service.js";
-import { ALERTS, FEED } from "../../config/constants.js";
+import { ALERTS, FEED, STORAGE } from "../../config/constants.js";
 import { badRequest } from "../../core/errors.js";
 import { createRitual, deleteRitual, listRituals, ritualTemple, updateRitual } from "../notifications/rituals.js";
-import { bookingTemple, decideStream, markRefunded, reconciliation, streams, transition, worklist, type StaffAction } from "./service.js";
+import { attachProof, bookingTemple, decideStream, markRefunded, reconciliation, streams, transition, worklist, type StaffAction } from "./service.js";
 
 const WorklistQuery = z.object({ temple_id: z.string().min(1), date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) });
 const ActionBody = z.object({ action: z.enum(["accept", "assign", "unassign", "complete", "miss"]), pandit_id: z.string().optional() });
@@ -58,6 +58,14 @@ export async function staffRoutes(app: FastifyInstance) {
     if (!body.success) throw badRequest("A valid action is required.");
     assertTempleRole(request, await bookingTemple(request.params.id), [...TRUST_ROLES]);
     return transition(request.params.id, body.data.action as StaffAction, request.userId!, body.data.pandit_id);
+  });
+
+  /** Attaches a photo to a completed ritual. The body carries the image as base64, so this route accepts a larger request. */
+  app.post<{ Params: { id: string } }>("/staff/bookings/:id/proof", { bodyLimit: STORAGE.proofBodyLimit }, async (request) => {
+    const body = z.object({ content_type: z.string().min(1), data_base64: z.string().min(1) }).safeParse(request.body);
+    if (!body.success) throw badRequest("A photo is required.");
+    assertTempleRole(request, await bookingTemple(request.params.id), [...TRUST_ROLES]);
+    return attachProof(request.params.id, body.data.content_type, body.data.data_base64);
   });
 
   /** The temple's ritual times, which the devotees' alerts are planned from. */

@@ -1,5 +1,8 @@
+import { randomUUID } from "node:crypto";
+import { STORAGE } from "../../config/constants.js";
 import { tx, query } from "../../core/db.js";
-import { AppError, notFound } from "../../core/errors.js";
+import { AppError, badRequest, notFound } from "../../core/errors.js";
+import { storage } from "../../providers/storage/index.js";
 
 type Fulfilment = "awaiting_trust" | "accepted" | "assigned_to_pandit" | "completed" | "missed";
 export type StaffAction = "accept" | "assign" | "unassign" | "complete" | "miss";
@@ -15,7 +18,8 @@ const TRANSITIONS: Record<StaffAction, { from: Fulfilment[]; to: Fulfilment }> =
 
 const WORKLIST_COLUMNS = `
   b.id as booking_id, b.temple_id, b.slot_at, s.name as seva, b.devotee_name, b.gotra, b.address,
-  b.amount_paise, b.fulfilment_status, b.pandit_id`;
+  b.amount_paise, b.fulfilment_status, b.pandit_id,
+  exists (select 1 from fulfilment_events e where e.booking_id = b.id and e.proof_media_url is not null) as has_proof`;
 
 /** Paid bookings for one temple on one India-time day. Only PAID bookings reach a worklist. */
 export const worklist = async (templeId: string, day: string) =>
@@ -69,6 +73,26 @@ export async function transition(bookingId: string, action: StaffAction, actorId
     return (await client.query(
       `select ${WORKLIST_COLUMNS} from bookings b join seva_offerings s on s.id = b.seva_id where b.id = $1`, [bookingId])).rows[0];
   });
+}
+
+/**
+ * Attaches a photo to a completed ritual as its proof. The photo goes to a
+ * private storage bucket and its path is recorded on the completion event;
+ * the devotee is given a short-lived link when they open the booking.
+ */
+export async function attachProof(bookingId: string, contentType: string, dataBase64: string) {
+  const extension = STORAGE.proofTypes[contentType];
+  if (!extension) throw badRequest("The photo must be a JPEG, PNG or WebP image.");
+  const bytes = Buffer.from(dataBase64, "base64");
+  if (bytes.length === 0 || bytes.length > STORAGE.proofMaxBytes) throw badRequest("The photo is empty or too large.");
+
+  const event = (await query<{ id: string }>(
+    "select id from fulfilment_events where booking_id = $1 and verified_at is not null order by created_at desc limit 1", [bookingId])).rows[0];
+  if (!event) throw new AppError(409, "NOT_COMPLETED", "Mark the ritual completed before adding its photo.");
+
+  const path = await storage.upload(STORAGE.proofBucket, `${bookingId}/${randomUUID()}.${extension}`, bytes, contentType);
+  await query("update fulfilment_events set proof_media_url = $2 where id = $1", [event.id, path]);
+  return (await query(`select ${WORKLIST_COLUMNS} from bookings b join seva_offerings s on s.id = b.seva_id where b.id = $1`, [bookingId])).rows[0];
 }
 
 export const streams = async () =>

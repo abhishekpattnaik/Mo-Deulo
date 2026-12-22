@@ -1,11 +1,12 @@
 import { randomBytes } from "node:crypto";
 import type pg from "pg";
-import { BOOKING } from "../../config/constants.js";
+import { BOOKING, STORAGE } from "../../config/constants.js";
 import { env } from "../../config/env.js";
 import { asUser, query, tx } from "../../core/db.js";
 import { AppError, badRequest, notFound } from "../../core/errors.js";
 import { acquireLock } from "../../core/redis.js";
 import { payments } from "../../providers/payments/index.js";
+import { storage } from "../../providers/storage/index.js";
 
 export interface ReserveInput {
   sevaId: string;
@@ -143,9 +144,19 @@ export async function pay(userId: string, bookingId: string, payload: unknown) {
   return settle(order.provider_order_id, result, userId);
 }
 
+/**
+ * The proof photo is private. A booking read by its devotee carries a link to
+ * it that works for a short time, in place of the stored path.
+ */
+async function withProofLink<T extends { proof?: { media_url?: string | null } | null }>(booking: T): Promise<T> {
+  const path = booking.proof?.media_url;
+  if (path) booking.proof = { ...booking.proof, media_url: await storage.signedUrl(STORAGE.proofBucket, path) };
+  return booking;
+}
+
 /** Bookings are read as the user, so row-level security does the filtering. */
-export const listMine = (userId: string) =>
-  asUser(userId, async (client) => (await client.query(`select ${BOOKING_COLUMNS} from bookings order by slot_at desc`)).rows);
+export const listMine = async (userId: string) =>
+  Promise.all((await asUser(userId, async (client) => (await client.query(`select ${BOOKING_COLUMNS} from bookings order by slot_at desc`)).rows)).map(withProofLink));
 
 export const getMine = (userId: string, id: string) =>
   asUser(userId, async (client) => {
@@ -154,7 +165,7 @@ export const getMine = (userId: string, id: string) =>
     const events = (await client.query(
       "select status, note, verified_at, pandit_name, proof_media_url, created_at from fulfilment_events where booking_id = $1 order by created_at",
       [id])).rows;
-    return { ...booking, fulfilment_events: events };
+    return { ...(await withProofLink(booking)), fulfilment_events: events.map(({ proof_media_url: _path, ...event }) => event) };
   });
 
 /** Worker job: fail PENDING bookings whose hold has ended and give their places back. */

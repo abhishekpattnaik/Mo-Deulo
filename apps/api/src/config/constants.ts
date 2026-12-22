@@ -43,6 +43,18 @@ export const YOUTUBE = {
   timeoutMs: 8000,
 } as const;
 
+/** Files kept in storage. */
+export const STORAGE = {
+  /** Private bucket for the photo a temple attaches to a completed ritual. */
+  proofBucket: "fulfilment-proofs",
+  /** How long a link to a private file works. */
+  signedUrlSeconds: 60 * 60,
+  /** Largest proof photo accepted, in bytes, and the request size that allows for its base64 form. */
+  proofMaxBytes: 5 * 1024 * 1024,
+  proofBodyLimit: 8 * 1024 * 1024,
+  proofTypes: { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" } as Record<string, string>,
+} as const;
+
 export const QUEUES = {
   maintenance: "maintenance",
   darshan: "darshan",
