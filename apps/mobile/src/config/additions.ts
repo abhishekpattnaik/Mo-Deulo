@@ -89,3 +89,11 @@ export const ASTRO = {
   /** The chat keeps this many messages for the session; older ones drop off. Nothing is saved. */
   chatHistory: 30,
 } as const;
+
+/** The feed of temple posts on the Today screen. */
+export const FEED = {
+  /** Most posts shown on Today. */
+  todayLimit: 8,
+  /** Lines of a post shown before "Read more". */
+  collapsedLines: 4,
+} as const;

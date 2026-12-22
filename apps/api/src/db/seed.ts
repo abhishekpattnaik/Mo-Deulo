@@ -208,8 +208,58 @@ export async function seed(log: (msg: string) => void = console.log) {
     await q("insert into youtube_sources (temple_id, channel_id, channel_title) values ($1,$2,$3) on conflict (temple_id, channel_id) do nothing", [c.temple_id, c.channel_id, c.title]);
   }
 
+  await seedFeed();
   await seedStaff(log);
   log("sample data is in place");
+}
+
+/**
+ * Sample feed posts, so the Today screen has something to show. Added only
+ * while the feed is empty, so staff posts and removals are never overwritten.
+ * The shloka is Bhagavad Gita 2.47 (public domain); its meaning is a plain rendering.
+ */
+async function seedFeed() {
+  if ((await pool.query("select 1 from feed_posts limit 1")).rowCount) return;
+  const j = JSON.stringify;
+  const add = (post: { temple_id?: string; kind: string; title: L; body: L; verse?: string; source?: string; event_date?: string; darshan_id?: string }) =>
+    pool.query(
+      `insert into feed_posts (temple_id, kind, title, body, verse, source, event_date, darshan_id, is_mock)
+       values ($1,$2,$3,$4,$5,$6,$7,$8,true)`,
+      [post.temple_id ?? null, post.kind, j(post.title), j(post.body), post.verse ?? null, post.source ?? null, post.event_date ?? null, post.darshan_id ?? null],
+    );
+
+  await add({
+    temple_id: "cuttack-chandi", kind: "darshan", darshan_id: "d3",
+    title: L("Sandhya Aarti this evening", "ଆଜି ସନ୍ଧ୍ୟାରେ ସନ୍ଧ୍ୟା ଆରତି", "आज शाम संध्या आरती"),
+    body: L("Join the evening aarti from wherever you are. (Sample post)", "ଯେଉଁଠି ଥାଆନ୍ତୁ ସନ୍ଧ୍ୟା ଆରତିରେ ଯୋଗ ଦିଅନ୍ତୁ। (ନମୁନା ପୋଷ୍ଟ)", "जहां भी हों, संध्या आरती में शामिल हों। (नमूना पोस्ट)"),
+  });
+  await add({
+    temple_id: "lingaraj", kind: "announcement",
+    title: L("A note from the temple office", "ମନ୍ଦିର କାର୍ଯ୍ୟାଳୟରୁ ଏକ ସୂଚନା", "मंदिर कार्यालय से एक सूचना"),
+    body: L(
+      "This is a sample post. The temple trust will share its announcements here.",
+      "ଏହା ଏକ ନମୁନା ପୋଷ୍ଟ। ମନ୍ଦିର ଟ୍ରଷ୍ଟ ଏଠାରେ ନିଜ ସୂଚନା ଦେବେ।",
+      "यह एक नमूना पोस्ट है। मंदिर ट्रस्ट अपनी सूचनाएं यहां साझा करेगा।"),
+  });
+  // A reminder for the next observance in the calculated Panji.
+  const next = (await pool.query<{ day: string; name: L }>(
+    `select to_char(date, 'YYYY-MM-DD') as day, festivals -> 0 -> 'name' as name from panji_entries
+     where date >= current_date and jsonb_array_length(festivals) > 0 order by date limit 1`)).rows[0];
+  if (next) {
+    await add({
+      kind: "festival", event_date: next.day, title: next.name,
+      body: L("A reminder for the coming observance. (Sample post)", "ଆସନ୍ତା ପର୍ବ ପାଇଁ ଏକ ସ୍ମାରକ। (ନମୁନା ପୋଷ୍ଟ)", "आने वाले पर्व के लिए एक स्मरण। (नमूना पोस्ट)"),
+    });
+  }
+  await add({
+    kind: "shloka", source: "Bhagavad Gita 2.47",
+    verse: "कर्मण्येवाधिकारस्ते मा फलेषु कदाचन।\nमा कर्मफलहेतुर्भूर्मा ते सङ्गोऽस्त्वकर्मणि॥",
+    title: L("Shloka of the day", "ଆଜିର ଶ୍ଳୋକ", "आज का श्लोक"),
+    body: L(
+      "You have a right to your work alone, never to its fruits. Let not the fruit of action be your motive, and do not cling to inaction.",
+      "କର୍ମ କରିବାରେ ହିଁ ତୁମର ଅଧିକାର, ତାହାର ଫଳରେ କେବେ ନୁହେଁ। କର୍ମଫଳ ତୁମର ଉଦ୍ଦେଶ୍ୟ ନ ହେଉ, ଆଉ ଅକର୍ମରେ ମଧ୍ୟ ଆସକ୍ତି ନ ରହୁ।",
+      "तुम्हारा अधिकार केवल कर्म करने में है, उसके फल में कभी नहीं। कर्मफल तुम्हारा उद्देश्य न हो, और अकर्म में भी आसक्ति न हो।"),
+  });
 }
 
 /** Sample portal accounts. Development only: created through Supabase Auth with the password from .env. */

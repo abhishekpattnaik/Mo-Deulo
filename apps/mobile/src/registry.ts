@@ -13,6 +13,7 @@ import { alertsFeature } from "@/features/alerts";
 import { assistantFeature } from "@/features/assistant";
 import { bookingFeature } from "@/features/booking";
 import { darshanFeature } from "@/features/darshan";
+import { feedFeature } from "@/features/feed";
 import { guidanceFeature } from "@/features/guidance";
 import { libraryFeature } from "@/features/library";
 import { getPanjiLuckyColour, panjiFeature, usePanjiData } from "@/features/panji";
@@ -25,7 +26,7 @@ import { todayFeature } from "@/features/today";
 
 const ALL: FeatureModule[] = [
   todayFeature, panjiFeature, darshanFeature, bookingFeature, templeFeature, settingsFeature,
-  assistantFeature, profileFeature, rashifalFeature, guidanceFeature, libraryFeature, routineFeature, alertsFeature,
+  assistantFeature, profileFeature, rashifalFeature, guidanceFeature, libraryFeature, routineFeature, alertsFeature, feedFeature,
 ];
 
 /** Features switched on in config. Today is the home screen and is always on. */

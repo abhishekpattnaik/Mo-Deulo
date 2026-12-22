@@ -43,6 +43,7 @@ export const ENDPOINTS = {
   assistantChat: "/assistant/chat",
   chart: "/astrology/chart",
   alertPrefs: "/notifications/prefs",
+  feed: (cityId: string) => `/feed?city_id=${encodeURIComponent(cityId)}`,
   dayGuide: "/astrology/day",
   astroAsk: "/astrology/ask",
 } as const;

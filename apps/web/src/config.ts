@@ -12,13 +12,30 @@ export const PORTAL = {
   logoSize: 40,
 } as const;
 
-export const ROUTES = { home: "/", admin: "/admin", trust: "/trust", trustRituals: "/trust/rituals" } as const;
+export const ROUTES = { home: "/", admin: "/admin", trust: "/trust", trustRituals: "/trust/rituals", trustFeed: "/trust/feed" } as const;
 
 /** Pages inside the Temple Trust workspace. */
 export const TRUST_PAGES = [
   { href: ROUTES.trust, label: "Daily worklist" },
   { href: ROUTES.trustRituals, label: "Ritual times" },
+  { href: ROUTES.trustFeed, label: "Feed" },
 ] as const;
+
+/** Posts for the feed on the app's Today screen. */
+export const FEED = {
+  kinds: [
+    { value: "announcement", label: "Announcement" },
+    { value: "festival", label: "Festival reminder" },
+    { value: "shloka", label: "Shloka of the day" },
+    { value: "darshan", label: "Darshan highlight" },
+  ],
+  /** Stands for "from the platform, to every city" in the temple picker. Admins only. */
+  platform: { id: "platform", name: "All temples (from Mo Deula)" },
+  titleMaxLength: 120,
+  bodyMaxLength: 1000,
+  verseMaxLength: 600,
+  sourceMaxLength: 120,
+} as const;
 
 /** Ritual times a trust enters, which devotees' alerts are planned from. */
 export const RITUALS = {
@@ -47,7 +64,7 @@ export const WORKSPACES = [
     nav: "Temple Trust",
     tier: "Tier 2",
     title: "Temple Trust",
-    body: "Accept paid seva bookings, assign pandits, print the pandit day list and keep the temple's ritual times.",
+    body: "Accept paid seva bookings, assign pandits, print the pandit day list, keep the temple's ritual times and post to the app's feed.",
     gradient: "feature_booking",
   },
 ] as const;
@@ -98,6 +115,10 @@ export const ENDPOINTS = {
   rituals: (templeId: string) => `/staff/rituals?temple_id=${encodeURIComponent(templeId)}`,
   ritualCreate: "/staff/rituals",
   ritual: (id: string) => `/staff/rituals/${encodeURIComponent(id)}`,
+  staffFeed: (templeId: string) => `/staff/feed?temple_id=${encodeURIComponent(templeId)}`,
+  staffFeedCreate: "/staff/feed",
+  staffPost: (id: string) => `/staff/feed/${encodeURIComponent(id)}`,
+  darshans: (templeId: string) => `/temples/${encodeURIComponent(templeId)}/darshans`,
   temples: "/temples",
   pandits: "/pandits",
 } as const;

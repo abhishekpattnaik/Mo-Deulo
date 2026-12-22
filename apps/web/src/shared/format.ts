@@ -25,6 +25,11 @@ export function formatTime(iso: string): string {
   return `${h % 12 === 0 ? 12 : h % 12}:${String(d.getUTCMinutes()).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
 }
 
+/** A timestamp as the value of a date-and-time input, in India time ("2026-12-23T06:00"). */
+export const toInputTime = (iso: string) => ist(iso).toISOString().slice(0, 16);
+/** The reverse: what was typed into a date-and-time input, read as India time. */
+export const fromInputTime = (value: string) => `${value}:00${FORMAT.timeZoneSuffix}`;
+
 /** "6:30 PM" from a "18:30" clock time. */
 export function formatClock(time: string): string {
   const [h, m] = time.split(":").map(Number);

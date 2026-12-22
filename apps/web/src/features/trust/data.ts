@@ -51,3 +51,30 @@ export const rituals: RitualRow[] = [
   { id: "ritual-3", temple_id: "cuttack-chandi", ritual_type: "live_chant", title: { en: "Morning Chant", or: "ପ୍ରଭାତ କୀର୍ତ୍ତନ", hi: "प्रातः कीर्तन" }, starts_at: "05:30", days_of_week: DAILY, is_mock: true },
   { id: "ritual-4", temple_id: "cuttack-chandi", ritual_type: "aarti", title: { en: "Sandhya Aarti", or: "ସନ୍ଧ୍ୟା ଆରତି", hi: "संध्या आरती" }, starts_at: "18:30", days_of_week: DAILY, is_mock: true },
 ];
+
+export interface FeedRow {
+  id: string;
+  /** Null for a post from the platform. */
+  temple_id: string | null;
+  kind: "announcement" | "festival" | "shloka" | "darshan";
+  title: { en: string; or?: string; hi?: string };
+  body: { en: string; or?: string; hi?: string };
+  verse?: string | null;
+  source?: string | null;
+  event_date?: string | null;
+  darshan_id?: string | null;
+  publish_at: string;
+  expires_at?: string | null;
+  is_mock: boolean;
+}
+
+/** ⚠️ MOCK feed posts. */
+export const feedPosts: FeedRow[] = [
+  { id: "post-1", temple_id: null, kind: "shloka", is_mock: true, publish_at: at("2026-12-22", "06:00"), source: "Bhagavad Gita 2.47",
+    verse: "कर्मण्येवाधिकारस्ते मा फलेषु कदाचन।", title: { en: "Shloka of the day" },
+    body: { en: "You have a right to your work alone, never to its fruits." } },
+  { id: "post-2", temple_id: "lingaraj", kind: "announcement", is_mock: true, publish_at: at("2026-12-22", "06:00"),
+    title: { en: "A note from the temple office" }, body: { en: "This is a sample post. The temple trust will share its announcements here." } },
+  { id: "post-3", temple_id: "cuttack-chandi", kind: "darshan", is_mock: true, publish_at: at("2026-12-22", "06:00"),
+    title: { en: "Sandhya Aarti this evening" }, body: { en: "Join the evening aarti from wherever you are. (Sample post)" } },
+];

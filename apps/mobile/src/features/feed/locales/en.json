@@ -1,0 +1,14 @@
+{
+  "title": "From the temples",
+  "kinds": {
+    "announcement": "Announcement",
+    "festival": "Festival",
+    "shloka": "Shloka of the day",
+    "darshan": "Darshan"
+  },
+  "platform": "Mo Deula",
+  "watch": "Watch darshan",
+  "liveNow": "Live now",
+  "more": "Read more",
+  "less": "Show less"
+}

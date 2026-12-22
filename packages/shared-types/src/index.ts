@@ -7,3 +7,4 @@ export * from "./pandit";
 export * from "./today";
 export * from "./alerts";
 export * from "./astrology";
+export * from "./feed";

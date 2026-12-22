@@ -1,7 +1,8 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { assertAdmin, assertTempleRole, requireStaff } from "../../core/auth.js";
-import { ALERTS } from "../../config/constants.js";
+import { createPost, deletePost, postTemple, staffList, updatePost } from "../feed/service.js";
+import { ALERTS, FEED } from "../../config/constants.js";
 import { badRequest } from "../../core/errors.js";
 import { createRitual, deleteRitual, listRituals, ritualTemple, updateRitual } from "../notifications/rituals.js";
 import { bookingTemple, decideStream, markRefunded, reconciliation, streams, transition, worklist, type StaffAction } from "./service.js";
@@ -18,6 +19,23 @@ const RitualBody = z.object({
   starts_at: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
   days_of_week: z.array(z.number().int().min(0).max(6)).min(1).max(7),
 });
+const text = (max: number) => z.string().trim().min(1).max(max);
+const localized = (max: number) => z.object({ en: text(max), or: text(max).optional(), hi: text(max).optional() });
+const PostBody = z.object({
+  kind: z.enum(["announcement", "festival", "shloka", "darshan"]),
+  title: localized(FEED.titleMaxLength),
+  body: localized(FEED.bodyMaxLength),
+  verse: text(FEED.verseMaxLength).optional(),
+  source: text(FEED.sourceMaxLength).optional(),
+  event_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  darshan_id: z.string().min(1).optional(),
+  publish_at: z.string().datetime({ offset: true }).optional(),
+  expires_at: z.string().datetime({ offset: true }).optional(),
+});
+const POST_HELP = "A post needs a kind, and a title and text in English.";
+/** In the feed endpoints this stands for "from the platform", which only an admin may post. */
+const PLATFORM = "platform";
+
 const RITUAL_HELP = "A ritual needs a kind, an English name, a time (HH:MM) and at least one day.";
 
 /** Portal endpoints. Every route requires a staff sign-in; each checks the caller's role for the temple concerned. */
@@ -68,6 +86,40 @@ export async function staffRoutes(app: FastifyInstance) {
   app.delete<{ Params: { id: string } }>("/staff/rituals/:id", async (request) => {
     assertTempleRole(request, await ritualTemple(request.params.id), [...TRUST_ROLES]);
     return deleteRitual(request.params.id);
+  });
+
+  // ---- The feed: a trust posts for its temple, an admin may also post for the platform ----
+  /** Throws unless the caller may post for this temple (or, for null, for the platform). */
+  const assertMayPost = (request: Parameters<typeof assertAdmin>[0], templeId: string | null) =>
+    templeId === null ? assertAdmin(request) : assertTempleRole(request, templeId, [...TRUST_ROLES]);
+  const scope = (templeId?: string) => (templeId === PLATFORM ? null : templeId);
+
+  app.get<{ Querystring: { temple_id?: string } }>("/staff/feed", async (request) => {
+    const templeId = scope(request.query.temple_id);
+    if (templeId === undefined) throw badRequest("temple_id is required.");
+    assertMayPost(request, templeId);
+    return staffList(templeId);
+  });
+
+  app.post("/staff/feed", async (request, reply) => {
+    const body = PostBody.extend({ temple_id: z.string().min(1) }).safeParse(request.body);
+    if (!body.success) throw badRequest(POST_HELP);
+    const { temple_id, ...post } = body.data;
+    const templeId = scope(temple_id) ?? null;
+    assertMayPost(request, templeId);
+    return reply.code(201).send(await createPost(templeId, post, request.userId!));
+  });
+
+  app.put<{ Params: { id: string } }>("/staff/feed/:id", async (request) => {
+    const body = PostBody.safeParse(request.body);
+    if (!body.success) throw badRequest(POST_HELP);
+    assertMayPost(request, await postTemple(request.params.id));
+    return updatePost(request.params.id, body.data);
+  });
+
+  app.delete<{ Params: { id: string } }>("/staff/feed/:id", async (request) => {
+    assertMayPost(request, await postTemple(request.params.id));
+    return deletePost(request.params.id);
   });
 
   // ---- Platform admin (Tier 1) ----

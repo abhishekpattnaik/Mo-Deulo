@@ -102,6 +102,7 @@ These restate `CLAUDE.md`. Every item below is planned to fit them.
 | `features/guidance` | `guidance` | On Today: a ritual suggested for a coming observance within 7 days, and five life needs with the sevas the devotee's temple offers. |
 | `features/library` | `library` | Sacred Library list and reader with text size and bookmarks. A few short public-domain sample passages. |
 | `features/routine` | `routine` | Morning Darshan card on Today with a quiet streak. |
+| `features/feed` | `feed` | "From the temples" on Today: posts written in the portal by trusts and admins. Read-only for devotees; bundled sample posts without the backend. |
 | `features/alerts` | `alerts` | Temple alert choices: on or off (off until the devotee turns them on), followed temples, lead time, quiet hours. Saved on the phone and sent to the server, which plans the alerts; the screen lists the next ones. Opened from Settings. |
 | inside `features/booking` | n/a | One-tap name and gotra from the family vault on the booking form, and a Fulfilment Proof card on completed bookings. |
 | `core/share.ts` | n/a | Text share cards (Panji day, Lucky Colour, Rashifal) through the phone's share sheet. |
@@ -224,6 +225,13 @@ Differences from the plan above, and why:
 - **Planned every hour for the next 24 hours, not once a night,** so a devotee who turns alerts on gets today's alerts, and a changed ritual time is picked up within the hour.
 - **One alert per scheduled ritual per day.** The key is the schedule row and the date, not the ritual type, so a temple's morning and evening aarti each get an alert.
 - **Alerts are off until the devotee turns them on.**
+
+**[BUILT] Feed** (`apps/api/src/modules/feed`, migration `006_feed.sql`, portal `/trust/feed`)
+- Four kinds of post: announcement, festival reminder (with its day), shloka of the day (verse, meaning and source) and darshan highlight (optionally pointing at one of the temple's darshans, whose live state the card shows).
+- `GET /v1/feed?city_id=` returns the live posts for a devotee: those from the platform and from the temples of that city, newest first, with only the latest shloka. A post can be scheduled and can be given an end time.
+- Staff write posts through `GET`, `POST`, `PUT` and `DELETE /v1/staff/feed`. A trust posts for its own temple; only an admin posts for the platform. Devotees cannot post, so there is nothing to moderate.
+- The seeded posts are samples, marked `is_mock`, and are added only while the feed is empty.
+- **Not done:** images on posts, push alerts for new posts, and opening Darshan on the post's own temple.
 
 **[BUILT] Ritual times in the portal** (`/trust/rituals`, `apps/api/src/modules/notifications/rituals.ts`)
 - A trust lists, adds, changes and removes its temple's ritual times through `GET`, `POST`, `PUT` and `DELETE /v1/staff/rituals`. Each call checks the caller's role at that temple.

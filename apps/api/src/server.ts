@@ -12,6 +12,7 @@ import { astrologyRoutes } from "./modules/astrology/routes.js";
 import { bookingRoutes } from "./modules/bookings/routes.js";
 import { catalogRoutes } from "./modules/catalog/routes.js";
 import { darshanRoutes } from "./modules/darshan/routes.js";
+import { feedRoutes } from "./modules/feed/routes.js";
 import { notificationRoutes } from "./modules/notifications/routes.js";
 import { panjiRoutes } from "./modules/panji/routes.js";
 import { sevaRoutes } from "./modules/sevas/routes.js";
@@ -43,7 +44,7 @@ app.get("/health", async (_request, reply) => {
 });
 
 // Each module is a self-contained plugin under the versioned prefix.
-for (const routes of [catalogRoutes, panjiRoutes, darshanRoutes, sevaRoutes, bookingRoutes, assistantRoutes, staffRoutes, astrologyRoutes, notificationRoutes]) {
+for (const routes of [catalogRoutes, panjiRoutes, darshanRoutes, sevaRoutes, bookingRoutes, assistantRoutes, staffRoutes, astrologyRoutes, notificationRoutes, feedRoutes]) {
   await app.register(routes, { prefix: API.prefix });
 }
 

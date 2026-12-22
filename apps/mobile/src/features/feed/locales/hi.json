@@ -1,0 +1,14 @@
+{
+  "title": "मंदिरों से",
+  "kinds": {
+    "announcement": "सूचना",
+    "festival": "पर्व",
+    "shloka": "आज का श्लोक",
+    "darshan": "दर्शन"
+  },
+  "platform": "मो देउल",
+  "watch": "दर्शन देखें",
+  "liveNow": "अभी लाइव",
+  "more": "और पढ़ें",
+  "less": "कम दिखाएं"
+}

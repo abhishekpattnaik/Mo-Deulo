@@ -79,6 +79,18 @@ export const ASTROLOGY = {
   answerWords: 140,
 } as const;
 
+/** The feed on the Today screen. */
+export const FEED = {
+  /** Most posts sent to the app in one request. */
+  pageSize: 20,
+  /** Most posts listed for a temple in the portal. */
+  staffPageSize: 100,
+  titleMaxLength: 120,
+  bodyMaxLength: 1000,
+  verseMaxLength: 600,
+  sourceMaxLength: 120,
+} as const;
+
 export const ASSISTANT = {
   /** Most seva or booking rows quoted in one answer. */
   maxRows: 5,
