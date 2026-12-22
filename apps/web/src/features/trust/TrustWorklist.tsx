@@ -1,12 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import type { FulfilmentStatus } from "@modeula/shared-types";
-import { DEFAULT_TEMPLE_ID, PORTAL, SAMPLE_DAYS } from "@/config";
-import { FULFILMENT_LABEL, pandits, temples, templeName, type TempleId } from "@/shared/catalog";
+import { API, DEFAULT_TEMPLE_ID, ENDPOINTS, FORMAT, PORTAL, SAMPLE_DAYS } from "@/config";
+import { ApiError, apiGet, apiPost } from "@/shared/api";
+import { FULFILMENT_LABEL, pandits as samplePandits, temples as sampleTemples, type TempleId } from "@/shared/catalog";
 import { formatDay, formatMoney, formatTime } from "@/shared/format";
+import type { Membership } from "@/shared/StaffGate";
 import { StatusPill, type StatusTone } from "@/shared/StatusPill";
-import { worklist, type WorklistRow } from "./data";
+import { worklist as sampleWorklist } from "./data";
 
 const TONE: Record<FulfilmentStatus, StatusTone> = {
   awaiting_trust: "warning", accepted: "neutral", assigned_to_pandit: "neutral", completed: "success", missed: "error",
@@ -17,36 +19,53 @@ const td = "px-3 py-3 align-top text-sm print:px-2 print:py-2";
 const btn = "min-h-9 whitespace-nowrap rounded-lg border px-3 text-sm font-semibold";
 const select = "min-h-9 rounded-lg border border-line bg-surface px-2 text-sm";
 
-export function TrustWorklist() {
-  // Sample build: changes live in this browser tab only. In Phase 2 a trust user
-  // sees one temple, enforced by row-level security on temple_id.
-  const [rows, setRows] = useState<WorklistRow[]>(worklist);
-  const [templeId, setTempleId] = useState<TempleId>(DEFAULT_TEMPLE_ID);
-  const [day, setDay] = useState<string>(SAMPLE_DAYS[0]);
+/** One line of the worklist, the same shape whether it came from the server or the sample data. */
+interface Row {
+  booking_id: string;
+  slot_at: string;
+  seva: string;
+  devotee_name: string;
+  gotra?: string | null;
+  address?: string | null;
+  amount_paise: number;
+  fulfilment_status: FulfilmentStatus;
+  pandit_id?: string | null;
+}
+type Action = "accept" | "assign" | "unassign" | "complete" | "miss";
+interface Option { id: string; name: string }
 
-  const update = (id: string, patch: Partial<WorklistRow>) =>
-    setRows((list) => list.map((r) => (r.booking_id === id ? { ...r, ...patch } : r)));
+interface ViewProps {
+  temples: Option[];
+  days: string[];
+  templeId: string;
+  day: string;
+  rows: Row[];
+  pandits: Option[];
+  message?: string | null;
+  onTemple: (id: string) => void;
+  onDay: (day: string) => void;
+  onAction: (bookingId: string, action: Action, panditId?: string) => void;
+}
 
-  const visible = rows
-    .filter((r) => r.temple_id === templeId && r.slot_at.startsWith(day))
-    .sort((a, b) => a.slot_at.localeCompare(b.slot_at));
-  const templePandits = pandits.filter((p) => p.temple_id === templeId);
-  const panditName = (id?: string) => pandits.find((p) => p.id === id)?.name ?? "";
-  const total = visible.reduce((sum, r) => sum + r.amount_paise, 0);
+/** The worklist table and its print layout. It only displays what it is given. */
+function WorklistView({ temples, days, templeId, day, rows, pandits, message, onTemple, onDay, onAction }: ViewProps) {
+  const panditName = (id?: string | null) => pandits.find((p) => p.id === id)?.name ?? "";
+  const total = rows.reduce((sum, r) => sum + r.amount_paise, 0);
+  const templeName = temples.find((t) => t.id === templeId)?.name ?? templeId;
 
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-end gap-3 print:hidden">
         <label className="flex flex-col gap-1 text-xs font-medium text-ink-2">
           Temple
-          <select className={select} value={templeId} onChange={(e) => setTempleId(e.target.value as TempleId)}>
+          <select className={select} value={templeId} onChange={(e) => onTemple(e.target.value)}>
             {temples.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
           </select>
         </label>
         <label className="flex flex-col gap-1 text-xs font-medium text-ink-2">
           Day
-          <select className={select} value={day} onChange={(e) => setDay(e.target.value)}>
-            {SAMPLE_DAYS.map((d) => <option key={d} value={d}>{formatDay(d)}</option>)}
+          <select className={select} value={day} onChange={(e) => onDay(e.target.value)}>
+            {days.map((d) => <option key={d} value={d}>{formatDay(d)}</option>)}
           </select>
         </label>
         <button className={`${btn} ml-auto border-accent bg-accent text-on-dark`} onClick={() => window.print()}>
@@ -54,10 +73,12 @@ export function TrustWorklist() {
         </button>
       </div>
 
+      {message && <p role="alert" className="rounded-lg bg-error-soft p-3 text-sm text-error print:hidden">{message}</p>}
+
       {/* Printed heading */}
       <div className="hidden print:block">
-        <h1 className="text-xl font-bold">Pandit day list · {templeName(templeId)}</h1>
-        <p className="text-sm">{formatDay(day)}</p>
+        <h1 className="text-xl font-bold">Pandit day list · {templeName}</h1>
+        <p className="text-sm">{day ? formatDay(day) : ""}</p>
       </div>
 
       <div className="overflow-x-auto rounded-2xl border border-line bg-surface print:overflow-visible print:rounded-none print:border-0">
@@ -77,10 +98,10 @@ export function TrustWorklist() {
             </tr>
           </thead>
           <tbody>
-            {visible.length === 0 && (
+            {rows.length === 0 && (
               <tr><td className={`${td} text-ink-2`} colSpan={10}>No paid bookings for this day.</td></tr>
             )}
-            {visible.map((r) => {
+            {rows.map((r) => {
               const closed = r.fulfilment_status === "completed" || r.fulfilment_status === "missed";
               return (
                 <tr key={r.booking_id} className="border-b border-line last:border-0 print:break-inside-avoid">
@@ -90,7 +111,7 @@ export function TrustWorklist() {
                     {r.address && <div className="text-xs text-ink-3 print:text-ink">{r.address}</div>}
                   </td>
                   <td className={td}>{r.devotee_name}</td>
-                  <td className={td}>{r.gotra ?? "—"}</td>
+                  <td className={td}>{r.gotra || "—"}</td>
                   <td className={`${td} whitespace-nowrap font-mono text-xs`}>{r.booking_id}</td>
                   <td className={`${td} text-right tabular-nums print:hidden`}>{formatMoney(r.amount_paise)}</td>
                   <td className={td}>
@@ -106,14 +127,10 @@ export function TrustWorklist() {
                           className={`${select} print:hidden`}
                           aria-label={`Pandit for ${r.booking_id}`}
                           value={r.pandit_id ?? ""}
-                          onChange={(e) =>
-                            update(r.booking_id, e.target.value
-                              ? { pandit_id: e.target.value, fulfilment_status: "assigned_to_pandit" }
-                              : { pandit_id: undefined, fulfilment_status: "accepted" })
-                          }
+                          onChange={(e) => (e.target.value ? onAction(r.booking_id, "assign", e.target.value) : onAction(r.booking_id, "unassign"))}
                         >
                           <option value="">Not assigned</option>
-                          {templePandits.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+                          {pandits.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
                         </select>
                         <span className="hidden print:inline">{panditName(r.pandit_id) || "Not assigned"}</span>
                       </>
@@ -122,12 +139,12 @@ export function TrustWorklist() {
                   <td className={`${td} print:hidden`}>
                     <div className="flex gap-2">
                       {r.fulfilment_status === "awaiting_trust" && (
-                        <button className={`${btn} border-accent bg-accent text-on-dark`} onClick={() => update(r.booking_id, { fulfilment_status: "accepted" })}>Accept</button>
+                        <button className={`${btn} border-accent bg-accent text-on-dark`} onClick={() => onAction(r.booking_id, "accept")}>Accept</button>
                       )}
                       {r.fulfilment_status === "assigned_to_pandit" && (
                         <>
-                          <button className={`${btn} border-accent bg-accent text-on-dark`} onClick={() => update(r.booking_id, { fulfilment_status: "completed" })}>Mark completed</button>
-                          <button className={`${btn} border-line bg-surface`} onClick={() => update(r.booking_id, { fulfilment_status: "missed" })}>Mark missed</button>
+                          <button className={`${btn} border-accent bg-accent text-on-dark`} onClick={() => onAction(r.booking_id, "complete")}>Mark completed</button>
+                          <button className={`${btn} border-line bg-surface`} onClick={() => onAction(r.booking_id, "miss")}>Mark missed</button>
                         </>
                       )}
                     </div>
@@ -143,9 +160,107 @@ export function TrustWorklist() {
       </div>
 
       <p className="text-sm text-ink-2 print:hidden">
-        {visible.length} paid booking{visible.length === 1 ? "" : "s"} · {formatMoney(total)} collected
+        {rows.length} paid booking{rows.length === 1 ? "" : "s"} · {formatMoney(total)} collected
       </p>
       <p className="hidden text-xs print:block">{PORTAL.footer}</p>
     </div>
   );
+}
+
+const NEXT: Record<Action, FulfilmentStatus> = {
+  accept: "accepted", assign: "assigned_to_pandit", unassign: "accepted", complete: "completed", miss: "missed",
+};
+
+/** Sample data: changes live in this browser tab only. */
+function SampleWorklist() {
+  const [rows, setRows] = useState<Row[]>(sampleWorklist);
+  const [templeId, setTempleId] = useState<string>(DEFAULT_TEMPLE_ID);
+  const [day, setDay] = useState<string>(SAMPLE_DAYS[0]);
+  const all = rows as (Row & { temple_id: TempleId })[];
+  const visible = all.filter((r) => r.temple_id === templeId && r.slot_at.startsWith(day)).sort((a, b) => a.slot_at.localeCompare(b.slot_at));
+  return (
+    <WorklistView
+      temples={sampleTemples.map((t) => ({ id: t.id, name: t.name }))}
+      days={[...SAMPLE_DAYS]}
+      templeId={templeId}
+      day={day}
+      rows={visible}
+      pandits={samplePandits.filter((p) => p.temple_id === templeId)}
+      onTemple={setTempleId}
+      onDay={setDay}
+      onAction={(id, action, panditId) =>
+        setRows((list) => list.map((r) => (r.booking_id === id
+          ? { ...r, fulfilment_status: NEXT[action], pandit_id: action === "assign" ? panditId : action === "unassign" ? undefined : r.pandit_id }
+          : r)))}
+    />
+  );
+}
+
+/** India-time calendar days starting today. */
+function upcomingDays(count: number): string[] {
+  const now = Date.now() + FORMAT.timeZoneOffsetMs;
+  return Array.from({ length: count }, (_, i) => new Date(now + i * 86_400_000).toISOString().slice(0, 10));
+}
+
+type Localized = { en: string };
+
+/** Server data: every change is a request, and the server enforces temple access and the ritual track. */
+function ServerWorklist({ memberships }: { memberships: Membership[] }) {
+  const allowed = useMemo(() => new Set(memberships.filter((m) => m.role !== "pandit").map((m) => m.temple_id)), [memberships]);
+  const days = useMemo(() => upcomingDays(API.worklistDays), []);
+  const [temples, setTemples] = useState<Option[]>([]);
+  const [pandits, setPandits] = useState<(Option & { temple_id: string })[]>([]);
+  const [templeId, setTempleId] = useState<string>("");
+  const [day, setDay] = useState<string>(days[0]);
+  const [rows, setRows] = useState<Row[]>([]);
+  const [message, setMessage] = useState<string | null>(null);
+
+  const fail = (e: unknown) => setMessage(e instanceof ApiError ? e.message : "Something went wrong.");
+
+  useEffect(() => {
+    Promise.all([
+      apiGet<{ id: string; name: Localized }[]>(ENDPOINTS.temples),
+      apiGet<{ id: string; temple_id: string; name: Localized }[]>(ENDPOINTS.pandits),
+    ]).then(([t, p]) => {
+      const mine = t.filter((x) => allowed.has(x.id)).map((x) => ({ id: x.id, name: x.name.en }));
+      setTemples(mine);
+      setTempleId((current) => current || mine[0]?.id || "");
+      setPandits(p.map((x) => ({ id: x.id, temple_id: x.temple_id, name: x.name.en })));
+    }).catch(fail);
+  }, [allowed]);
+
+  const load = useCallback(() => {
+    if (!templeId) return;
+    apiGet<(Omit<Row, "seva"> & { seva: Localized })[]>(ENDPOINTS.worklist(templeId, day))
+      .then((list) => { setRows(list.map((r) => ({ ...r, seva: r.seva.en }))); setMessage(null); })
+      .catch(fail);
+  }, [templeId, day]);
+  useEffect(load, [load]);
+
+  const act = (bookingId: string, action: Action, panditId?: string) => {
+    setMessage(null);
+    apiPost<Omit<Row, "seva"> & { seva: Localized }>(ENDPOINTS.fulfilment(bookingId), { action, ...(panditId ? { pandit_id: panditId } : {}) })
+      .then((updated) => setRows((list) => list.map((r) => (r.booking_id === bookingId ? { ...updated, seva: updated.seva.en } : r))))
+      .catch((e: unknown) => { fail(e); load(); });
+  };
+
+  return (
+    <WorklistView
+      temples={temples}
+      days={days}
+      templeId={templeId}
+      day={day}
+      rows={rows}
+      pandits={pandits.filter((p) => p.temple_id === templeId)}
+      message={message}
+      onTemple={setTempleId}
+      onDay={setDay}
+      onAction={act}
+    />
+  );
+}
+
+/** `memberships` is null on sample data and the signed-in person's temples on server data. */
+export function TrustWorklist({ memberships }: { memberships: Membership[] | null }) {
+  return memberships ? <ServerWorklist memberships={memberships} /> : <SampleWorklist />;
 }

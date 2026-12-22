@@ -167,7 +167,26 @@ pnpm dev:stack:down     # stop (data is kept)
 - The API is at `http://localhost:4000` (`/health` shows the state of each dependency).
 - Payments are mocked: every payment succeeds and no money moves.
 - The assistant uses a Llama server on your machine (Ollama, `ollama serve`). If it isn't running, only the assistant is unavailable.
-- The portal still uses its own sample data.
+
+### Connecting the portal to the backend
+
+`pnpm dev:env` also writes `apps/web/.env.local`. With it, the portal asks staff to sign in and reads and writes through the API; without it, the portal runs on its bundled sample data with no sign-in.
+
+```bash
+pnpm dev:env            # writes the portal's values and adds DEV_STAFF_PASSWORD if missing
+pnpm dev:stack          # creates the sample staff accounts
+pnpm dev:web            # restart the portal so it reads the new values
+```
+
+Sample staff accounts (development only). The password for all three is `DEV_STAFF_PASSWORD` in `.env`:
+
+| Email | Role | Can work on |
+| :--- | :--- | :--- |
+| `admin@modeula.example` | Platform admin | Admin queue, and the worklist of every temple |
+| `trust.lingaraj@modeula.example` | Temple trust | Lingaraj Temple's worklist only |
+| `trust.chandi@modeula.example` | Temple trust | Cuttack Chandi Temple's worklist only |
+
+Accepting, assigning or completing a booking in the portal changes its status in the devotee's app. Completing it records the fulfilment proof the devotee sees.
 
 ### Connecting the mobile app to the backend
 

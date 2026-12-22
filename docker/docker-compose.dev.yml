@@ -84,6 +84,9 @@ services:
       GOTRUE_EXTERNAL_EMAIL_ENABLED: "true"
       GOTRUE_MAILER_AUTOCONFIRM: "true"
       GOTRUE_EXTERNAL_PHONE_ENABLED: "false"
+      # Browsers (the portal) send the Supabase `apikey` header. With no API gateway in
+      # front of Auth, it has to be allowed here or the browser blocks sign-in.
+      GOTRUE_CORS_ALLOWED_HEADERS: apikey,x-client-info
     ports: ["${AUTH_PORT}:9999"]
     healthcheck:
       test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:9999/health"]

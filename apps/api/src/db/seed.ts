@@ -4,6 +4,7 @@
  * today. Panji values are placeholders and are not astronomically accurate.
  */
 import { SAMPLE } from "../config/constants.js";
+import { env } from "../config/env.js";
 import { pool } from "../core/db.js";
 
 type L = { en: string; or: string; hi: string };
@@ -211,5 +212,51 @@ export async function seed(log: (msg: string) => void = console.log) {
     }
   }
 
+  // Placeholder channels for the admin approval queue. These are NOT real YouTube channel ids.
+  const channels = [
+    { temple_id: "lingaraj", channel_id: "UC-SAMPLE-0001", title: "Lingaraj Temple (sample channel)" },
+    { temple_id: "cuttack-chandi", channel_id: "UC-SAMPLE-0002", title: "Cuttack Chandi (sample channel)" },
+    { temple_id: "cuttack-chandi", channel_id: "UC-SAMPLE-0099", title: "Unverified uploader (sample)" },
+  ];
+  for (const c of channels) {
+    await q("insert into youtube_sources (temple_id, channel_id, channel_title) values ($1,$2,$3) on conflict (temple_id, channel_id) do nothing", [c.temple_id, c.channel_id, c.title]);
+  }
+
+  await seedStaff(log);
   log("sample data is in place");
 }
+
+/** Sample portal accounts. Development only: created through Supabase Auth with the password from .env. */
+const STAFF = [
+  { email: "admin@modeula.example", role: "admin", temples: ["lingaraj", "cuttack-chandi"] },
+  { email: "trust.lingaraj@modeula.example", role: "trust", temples: ["lingaraj"] },
+  { email: "trust.chandi@modeula.example", role: "trust", temples: ["cuttack-chandi"] },
+] as const;
+
+async function seedStaff(log: (msg: string) => void) {
+  if (!env.DEV_STAFF_PASSWORD) return;
+  for (const person of STAFF) {
+    let id = (await pool.query<{ id: string }>("select id from auth.users where email = $1", [person.email])).rows[0]?.id;
+    if (!id) {
+      const response = await fetch(`${env.SUPABASE_AUTH_URL}/admin/users`, {
+        method: "POST",
+        headers: { "content-type": "application/json", authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}` },
+        body: JSON.stringify({ email: person.email, password: env.DEV_STAFF_PASSWORD, email_confirm: true }),
+      });
+      if (!response.ok) {
+        log(`could not create sample staff account ${person.email} (${response.status})`);
+        continue;
+      }
+      id = ((await response.json()) as { id: string }).id;
+      log(`sample staff account created: ${person.email}`);
+    }
+    await pool.query("insert into users (id, is_anonymous) values ($1, false) on conflict (id) do nothing", [id]);
+    for (const templeId of person.temples) {
+      await pool.query(
+        "insert into temple_memberships (user_id, temple_id, role) values ($1,$2,$3) on conflict (user_id, temple_id) do update set role = excluded.role",
+        [id, templeId, person.role],
+      );
+    }
+  }
+}
+

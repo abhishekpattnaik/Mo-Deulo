@@ -8,7 +8,7 @@ export default function Home() {
       <div>
         <h1 className="text-2xl font-bold">Choose a workspace</h1>
         <p className="mt-1 text-ink-2">
-          Sample build: there is no sign-in yet. Roles and temple access are enforced from Phase 2.
+          Staff sign in on the next screen. What you can see and change depends on your role and your temple.
         </p>
       </div>
       <div className="grid gap-4 sm:grid-cols-2">

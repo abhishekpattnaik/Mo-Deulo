@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { AdminQueue } from "@/features/admin/AdminQueue";
+import { AdminWorkspace } from "@/features/admin/AdminWorkspace";
 
 export const metadata: Metadata = { title: "Admin queue · Mo Deula Portal" };
 
@@ -10,7 +10,7 @@ export default function AdminPage() {
         <p className="text-xs font-medium text-accent">Tier 1 · Platform Admin</p>
         <h1 className="text-2xl font-bold">Admin queue</h1>
       </div>
-      <AdminQueue />
+      <AdminWorkspace />
     </div>
   );
 }

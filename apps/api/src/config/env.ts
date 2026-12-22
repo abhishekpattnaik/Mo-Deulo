@@ -45,6 +45,8 @@ const schema = z.object({
   FCM_SERVICE_ACCOUNT_JSON: optional,
 
   SEED_SAMPLE_DATA: bool,
+  /** Password for the sample portal staff accounts created with the sample data. Development only. */
+  DEV_STAFF_PASSWORD: optional,
 });
 
 const parsed = schema.safeParse(process.env);

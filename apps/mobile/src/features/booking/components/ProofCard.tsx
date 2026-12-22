@@ -27,8 +27,11 @@ export const ProofCard = React.memo(function ProofCard({ booking }: { booking: B
   return (
     <Card style={{ gap: S.sm }}>
       <SectionTitle title={t("booking.proof.title")} />
-      <SummaryRow label={t("booking.proof.verifiedAt")} value={fmt.dateTime(booking.slot_at)} />
-      {pandit && <SummaryRow label={t("booking.proof.performedBy")} value={loc(pandit.name)} />}
+      {/* Recorded by the temple when it marks the ritual completed; sample bookings fall back to the slot time. */}
+      <SummaryRow label={t("booking.proof.verifiedAt")} value={fmt.dateTime(booking.proof?.verified_at ?? booking.slot_at)} />
+      {(booking.proof?.pandit_name || pandit) && (
+        <SummaryRow label={t("booking.proof.performedBy")} value={booking.proof?.pandit_name ?? loc(pandit!.name)} />
+      )}
       {temple && <SummaryRow label={t("booking.proof.at")} value={loc(temple.name)} />}
       <SummaryRow label={t("booking.proof.media")} value={t("booking.proof.mediaNone")} />
       <Button label={t("booking.proof.receipt")} variant="secondary" onPress={() => setNotice(true)} />

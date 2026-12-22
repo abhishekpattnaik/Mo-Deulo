@@ -152,8 +152,15 @@ Differences from the plan above:
 - Without `apps/mobile/.env.local` the app runs on bundled sample data exactly as before. Settings shows which source is in use.
 - Each feature registers its own `sync` with the registry; features still do not import each other.
 
+**[REV 3] Portal connected to the API — built**
+- Staff sign in with email and password through Supabase Auth. Three sample accounts are created with the sample data: one platform admin and one trust user per temple. Their password is `DEV_STAFF_PASSWORD` in `.env`.
+- `temple_memberships` decides access. Every staff endpoint checks the caller's role for the temple concerned: a trust user of one temple is refused on another temple's bookings, and only an admin reaches the admin queue.
+- Trust worklist: paid bookings for a temple and day, with accept, assign or unassign a pandit, mark completed and mark missed. The server enforces the ritual track, so steps cannot be skipped.
+- Completing a booking records the verified time and the pandit's name. The devotee's app shows this as the Fulfilment Proof.
+- Admin queue: approve or reject YouTube channels, and mark waiting refunds as refunded. Each decision records who made it.
+- Without `apps/web/.env.local` the portal runs on bundled sample data with no sign-in, as before.
+
 **Still to do in Phase 2**
-- Switch the portal from its own sample data to the API.
 - Endpoints for profile, family vault, Rashifal, Library, notification preferences and the portal's worklist and approval queue.
 - Storage buckets for receipts and proof media.
 - 30-day offline caching in the app.

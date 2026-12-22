@@ -54,5 +54,11 @@ export const BookingSchema = z.object({
   payment_status: PaymentStatusSchema,
   /** null until payment_status === "paid" (ritual track starts only after PAID). */
   fulfilment_status: FulfilmentStatusSchema.nullable(),
+  /** Fulfilment proof, recorded when the temple marks the ritual completed. */
+  proof: z.object({
+    verified_at: z.string(),
+    pandit_name: z.string().optional(),
+    media_url: z.string().optional(),
+  }).optional(),
 });
 export type Booking = z.infer<typeof BookingSchema>;

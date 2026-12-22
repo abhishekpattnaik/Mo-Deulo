@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 import { tokens, type GradientName } from "@modeula/ui-tokens";
-import { PORTAL, ROUTES, WORKSPACES } from "@/config";
+import { API, PORTAL, ROUTES, WORKSPACES } from "@/config";
 import { MockBadge } from "@/shared/MockBadge";
 import "./globals.css";
 
@@ -63,7 +63,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
                 <Link key={w.href} href={w.href} className="rounded-lg px-3 py-2 hover:bg-on-dark/15">{w.nav}</Link>
               ))}
             </nav>
-            <MockBadge />
+            {/* Only shown when the portal is running on its bundled sample data. */}
+            {!API.enabled && <MockBadge />}
           </div>
         </header>
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 print:max-w-none print:p-0">{children}</main>

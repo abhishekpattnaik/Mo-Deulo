@@ -19,7 +19,11 @@ export interface ReserveInput {
 
 const BOOKING_COLUMNS = `
   id, seva_id, temple_id, kind, slot_at, amount_paise, devotee_name, gotra, address,
-  pandit_id, created_at, payment_status, fulfilment_status, expires_at`;
+  pandit_id, created_at, payment_status, fulfilment_status, expires_at,
+  (select jsonb_build_object('verified_at', e.verified_at, 'pandit_name', e.pandit_name, 'media_url', e.proof_media_url)
+     from fulfilment_events e
+    where e.booking_id = bookings.id and e.verified_at is not null
+    order by e.created_at desc limit 1) as proof`;
 
 const newBookingId = () => `${BOOKING.idPrefix}${Date.now().toString(36).toUpperCase()}${randomBytes(2).toString("hex").toUpperCase()}`;
 
