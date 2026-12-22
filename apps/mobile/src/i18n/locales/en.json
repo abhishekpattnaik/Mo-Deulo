@@ -186,5 +186,22 @@
       "completed": "Completed",
       "missed": "Missed"
     }
+  },
+  "bookings": {
+    "title": "My Bookings",
+    "upcoming": "Upcoming",
+    "past": "Past",
+    "emptyUpcoming": "You have no upcoming bookings.",
+    "emptyPast": "You have no past bookings.",
+    "details": "Booking details",
+    "ritualProgress": "Ritual progress",
+    "missedNote": "The ritual could not be performed at the scheduled time. You can accept a new time or ask for a refund.",
+    "acceptReschedule": "Accept a new time",
+    "requestRefund": "Request a refund",
+    "refundPendingNote": "Your refund is being processed.",
+    "refundedNote": "Your refund has been completed.",
+    "failedNote": "This payment failed. No money was debited.",
+    "sampleAction": "Sample build: these buttons only change the status on this device.",
+    "notFound": "This booking could not be found."
   }
 }
