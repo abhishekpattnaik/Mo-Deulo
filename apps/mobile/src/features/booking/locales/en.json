@@ -26,7 +26,8 @@
     "hint": "Offer a seva at your temple",
     "errNetwork": "Could not reach the server. Please check your connection and try again.",
     "loadingSlots": "Loading times…",
-    "noSlots": "No times are available for this seva right now."
+    "noSlots": "No times are available for this seva right now.",
+    "fillFrom": "Offer in the name of"
   },
   "checkout": {
     "title": "Payment",
@@ -92,5 +93,16 @@
     "failedNote": "This payment failed. No money was debited.",
     "sampleAction": "Sample build: these buttons only change the status on this device.",
     "notFound": "This booking could not be found."
+  },
+  "proof": {
+    "title": "Fulfilment proof",
+    "verifiedAt": "Verified",
+    "performedBy": "Performed by",
+    "at": "At",
+    "receipt": "Receipt (PDF)",
+    "receiptMock": "Sample build: the receipt PDF arrives with the backend storage step.",
+    "media": "Photo or clip",
+    "mediaNone": "None attached",
+    "sampleNote": "Sample proof."
   }
 }

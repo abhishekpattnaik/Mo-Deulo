@@ -9,7 +9,8 @@ import { formatMoney, formatTime, useDateFormat } from "@/core/format";
 import { shadow } from "@/core/theme/shadow";
 import { useTheme } from "@/core/theme/ThemeProvider";
 import { AppText, Button, Card, Chip, Field, Gradient, MockBadge, PressableScale, Screen, ScreenHeader, SectionTitle } from "@/core/ui";
-import { ApiError } from "@/core/data";
+import { sankalpPeople } from "@/core/contracts";
+import { ApiError, useStore } from "@/core/data";
 import { panditForTemple, sevaById, useBookingCatalog, useSlots } from "../data/sevas";
 import { useBookingDraft } from "../state/BookingProvider";
 
@@ -52,6 +53,8 @@ export function SevaDetailsScreen() {
 
   const [errors, setErrors] = useState<Errors>({});
   const [reserving, setReserving] = useState(false);
+  // Family members from the profile feature, received through a contract. Empty when that feature is off.
+  const people = useStore(sankalpPeople);
 
   if (!seva || !temple) {
     return (
@@ -193,6 +196,22 @@ export function SevaDetailsScreen() {
                 <AppText variant="caption" tone="error">{errors.slot ?? errors.when}</AppText>
               )}
             </>
+          )}
+
+          {people.length > 0 && (
+            <View style={{ gap: S.xs }}>
+              <AppText variant="caption" tone="secondary">{t("booking.book.fillFrom")}</AppText>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: S.sm }}>
+                {people.map((person) => (
+                  <Chip
+                    key={person.id}
+                    label={person.name}
+                    selected={d?.devoteeName === person.name}
+                    onPress={() => { updateDraft({ devoteeName: person.name, gotra: person.gotra ?? "" }); setErrors((e) => ({ ...e, name: undefined })); }}
+                  />
+                ))}
+              </ScrollView>
+            </View>
           )}
 
           <Field

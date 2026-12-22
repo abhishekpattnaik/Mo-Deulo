@@ -1,0 +1,13 @@
+{
+  "title": "Temple alerts",
+  "settingsLink": "Temple alerts",
+  "enable": "Alerts before aarti and live chants",
+  "notSent": "Sample build: your choices are saved on this phone, but no alerts are sent yet.",
+  "follow": "Temples to follow",
+  "followHint": "Choose up to {{n}}. Your nearest temple is always included.",
+  "nearest": "Nearest temple: {{temple}}",
+  "lead": "Remind me",
+  "minutes": "{{n}} min before",
+  "quiet": "Quiet hours",
+  "quietHint": "No alerts between {{start}}:00 and {{end}}:00."
+}

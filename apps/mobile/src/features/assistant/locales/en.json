@@ -1,0 +1,31 @@
+{
+  "title": "Ask Mo Deula",
+  "greeting": "Namaskar. Ask me about today's Panji, darshan timings, seva prices or your bookings.",
+  "placeholder": "Type your question",
+  "send": "Send",
+  "speak": "Speak",
+  "close": "Close",
+  "open": "Open the assistant",
+  "thinking": "Thinking…",
+  "voiceSoon": "Voice is coming in a later phase. Please type your question for now.",
+  "unavailable": "The assistant is not available right now. Please try again later.",
+  "sampleNote": "Sample answers: the server is not connected.",
+  "suggestions": [
+    "What is today's tithi?",
+    "What do sevas cost at Lingaraj Temple?",
+    "Is darshan live now?"
+  ],
+  "chips": {
+    "panji": "Open Panji",
+    "darshan": "Open Darshan",
+    "book": "Book a seva",
+    "bookings": "My Bookings"
+  },
+  "sample": {
+    "panji": "You can see today's tithi, nakshatra, sunrise and sunset on the Panji screen.",
+    "darshan": "Darshan timings and live status are on the Darshan screen.",
+    "seva": "Sevas and their prices are listed under Book a seva.",
+    "bookings": "Your bookings are under My Bookings.",
+    "other": "I don't have that information. You can ask about Panji, darshan, sevas or your bookings."
+  }
+}

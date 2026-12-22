@@ -7,11 +7,19 @@ import { z } from "zod";
 import { PanjiEntrySchema, type PanjiEntry } from "@modeula/shared-types";
 import type { Weekday } from "@modeula/ui-tokens";
 import { ENDPOINTS } from "@/config";
+import { observanceKey, observances } from "@/core/contracts";
 import { createStore, derive, syncDataset, useStore } from "@/core/data";
 import { isoDate } from "@/core/format";
 import { samplePanjiEntries } from "./panji";
 
 const store = createStore<PanjiEntry[]>(samplePanjiEntries);
+
+// Coming festival days are published through a contract, so features that
+// suggest rituals for them never import this one.
+const publishObservances = () =>
+  observances.set(store.get().flatMap((p) => p.festivals.map((f) => ({ key: observanceKey(f.id), city_id: p.city_id, date: p.date, name: f.name }))));
+publishObservances();
+store.subscribe(publishObservances);
 
 /** Subscribe a component to Panji data; the returned list changes identity when new data arrives. */
 export const usePanjiData = () => useStore(store);

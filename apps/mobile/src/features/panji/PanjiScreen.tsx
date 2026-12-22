@@ -11,7 +11,8 @@ import { cityById, useCities, useLocalized } from "@/core/catalog";
 import { parseIsoDate, useDateFormat } from "@/core/format";
 import { usePrefs } from "@/core/prefs/PrefsProvider";
 import { useTheme } from "@/core/theme/ThemeProvider";
-import { AppText, Card, IconTile, MockBadge, PressableScale, Screen, SectionTitle } from "@/core/ui";
+import { shareCard } from "@/core/share";
+import { AppText, Card, IconButton, IconTile, MockBadge, PressableScale, Screen, SectionTitle } from "@/core/ui";
 import { DayStrip } from "./components/DayStrip";
 import { PanjiFacts, PanjiFestivals } from "./components/PanjiFacts";
 import { getPanjiRange, usePanjiData } from "./data/api";
@@ -23,7 +24,7 @@ const DATE_TILE = 44;
 const FADE_SPAN = 0.6;
 const MIN_OPACITY = 0.4;
 
-export function PanjiScreen() {
+export function PanjiScreen({ embedded }: { embedded?: boolean }) {
   const { t } = useTranslation();
   const loc = useLocalized();
   const { width } = useWindowDimensions();
@@ -124,7 +125,7 @@ export function PanjiScreen() {
   );
 
   return (
-    <Screen bleed>
+    <Screen bleed edges={embedded ? [] : undefined}>
       <View style={{ paddingHorizontal: S.md, paddingTop: S.md, flexDirection: "row", alignItems: "center", gap: S.md }}>
         <IconTile icon="calendar" gradient="feature_panji" />
         <View style={{ flex: 1 }}>
@@ -162,6 +163,16 @@ export function PanjiScreen() {
                 <AppText variant="caption" tone="muted">{t("panji.luckyColour")}</AppText>
                 <AppText>{t(`lucky.${lucky.key}`)}</AppText>
               </View>
+              <IconButton
+                icon="share-social-outline"
+                label={t("common.share")}
+                onPress={() => void shareCard(`${t("panji.shareTitle")} · ${fmt.full(date)}`, [
+                  `${t("panji.tithi")}: ${loc(entry.tithi)} (${loc(entry.paksha)})`,
+                  `${t("panji.nakshatra")}: ${loc(entry.nakshatra)}`,
+                  `${t("panji.luckyColour")}: ${t(`lucky.${lucky.key}`)}`,
+                  ...entry.festivals.map((f) => loc(f.name)),
+                ])}
+              />
             </View>
 
             <PanjiFestivals panji={entry} />

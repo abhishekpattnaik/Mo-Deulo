@@ -19,6 +19,7 @@ interface PrefsCtx extends Prefs {
   hydrated: boolean;
   setLocale: (l: Locale) => void;
   setCity: (id: string | null) => void;
+  setRashi: (rashi: string | null) => void;
   setLuckyEnabled: (on: boolean) => void;
   setPreviewWeekday: (d: Weekday | null) => void;
 }
@@ -68,6 +69,7 @@ export function PrefsProvider({ children }: { children: React.ReactNode }) {
     // progress live elsewhere and are never reset here.
     setLocale: (locale: Locale) => { void i18n.changeLanguage(locale); update({ locale }); },
     setCity: (cityId: string | null) => update({ cityId }),
+    setRashi: (rashi: string | null) => update({ rashi }),
     setLuckyEnabled: (luckyEnabled: boolean) => update({ luckyEnabled }),
     setPreviewWeekday: (previewWeekday: Weekday | null) => update({ previewWeekday }),
   }), [update]);

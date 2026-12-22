@@ -1,10 +1,14 @@
+import { useRouter } from "expo-router";
 import React from "react";
 import { View } from "react-native";
 import { useTranslation } from "react-i18next";
 import type { PanjiEntry } from "@modeula/shared-types";
 import { tokens } from "@modeula/ui-tokens";
+import { ROUTES } from "@/config";
 import { useLocalized } from "@/core/catalog";
-import { AppText } from "@/core/ui";
+import { kathaLinks, observanceKey } from "@/core/contracts";
+import { useStore } from "@/core/data";
+import { AppText, PressableScale } from "@/core/ui";
 
 const Fact = React.memo(function Fact({ label, value }: { label: string; value: string }) {
   return (
@@ -35,12 +39,27 @@ export const PanjiFacts = React.memo(function PanjiFacts({ panji }: { panji: Pan
 export const PanjiFestivals = React.memo(function PanjiFestivals({ panji }: { panji: PanjiEntry }) {
   const { t } = useTranslation();
   const loc = useLocalized();
+  const router = useRouter();
+  const links = useStore(kathaLinks);
   return (
     <View style={{ borderTopWidth: 1, borderTopColor: tokens.colors.border_default, paddingTop: tokens.spacing.sm, gap: tokens.spacing.xs }}>
       <AppText variant="caption" tone="muted">{t("panji.festivals")}</AppText>
       {panji.festivals.length === 0
         ? <AppText tone="secondary">{t("panji.noFestival")}</AppText>
-        : panji.festivals.map((f) => <AppText key={f.id}>{loc(f.name)}</AppText>)}
+        : panji.festivals.map((f) => {
+            // Shown only when the Library has a Vrat Katha for this observance.
+            const workId = links[observanceKey(f.id)];
+            return (
+              <View key={f.id} style={{ flexDirection: "row", alignItems: "center", gap: tokens.spacing.sm }}>
+                <AppText style={{ flex: 1 }}>{loc(f.name)}</AppText>
+                {workId && (
+                  <PressableScale onPress={() => router.push({ pathname: ROUTES.libraryWork, params: { workId } })} accessibilityRole="link" hitSlop={8}>
+                    <AppText variant="caption" tone="accent">{t("panji.readKatha")}</AppText>
+                  </PressableScale>
+                )}
+              </View>
+            );
+          })}
     </View>
   );
 });

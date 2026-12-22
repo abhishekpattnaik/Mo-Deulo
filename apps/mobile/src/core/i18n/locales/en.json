@@ -9,7 +9,9 @@
     "viewAll": "View all",
     "change": "Change",
     "back": "Back",
-    "skipIntro": "Skip intro"
+    "skipIntro": "Skip intro",
+    "share": "Share",
+    "sample": "Sample"
   },
   "tabs": {
     "today": "Today",
@@ -58,5 +60,19 @@
     "October",
     "November",
     "December"
-  ]
+  ],
+  "rashi": {
+    "mesha": "Mesha (Aries)",
+    "vrishabha": "Vrishabha (Taurus)",
+    "mithuna": "Mithuna (Gemini)",
+    "karka": "Karka (Cancer)",
+    "simha": "Simha (Leo)",
+    "kanya": "Kanya (Virgo)",
+    "tula": "Tula (Libra)",
+    "vrishchika": "Vrishchika (Scorpio)",
+    "dhanu": "Dhanu (Sagittarius)",
+    "makara": "Makara (Capricorn)",
+    "kumbha": "Kumbha (Aquarius)",
+    "meena": "Meena (Pisces)"
+  }
 }

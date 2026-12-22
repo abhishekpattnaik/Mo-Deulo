@@ -34,11 +34,12 @@ const YOGAS = [
   L("Vishkambha", "ବିଷ୍କମ୍ଭ", "विष्कम्भ"), L("Priti", "ପ୍ରୀତି", "प्रीति"), L("Ayushman", "ଆୟୁଷ୍ମାନ", "आयुष्मान"),
   L("Saubhagya", "ସୌଭାଗ୍ୟ", "सौभाग्य"), L("Shobhana", "ଶୋଭନ", "शोभन"), L("Siddhi", "ସିଦ୍ଧି", "सिद्धि"),
 ];
-const FESTIVALS: Record<number, LocalizedText> = {
-  0: L("Sample Utsav (mock festival)", "ନମୁନା ଉତ୍ସବ (ନମୁନା ପର୍ବ)", "नमूना उत्सव (नमूना पर्व)"),
-  10: L("Ekadashi Vrat", "ଏକାଦଶୀ ବ୍ରତ", "एकादशी व्रत"),
-  14: L("Purnima Vrat", "ପୂର୍ଣ୍ଣିମା ବ୍ରତ", "पूर्णिमा व्रत"),
-  25: L("Ekadashi Vrat", "ଏକାଦଶୀ ବ୍ରତ", "एकादशी व्रत"),
+/** Day offset → the observance on that sample day. `key` is the stable name other features match on. */
+const FESTIVALS: Record<number, { key: string; name: LocalizedText }> = {
+  0: { key: "sample", name: L("Sample Utsav (mock festival)", "ନମୁନା ଉତ୍ସବ (ନମୁନା ପର୍ବ)", "नमूना उत्सव (नमूना पर्व)") },
+  4: { key: "ekadashi", name: L("Ekadashi Vrat", "ଏକାଦଶୀ ବ୍ରତ", "एकादशी व्रत") },
+  14: { key: "purnima", name: L("Purnima Vrat", "ପୂର୍ଣ୍ଣିମା ବ୍ରତ", "पूर्णिमा व्रत") },
+  25: { key: "ekadashi", name: L("Ekadashi Vrat", "ଏକାଦଶୀ ବ୍ରତ", "एकादशी व्रत") },
 };
 
 /** PANJI.daysAhead days starting today, for each sample city. */
@@ -66,7 +67,7 @@ function build(): PanjiEntry[] {
         lucky_colour: lucky,
         sunrise: c === 0 ? "06:14" : "06:13",
         sunset: c === 0 ? "17:12" : "17:11",
-        festivals: fest ? [{ id: `fest-${i}`, name: fest }] : [],
+        festivals: fest ? [{ id: `${fest.key}-${isoDate(d)}`, name: fest.name }] : [],
         source_id: "mock-panji-v1",
         mock: { is_mock: true, note: "Placeholder values, not astronomically accurate" },
       });

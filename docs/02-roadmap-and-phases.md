@@ -7,7 +7,7 @@
 | Phase | Goal | Status |
 | :--- | :--- | :--- |
 | 1 | Complete clickable app on sample data | Built; device testing pending |
-| 1B | **[NEW]** Product additions on sample data (interface only) | Planned; awaiting approval |
+| 1B | **[NEW]** Product additions on sample data (interface only) | Built; device testing pending |
 | 2 | Local backend: Supabase, Redis, Fastify API | Not started |
 | 3 | Real payments, slot locking, settlement | Not started |
 | 4 | Live YouTube darshan and notifications | Not started |
@@ -91,6 +91,27 @@ These restate `CLAUDE.md`. Every item below is planned to fit them.
 
 ### 1B.7 Darshan and notification interface
 - A **followed temples** picker (1 to 3 flagship temples plus the nearest one) and a **notification preferences** screen: lead time of 5, 10 or 15 minutes (default 10), and quiet hours. Preferences are stored on the device; no notification is sent in this phase.
+
+### 1B as built
+
+| Feature folder | Flag | What it adds |
+| :--- | :--- | :--- |
+| `features/assistant` | `assistant` | Floating button and chat sheet on every screen except payment and the 3D mandir. Uses the server's grounded assistant when connected, fixed sample replies otherwise. Voice shows an animation and a "coming later" note. |
+| `features/profile` | `profile` | Optional birth details, rashi, and a family sankalp vault of up to 6 members. Kept on the phone. Opened from Settings. |
+| `features/rashifal` | `rashifal` | Rashifal and Kundli tabs inside Panji, and a "Your Day" card on Today. Sample readings for 12 signs and 4 periods; the Kundli is a sample chart. |
+| `features/guidance` | `guidance` | On Today: a ritual suggested for a coming observance within 7 days, and five life needs with the sevas the devotee's temple offers. |
+| `features/library` | `library` | Sacred Library list and reader with text size and bookmarks. A few short public-domain sample passages. |
+| `features/routine` | `routine` | Morning Darshan card on Today with a quiet streak. |
+| `features/alerts` | `alerts` | Temple alert preferences: followed temples, lead time, quiet hours. Saved on the phone; nothing is sent yet. Opened from Settings. |
+| inside `features/booking` | n/a | One-tap name and gotra from the family vault on the booking form, and a Fulfilment Proof card on completed bookings. |
+| `core/share.ts` | n/a | Text share cards (Panji day, Lucky Colour, Rashifal) through the phone's share sheet. |
+
+Differences from the plan above:
+- **Sharing is a shared utility, not a feature folder.** Every feature needs to call it, so it lives in `core/share.ts`. Cards are shared as text; image cards are not built.
+- **Notification preferences became their own feature**, `features/alerts`.
+- **Cross-feature data moves through contracts in `core/contracts`**, not through props passed by the shell. One feature publishes to a small shared store and others read it: the family vault to booking, seva names and prices to guidance, coming observances to guidance, Vrat Katha links to Panji, and whether a Kundli is possible to Rashifal. Features still never import each other, and a reader behaves normally when the publishing feature is off.
+- **Location is the manual city only.** Device location was not added.
+- **The registry gained three contribution types:** a Settings row, tabs inside a host screen, and an overlay.
 
 **Exit Criteria for 1B:** every Phase 1 exit criterion still passes; each new feature can be switched off by its flag with no other change; `pnpm lint` passes; all new text exists in `or`, `hi` and `en`; nothing in the 3D mandir, existing screens, animations, theme tokens or routes is altered.
 

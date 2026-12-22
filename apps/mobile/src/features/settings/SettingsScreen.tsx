@@ -1,3 +1,5 @@
+import { Ionicons } from "@expo/vector-icons";
+import { useRouter, type Href } from "expo-router";
 import React from "react";
 import { Switch, View } from "react-native";
 import { useTranslation } from "react-i18next";
@@ -7,7 +9,8 @@ import { connection, useStore, type ConnectionState } from "@/core/data";
 import { useDateFormat } from "@/core/format";
 import { usePrefs } from "@/core/prefs/PrefsProvider";
 import { useTheme } from "@/core/theme/ThemeProvider";
-import { AppText, Card, Chip, LanguageSwitcher, MockBadge, Screen, SectionTitle, StatusPill, type StatusTone } from "@/core/ui";
+import type { FeatureModule } from "@/core/feature";
+import { AppText, Card, Chip, IconTile, LanguageSwitcher, MockBadge, PressableScale, Screen, SectionTitle, StatusPill, type StatusTone } from "@/core/ui";
 
 const S = tokens.spacing;
 const row = { flexDirection: "row", flexWrap: "wrap", gap: S.sm } as const;
@@ -19,18 +22,32 @@ const CONNECTION: Record<ConnectionState, { key: string; tone: StatusTone }> = {
   offline: { key: "settings.serverOffline", tone: "error" },
 };
 
-export function SettingsScreen() {
+type SettingsLink = NonNullable<FeatureModule["settingsLink"]>;
+
+/** `links` are rows contributed by other features; Settings does not know which features they are. */
+export function SettingsScreen({ links = [] }: { links?: SettingsLink[] }) {
   const { t } = useTranslation();
   const loc = useLocalized();
   const { weekdays } = useDateFormat();
   const cities = useCities();
   const status = CONNECTION[useStore(connection)];
+  const router = useRouter();
   const { colors, accent } = useTheme();
   const { cityId, setCity, luckyEnabled, setLuckyEnabled, previewWeekday, setPreviewWeekday } = usePrefs();
 
   return (
     <Screen>
       <AppText variant="title_lg">{t("tabs.settings")}</AppText>
+
+      {links.map((link) => (
+        <PressableScale key={link.route} onPress={() => router.navigate(link.route as Href)} accessibilityRole="button">
+          <Card style={{ flexDirection: "row", alignItems: "center", gap: S.md }}>
+            <IconTile icon={link.icon} gradient="feature_profile" />
+            <AppText variant="title_md" style={{ flex: 1 }}>{t(link.labelKey)}</AppText>
+            <Ionicons name="chevron-forward" size={S.md + S.xs} color={colors.text_muted} />
+          </Card>
+        </PressableScale>
+      ))}
 
       <Card style={{ gap: S.sm }}>
         <SectionTitle title={t("settings.language")} />

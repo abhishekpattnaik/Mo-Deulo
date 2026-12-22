@@ -21,6 +21,7 @@ const sampleTemples: Temple[] = [
     deity: { en: "Lord Lingaraj", or: "ଭଗବାନ ଲିଙ୍ଗରାଜ", hi: "भगवान लिंगराज" },
     tagline: { en: "Bhubaneswar, Odisha", or: "ଭୁବନେଶ୍ୱର, ଓଡ଼ିଶା", hi: "भुवनेश्वर, ओडिशा" },
     image_key: "temple_rekha",
+    lat: 20.2382, lng: 85.8338, is_flagship: true,
   },
   {
     id: "cuttack-chandi",
@@ -29,6 +30,7 @@ const sampleTemples: Temple[] = [
     deity: { en: "Maa Cuttack Chandi", or: "ମା' କଟକ ଚଣ୍ଡୀ", hi: "माँ कटक चंडी" },
     tagline: { en: "Cuttack, Odisha", or: "କଟକ, ଓଡ଼ିଶା", hi: "कटक, ओडिशा" },
     image_key: "temple_pidha",
+    lat: 20.4686, lng: 85.8792, is_flagship: true,
   },
 ];
 

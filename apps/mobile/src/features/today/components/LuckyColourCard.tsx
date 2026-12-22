@@ -4,7 +4,8 @@ import { useTranslation } from "react-i18next";
 import { tokens } from "@modeula/ui-tokens";
 import { shadow } from "@/core/theme/shadow";
 import { useTheme } from "@/core/theme/ThemeProvider";
-import { AppText, Card, Gradient } from "@/core/ui";
+import { shareCard } from "@/core/share";
+import { AppText, Card, Gradient, IconButton } from "@/core/ui";
 
 const S = tokens.spacing;
 const SWATCH = 52;
@@ -37,6 +38,7 @@ export const LuckyColourCard = React.memo(function LuckyColourCard() {
         <AppText variant="title_md" tone="accent">{t(`lucky.${luckyKey}`)}</AppText>
         <AppText variant="caption" tone="muted">{t(SOURCE_KEY[luckySource])}</AppText>
       </View>
+      <IconButton icon="share-social-outline" label={t("common.share")} onPress={() => void shareCard(t("today.luckyTitle"), [t(`lucky.${luckyKey}`)])} />
     </Card>
   );
 });

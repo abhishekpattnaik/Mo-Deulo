@@ -10,6 +10,7 @@ import {
   type LocalizedText, type Muhurat, type Pandit, type SevaOffering, type SevaSlot,
 } from "@modeula/shared-types";
 import { API, BOOKING, ENDPOINTS } from "@/config";
+import { sevaSummaries } from "@/core/contracts";
 import { apiGet, createStore, derive, dropNulls, syncDataset, useStore } from "@/core/data";
 
 const L = (en: string, or: string, hi: string): LocalizedText => ({ en, or, hi });
@@ -108,6 +109,12 @@ const sampleMuhurats: Muhurat[] = [
 const sevasStore = createStore(sampleSevas);
 const panditsStore = createStore(samplePandits);
 const muhuratsStore = createStore(sampleMuhurats);
+
+// Other features (life-need suggestions) read seva names and prices through a
+// contract, so they never import this feature.
+const publishSevas = () => sevaSummaries.set(sevasStore.get());
+publishSevas();
+sevasStore.subscribe(publishSevas);
 
 /** Subscribe a component to the catalogue; it re-renders when server data arrives. */
 export function useBookingCatalog() {

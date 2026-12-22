@@ -4,6 +4,8 @@ export const APP = {
   /** Official share-card and receipt footer. Identical in every language. */
   footerLatin: "Booked via Mo Deula",
   footerOdia: "ମୋ ଦେଉଳ",
+  /** Footer for share cards that are not bookings (Tithi, Lucky Colour, Festival). */
+  shareFooter: "Mo Deula (ମୋ ଦେଉଳ)",
   accessibilityName: "Mo Deula",
 } as const;
 
@@ -13,6 +15,10 @@ export const STORAGE_KEYS = {
   bookings: "modeula.bookings.v1",
   mandir: "modeula.mandir.v1",
   session: "modeula.session.v1",
+  profile: "modeula.profile.v1",
+  library: "modeula.library.v1",
+  routine: "modeula.routine.v1",
+  alerts: "modeula.alerts.v1",
   /** Prefix for server data saved for offline use; the dataset name is appended. */
   cachePrefix: "modeula.cache.v1.",
 } as const;

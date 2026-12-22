@@ -1,0 +1,19 @@
+{
+  "needsTitle": "आपको क्या चाहिए?",
+  "needs": {
+    "financial_stability": "आर्थिक स्थिरता",
+    "career_study": "करियर / पढ़ाई",
+    "health_peace": "स्वास्थ्य / शांति",
+    "dosha_protection": "दोष / सुरक्षा",
+    "home_milestones": "घर और शुभ अवसर"
+  },
+  "needsHint": "कोई आवश्यकता चुनें और उसके लिए मंदिर की सेवाएं देखें।",
+  "atTemple": "{{temple}} में",
+  "noSevas": "आपके मंदिर में इस आवश्यकता के लिए अभी कोई सेवा नहीं है।",
+  "upcoming": "आने वाला",
+  "inDays": "{{n}} दिन बाद",
+  "tomorrow": "कल",
+  "today": "आज",
+  "recommended": "इस दिन के लिए सुझाव",
+  "sampleNote": "सुझाव नमूने हैं, व्यक्तिगत सलाह नहीं।"
+}

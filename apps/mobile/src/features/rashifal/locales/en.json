@@ -1,0 +1,36 @@
+{
+  "title": "Rashifal",
+  "kundli": "Kundli",
+  "yourDay": "Your Day",
+  "chooseRashi": "Choose your rashi",
+  "chooseRashiHint": "Pick your rashi to see your reading.",
+  "periods": {
+    "daily": "Daily",
+    "weekly": "Weekly",
+    "monthly": "Monthly",
+    "yearly": "Yearly"
+  },
+  "scores": {
+    "career_finance": "Career / Finance",
+    "family": "Family",
+    "health_peace": "Health / Peace",
+    "spiritual": "Spiritual Focus"
+  },
+  "luckyColour": "Lucky colour",
+  "luckyNumber": "Lucky number",
+  "muhurat": "Good time",
+  "sampleNote": "Sample reading, not a calculated forecast.",
+  "open": "See full Rashifal",
+  "readings": [
+    "A steady time for unfinished work. Take one thing at a time.",
+    "Good for conversations at home. Listen before you answer.",
+    "Keep spending simple. Small savings add up.",
+    "A calm mind helps your health. A short walk or prayer is enough.",
+    "Favourable for study and planning. Write down what you intend.",
+    "Offer a lamp in the evening and spend a few quiet minutes."
+  ],
+  "kundliNeedsBirth": "Add your date, time and place of birth to see your Kundli.",
+  "addBirth": "Add birth details",
+  "kundliSample": "Sample chart. Your real Kundli will be calculated from your birth details in a later phase.",
+  "house": "House {{n}}"
+}

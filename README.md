@@ -104,6 +104,13 @@ Phase 1 still needs a hands-on pass on a physical phone before it is signed off.
 | Book Seva / Grah Pravesh | Pick a seva, a date and a time slot (or a muhurat and address for Grah Pravesh), then pay through a mock UPI checkout. |
 | My Bookings | Upcoming and past bookings, each with separate payment and ritual statuses, a ritual progress timeline and a receipt. |
 | My Mandir | A 3D home mandir you can rotate and zoom. Add or remove shelves, tap a place and keep an idol, diya, bell, kalash, flowers or one of your own photos in a frame there. |
+| Assistant | A floating chat button on every screen. Answers questions about Panji, darshan, seva prices and your bookings, built only from database rows, in three languages. |
+| Rashifal and Kundli | Tabs inside Panji: sample readings for 12 signs across daily to yearly periods with score bars, and a sample Kundli chart. A "Your Day" card on Today. |
+| Profile and family vault | Optional birth details and up to 6 family members, kept on the phone, for one-tap name and gotra on bookings. |
+| Life needs and rituals | On Today: sevas suggested for five life needs and for coming observances. |
+| Sacred Library | A reader with text size and bookmarks, holding a few short sample passages. |
+| Morning Darshan | A one-tap daily card on Today with a quiet streak. |
+| Temple alerts | Preferences for alerts before aarti: temples to follow, lead time, quiet hours. Nothing is sent yet. |
 | Settings | Language, city, the Lucky Colour theme switch, and a preview of all seven palettes. |
 
 **Web portal**
@@ -196,6 +203,8 @@ The mobile app runs in **Expo Go**; no development build is needed yet. Expo Go 
 │   │       │   ├── i18n/         Translation setup and shared strings
 │   │       │   ├── prefs/        Language, city and theme preferences
 │   │       │   ├── catalog/      Cities and temples
+│   │       │   ├── data/         Server client, stores, offline-first sync
+│   │       │   ├── contracts/    Shared stores through which features exchange data
 │   │       │   └── format/       Money and date formatting
 │   │       ├── features/         One folder per feature; features never import each other
 │   │       │   ├── today/        Home screen shell
@@ -204,6 +213,8 @@ The mobile app runs in **Expo Go**; no development build is needed yet. Expo Go 
 │   │       │   ├── booking/      Book Seva, checkout, receipt, My Bookings
 │   │       │   ├── temple/       My Mandir (3D home mandir)
 │   │       │   ├── settings/
+│   │       │   ├── assistant/  profile/  rashifal/  guidance/
+│   │       │   ├── library/  routine/  alerts/
 │   │       │   └── startup/      Startup animation
 │   │       ├── registry.ts       The one file that lists the features
 │   │       └── app/              Route files: thin wrappers around feature screens

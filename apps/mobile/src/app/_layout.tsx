@@ -21,7 +21,7 @@ import { syncCatalog } from "@/core/catalog";
 import { PrefsProvider, usePrefs } from "@/core/prefs/PrefsProvider";
 import { ThemeProvider } from "@/core/theme/ThemeProvider";
 import { StartupAnimation } from "@/features/startup";
-import { featureProviders, luckyColourSource, syncFeatures, useLuckyColourVersion } from "@/registry";
+import { featureProviders, luckyColourSource, overlays, syncFeatures, useLuckyColourVersion } from "@/registry";
 
 void SplashScreen.preventAutoHideAsync();
 
@@ -41,15 +41,16 @@ function FeatureProviders({ children }: { children: React.ReactNode }) {
 function useDataSync(ready: boolean, cityId: string) {
   const lastSync = useRef(0);
   useEffect(() => {
-    if (!ready || !API.enabled) return;
+    if (!ready) return;
     const run = async () => {
       lastSync.current = Date.now();
       await syncCatalog(); // temples first: other datasets are fetched per temple
+      // Also loads each feature's saved on-device data, so it runs with or without a server.
       await syncFeatures({ cityId });
     };
     void run();
     const subscription = AppState.addEventListener("change", (state) => {
-      if (state === "active" && Date.now() - lastSync.current > API.staleAfterMs) void run();
+      if (state === "active" && API.enabled && Date.now() - lastSync.current > API.staleAfterMs) void run();
     });
     return () => subscription.remove();
   }, [ready, cityId]);
@@ -70,6 +71,7 @@ function Gate({ fontsReady }: { fontsReady: boolean }) {
       <FeatureProviders>
         <StatusBar style="dark" />
         <Stack screenOptions={STACK_OPTIONS} />
+        {overlays.map((Overlay, i) => <Overlay key={i} />)}
         {!introDone && <StartupAnimation onDone={endIntro} />}
       </FeatureProviders>
     </ThemeProvider>

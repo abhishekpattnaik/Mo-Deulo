@@ -1,0 +1,9 @@
+{
+  "title": "Morning Darshan",
+  "begin": "Begin today's darshan",
+  "hint": "One tap to start your day with darshan.",
+  "done": "Done for today",
+  "streakOne": "1 day in a row",
+  "streak": "{{n}} days in a row",
+  "gentle": "Come back tomorrow whenever you can."
+}

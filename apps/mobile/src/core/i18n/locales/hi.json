@@ -9,7 +9,9 @@
     "viewAll": "सब देखें",
     "change": "बदलें",
     "back": "वापस",
-    "skipIntro": "परिचय छोड़ें"
+    "skipIntro": "परिचय छोड़ें",
+    "share": "शेयर",
+    "sample": "नमूना"
   },
   "tabs": {
     "today": "आज",
@@ -58,5 +60,19 @@
     "अक्टूबर",
     "नवंबर",
     "दिसंबर"
-  ]
+  ],
+  "rashi": {
+    "mesha": "मेष",
+    "vrishabha": "वृषभ",
+    "mithuna": "मिथुन",
+    "karka": "कर्क",
+    "simha": "सिंह",
+    "kanya": "कन्या",
+    "tula": "तुला",
+    "vrishchika": "वृश्चिक",
+    "dhanu": "धनु",
+    "makara": "मकर",
+    "kumbha": "कुंभ",
+    "meena": "मीन"
+  }
 }

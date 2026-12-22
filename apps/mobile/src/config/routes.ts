@@ -13,6 +13,10 @@ export const ROUTES = {
   confirmation: "/book/confirmation",
   bookingDetails: "/booking/[bookingId]",
   temple: "/temple",
+  profile: "/profile",
+  library: "/library",
+  libraryWork: "/library/[workId]",
+  alerts: "/alerts",
 } as const;
 
 /** Bottom tabs, in order. `feature` ties a tab to its switch in FEATURE_FLAGS. */

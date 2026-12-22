@@ -18,3 +18,4 @@ export * from "./panji";
 export * from "./darshan";
 export * from "./temple";
 export * from "./motion";
+export * from "./additions";

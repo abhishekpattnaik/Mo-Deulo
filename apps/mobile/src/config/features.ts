@@ -8,6 +8,13 @@ export const FEATURE_FLAGS = {
   booking: true,
   temple: true,
   settings: true,
+  assistant: true,
+  profile: true,
+  rashifal: true,
+  guidance: true,
+  library: true,
+  routine: true,
+  alerts: true,
   startupAnimation: true,
 } as const;
 

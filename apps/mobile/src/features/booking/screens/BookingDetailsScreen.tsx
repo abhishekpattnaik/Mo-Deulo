@@ -7,6 +7,7 @@ import { BOOKING } from "@/config";
 import { ThemeScope } from "@/core/theme/ThemeProvider";
 import { AppText, Button, Card, MockBadge, Notice, Screen, ScreenHeader } from "@/core/ui";
 import { BookingReceiptCard } from "../components/BookingReceiptCard";
+import { ProofCard } from "../components/ProofCard";
 import { RitualTrack } from "../components/RitualTrack";
 import { isMockBooking } from "../data/history";
 import { useBookings } from "../state/BookingProvider";
@@ -62,6 +63,7 @@ function Details() {
             </View>
           )}
 
+          <ProofCard booking={booking} />
           <BookingReceiptCard booking={booking} />
         </>
       )}

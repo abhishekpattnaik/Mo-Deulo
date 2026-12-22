@@ -9,14 +9,24 @@ import { isFeatureEnabled } from "@/config";
 import type { FeatureModule, QuickAction } from "@/core/feature";
 import { registerFeatureLocales } from "@/core/i18n";
 import type { LuckyColourSource } from "@/core/theme/ThemeProvider";
+import { alertsFeature } from "@/features/alerts";
+import { assistantFeature } from "@/features/assistant";
 import { bookingFeature } from "@/features/booking";
 import { darshanFeature } from "@/features/darshan";
+import { guidanceFeature } from "@/features/guidance";
+import { libraryFeature } from "@/features/library";
 import { getPanjiLuckyColour, panjiFeature, usePanjiData } from "@/features/panji";
+import { profileFeature } from "@/features/profile";
+import { rashifalFeature } from "@/features/rashifal";
+import { routineFeature } from "@/features/routine";
 import { settingsFeature } from "@/features/settings";
 import { templeFeature } from "@/features/temple";
 import { todayFeature } from "@/features/today";
 
-const ALL: FeatureModule[] = [todayFeature, panjiFeature, darshanFeature, bookingFeature, templeFeature, settingsFeature];
+const ALL: FeatureModule[] = [
+  todayFeature, panjiFeature, darshanFeature, bookingFeature, templeFeature, settingsFeature,
+  assistantFeature, profileFeature, rashifalFeature, guidanceFeature, libraryFeature, routineFeature, alertsFeature,
+];
 
 /** Features switched on in config. Today is the home screen and is always on. */
 export const features = ALL.filter((f) => f.key === "today" || isFeatureEnabled(f.key));
@@ -44,4 +54,13 @@ export const useLuckyColourVersion: () => unknown = isFeatureEnabled("panji") ? 
 /** Refreshes every enabled feature's data from the server. One feature failing does not stop the others. */
 export const syncFeatures = (context: { cityId: string }) =>
   Promise.allSettled(features.flatMap((f) => (f.sync ? [f.sync(context)] : [])));
+
+/** Rows that features add to the Settings screen. */
+export const settingsLinks = features.flatMap((f) => (f.settingsLink ? [f.settingsLink] : []));
+
+/** Extra tabs that features add inside a host screen, e.g. Rashifal and Kundli inside Panji. */
+export const segmentsFor = (host: "panji") => features.flatMap((f) => f.segments ?? []).filter((s) => s.host === host);
+
+/** Layers drawn above every screen, e.g. the assistant's floating button. */
+export const overlays = features.flatMap((f) => (f.Overlay ? [f.Overlay] : []));
 

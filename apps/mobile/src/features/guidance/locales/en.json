@@ -1,0 +1,19 @@
+{
+  "needsTitle": "What do you need?",
+  "needs": {
+    "financial_stability": "Financial stability",
+    "career_study": "Career / Study",
+    "health_peace": "Health / Peace",
+    "dosha_protection": "Dosha / Protection",
+    "home_milestones": "Home & milestones"
+  },
+  "needsHint": "Choose a need to see the sevas temples offer for it.",
+  "atTemple": "At {{temple}}",
+  "noSevas": "No sevas are listed for this need at your temple yet.",
+  "upcoming": "Coming up",
+  "inDays": "in {{n}} days",
+  "tomorrow": "tomorrow",
+  "today": "today",
+  "recommended": "Recommended for this day",
+  "sampleNote": "Suggestions are samples and are not personal advice."
+}

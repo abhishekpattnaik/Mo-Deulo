@@ -6,5 +6,5 @@ export async function catalogRoutes(app: FastifyInstance) {
   app.get("/cities", async () => (await query("select id, name, state from cities order by id")).rows);
 
   app.get("/temples", async () =>
-    (await query("select id, city_id, name, deity, tagline, image_key, is_flagship from temples order by id")).rows);
+    (await query("select id, city_id, name, deity, tagline, image_key, lat, lng, is_flagship from temples order by id")).rows);
 }

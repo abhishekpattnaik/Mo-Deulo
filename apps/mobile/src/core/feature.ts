@@ -22,7 +22,7 @@ export interface QuickAction {
  */
 export interface FeatureModule {
   /** Also the top-level key of this feature's translations, e.g. t("panji.title"). */
-  key: FeatureKey | "today";
+  key: Exclude<FeatureKey, "startupAnimation"> | "today";
   locales: Record<Locale, Record<string, unknown>>;
   /** State the feature needs above navigation. */
   Provider?: ComponentType<{ children: ReactNode }>;
@@ -31,6 +31,12 @@ export interface FeatureModule {
   TodayWidget?: ComponentType;
   /** Lower numbers appear first on Today. */
   todayOrder?: number;
+  /** A row in Settings that opens one of this feature's screens. */
+  settingsLink?: { labelKey: string; icon: IconName; route: string };
+  /** Extra tabs shown inside another screen, e.g. Rashifal inside Panji. */
+  segments?: { host: "panji"; key: string; labelKey: string; Component: ComponentType }[];
+  /** A layer drawn above every screen, e.g. the assistant's floating button. */
+  Overlay?: ComponentType;
   /** Refreshes this feature's data from the server. Called by the shell on start, on city change and on return to the app. */
   sync?: (context: { cityId: string }) => Promise<unknown>;
 }
