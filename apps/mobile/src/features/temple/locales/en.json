@@ -1,0 +1,21 @@
+{
+  "title": "Create Your Temple",
+  "entryHint": "Decorate your own temple",
+  "hint": "Tap an item to place it. Drag to move it, pinch to resize it.",
+  "items": {
+    "idol": "Idol",
+    "diya": "Diya",
+    "garland": "Garland",
+    "bell": "Bell",
+    "kalash": "Kalash",
+    "flag": "Flag"
+  },
+  "smaller": "Smaller",
+  "bigger": "Bigger",
+  "remove": "Remove",
+  "clear": "Clear all",
+  "save": "Save / Share card",
+  "saveMock": "Sample build: saving and sharing your temple card arrive in a later phase.",
+  "limit": "You can place up to {{n}} items.",
+  "shortTitle": "Create Temple"
+}

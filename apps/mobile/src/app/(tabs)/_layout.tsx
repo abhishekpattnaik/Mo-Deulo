@@ -2,19 +2,12 @@ import { Ionicons } from "@expo/vector-icons";
 import { Tabs } from "expo-router";
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { usePrefs } from "@/state/prefs";
-import { useTheme } from "@/theme/ThemeProvider";
-import { fontFamily } from "@/theme/typography";
+import { isFeatureEnabled, TAB_BAR, TABS } from "@/config";
+import { usePrefs } from "@/core/prefs/PrefsProvider";
+import { useTheme } from "@/core/theme/ThemeProvider";
+import { fontFamily } from "@/core/theme/typography";
 
-type IconName = React.ComponentProps<typeof Ionicons>["name"];
-const TABS: { name: string; key: string; icon: IconName; iconActive: IconName }[] = [
-  { name: "index", key: "tabs.today", icon: "sunny-outline", iconActive: "sunny" },
-  { name: "panji", key: "tabs.panji", icon: "calendar-outline", iconActive: "calendar" },
-  { name: "darshan", key: "tabs.darshan", icon: "videocam-outline", iconActive: "videocam" },
-  { name: "bookings", key: "tabs.bookings", icon: "receipt-outline", iconActive: "receipt" },
-  { name: "settings", key: "tabs.settings", icon: "settings-outline", iconActive: "settings" },
-];
-
+/** Tabs come from TABS in config. A tab whose feature is switched off is hidden. */
 export default function TabsLayout() {
   const { t } = useTranslation();
   const { locale } = usePrefs();
@@ -23,10 +16,12 @@ export default function TabsLayout() {
     <Tabs
       screenOptions={{
         headerShown: false,
+        // Off-screen tabs stop re-rendering until they are shown again.
+        freezeOnBlur: true,
         tabBarActiveTintColor: accent.accent_primary, // active_tab_icon: lucky-tinted
         tabBarInactiveTintColor: colors.text_muted,
         tabBarStyle: { backgroundColor: colors.bg_surface, borderTopColor: colors.border_default },
-        tabBarLabelStyle: { fontFamily: fontFamily(locale, "500"), fontSize: 11 },
+        tabBarLabelStyle: { fontFamily: fontFamily(locale, "500"), fontSize: TAB_BAR.labelFontSize },
       }}
     >
       {TABS.map((tab) => (
@@ -34,7 +29,8 @@ export default function TabsLayout() {
           key={tab.name}
           name={tab.name}
           options={{
-            title: t(tab.key),
+            title: t(tab.labelKey),
+            href: tab.feature === null || isFeatureEnabled(tab.feature) ? undefined : null,
             tabBarIcon: ({ color, focused, size }) => (
               <Ionicons name={focused ? tab.iconActive : tab.icon} color={color as string} size={size} />
             ),

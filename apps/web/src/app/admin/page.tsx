@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { AdminQueue } from "@/components/AdminQueue";
+import { AdminQueue } from "@/features/admin/AdminQueue";
 
 export const metadata: Metadata = { title: "Admin queue · Mo Deula Portal" };
 

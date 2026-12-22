@@ -1,0 +1,62 @@
+{
+  "app": {
+    "name": "Mo Deula",
+    "tagline": "My Temple"
+  },
+  "common": {
+    "mockData": "Sample data",
+    "comingSoon": "Coming in the next build step",
+    "viewAll": "View all",
+    "change": "Change",
+    "back": "Back",
+    "skipIntro": "Skip intro"
+  },
+  "tabs": {
+    "today": "Today",
+    "panji": "Panji",
+    "darshan": "Darshan",
+    "bookings": "My Bookings",
+    "settings": "Settings"
+  },
+  "lucky": {
+    "monday": "Pearl White / Silver",
+    "tuesday": "Saffron",
+    "wednesday": "Emerald Green",
+    "thursday": "Turmeric Yellow",
+    "friday": "Lotus Pink / Rose",
+    "saturday": "Royal Indigo / Blue",
+    "sunday": "Crimson / Sindoor"
+  },
+  "weekdays": [
+    "Sunday",
+    "Monday",
+    "Tuesday",
+    "Wednesday",
+    "Thursday",
+    "Friday",
+    "Saturday"
+  ],
+  "weekdaysShort": [
+    "Sun",
+    "Mon",
+    "Tue",
+    "Wed",
+    "Thu",
+    "Fri",
+    "Sat"
+  ],
+  "months": [
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December"
+  ]
+}

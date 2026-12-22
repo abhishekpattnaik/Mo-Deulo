@@ -1,0 +1,19 @@
+{
+  "tithi": "Tithi",
+  "paksha": "Paksha",
+  "nakshatra": "Nakshatra",
+  "yoga": "Yoga",
+  "title": "Panji",
+  "luckyColour": "Lucky colour",
+  "upcomingFestivals": "Upcoming festivals",
+  "noUpcoming": "No festivals in the next 30 days",
+  "today": "Today",
+  "previousDay": "Previous day",
+  "nextDay": "Next day",
+  "swipeHint": "Swipe to change day",
+  "todayTitle": "Today's Panji",
+  "sunrise": "Sunrise",
+  "sunset": "Sunset",
+  "festivals": "Today's festivals",
+  "noFestival": "No major festival today"
+}

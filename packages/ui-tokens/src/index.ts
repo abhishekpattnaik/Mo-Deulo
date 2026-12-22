@@ -1,5 +1,6 @@
 import tokensJson from "../tokens.json";
 
+/** The single source of every design value: colours, gradients, shadows, type, spacing. */
 export const tokens = tokensJson;
 
 export type Weekday =
@@ -19,13 +20,24 @@ export interface LuckyTheme {
 }
 
 /** Neutral palette used when freezeTheme is on (UPI, receipts, errors, YouTube). */
-export const neutralTheme: LuckyTheme = {
-  label: "Neutral",
-  accent_primary: "#1F1610",
-  accent_soft_bg: tokens.colors.bg_subtle,
-  accent_border: tokens.colors.border_default,
-  on_accent_text: "#FFFFFF",
+export const neutralTheme: LuckyTheme = tokens.neutral_theme;
+
+/** Brand accent, used when the Lucky Colour theme is switched off. */
+export const brandTheme: LuckyTheme = {
+  label: "Brand",
+  accent_primary: tokens.brand.default_accent,
+  accent_soft_bg: tokens.brand.default_accent_soft,
+  accent_border: tokens.brand.default_accent_border,
+  on_accent_text: tokens.colors.on_dark,
 };
+
+export type GradientName = keyof typeof tokens.gradients;
+type GradientStops = readonly [string, string, ...string[]];
+/** Gradient stops typed the way gradient components expect (at least two colours). */
+export const gradient = (name: GradientName): GradientStops =>
+  tokens.gradients[name] as unknown as GradientStops;
+
+export type ShadowName = keyof typeof tokens.shadow;
 
 export const weekdayTheme = (day: Weekday): LuckyTheme =>
   tokens.lucky_colour_themes[day];
@@ -35,8 +47,8 @@ export function weekdayOf(date: Date): Weekday {
 }
 
 /**
- * Precedence (decision #8): a Panji entry's lucky_colour wins when the user has
- * selected a city/rashi; otherwise fall back to the day-of-week palette.
+ * Precedence: a Panji entry's lucky_colour wins when the user has selected a
+ * city/rashi; otherwise fall back to the day-of-week palette.
  * `panjiLuckyColour` is a weekday-palette key (e.g. "friday") or undefined.
  */
 export function resolveLuckyTheme(opts: {
