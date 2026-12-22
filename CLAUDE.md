@@ -15,11 +15,11 @@ You are building **Mo Deula** (`ମୋ ଦେଉଳ` in Odia / `मो देउ
 4. `claude_code_master_spec.md` — Detailed screen-by-screen UX specs, REST API contracts, and edge-case acceptance criteria.
 
 ## Non-Negotiable Engineering Rules
-- **Architecture:** Modular monolith backend (`Node.js + TypeScript + Fastify/NestJS`) with isolated modules (`auth`, `panji`, `darshan`, `bookings`, `payments`, `grah-pravesh`, `notifications`, `admin`). Do NOT split into microservices.
+- **Architecture:** Modular monolith backend (`Node.js + TypeScript + Fastify/NestJS`) with isolated modules (`auth`, `panji`, `darshan`, `bookings`, `payments`, `grah-pravesh`, `notifications`, `admin`, `profile`, `astrology`, `guidance`, `library`, `assistant`). Do NOT split into microservices.
 - **Mobile Stack:** `React Native (Expo) + TypeScript` (Android & iOS).
 - **Web Stack (Tiers 1 & 2):** `Next.js (App Router) + TypeScript + Tailwind CSS`.
 - **Database & Infra (Phase 2+):** **Supabase** (PostgreSQL + Auth + Storage + RLS) + **Redis 7** (caching, slot locks, BullMQ queues).
-- **Animations & Gestures:** Use **React Native Gesture Handler + Reanimated** worklets on the UI thread for all swipes, sheets, and *Create Your Temple* drags. Animate `transform` and `opacity` only.
+- **Animations & Gestures:** Use **React Native Gesture Handler + Reanimated** worklets on the UI thread for all swipes and sheets, and for the orbit and pinch gestures of the 3D *My Mandir*. Animate `transform` and `opacity` only. The 3D mandir is drawn with three.js on demand (a new frame only when something changes), and items are placed by tapping a fixed place on a shelf, not by dragging.
 - **Lucky Colour Theme Safety Rule:** Dynamic lucky colour tints **only** `accent_primary`, `accent_soft_bg`, `accent_border`, and `active_tab_icon`. **ALWAYS** wrap UPI Checkout, Payment Receipts, Refund/Error States, and the YouTube Darshan player in `freezeTheme={true}` (neutral accessible colors).
 - **Localization (`i18next`):** Support `or` (Odia), `hi` (Hindi), and `en` (English) using `Noto Sans Oriya` and `Noto Sans Devanagari`. Switching language must persist and **never** clear an in-progress booking or selected city/temple.
 - **YouTube Compliance:** Official IFrame Player only, tap-to-play, native controls intact, minimum `200×200` CSS px. No audio-only toggle, no downloading, no background playback, no app-inserted player ads.
