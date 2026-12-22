@@ -31,11 +31,12 @@
       [
         "expo-splash-screen",
         {
-          "image": "./assets/splash-icon.png",
-          "imageWidth": 260,
-          "backgroundColor": "#FBF6EE"
+          "image": "./assets/splash-blank.png",
+          "imageWidth": 200,
+          "backgroundColor": "#EDEEEC"
         }
-      ]
+      ],
+      "expo-video"
     ],
     "scheme": "modeula",
     "experiments": {

@@ -12,9 +12,10 @@ import { useFonts } from "expo-font";
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
+import { StartupAnimation } from "@/components/StartupAnimation";
 import { BookingProvider } from "@/state/booking";
 import { PrefsProvider, usePrefs } from "@/state/prefs";
 import { ThemeProvider } from "@/theme/ThemeProvider";
@@ -25,11 +26,14 @@ function Gate({ fontsReady }: { fontsReady: boolean }) {
   const { hydrated } = usePrefs();
   const ready = fontsReady && hydrated;
   useEffect(() => { if (ready) void SplashScreen.hideAsync(); }, [ready]);
+  // Played once per cold start; the app renders underneath so it is ready when the intro fades out.
+  const [introDone, setIntroDone] = useState(false);
   if (!ready) return null;
   return (
     <ThemeProvider>
       <StatusBar style="dark" />
       <Stack screenOptions={{ headerShown: false }} />
+      {!introDone && <StartupAnimation onDone={() => setIntroDone(true)} />}
     </ThemeProvider>
   );
 }
